@@ -1,4 +1,4 @@
-// 自动玩家（D13 / 验收 §14.3-3）：每圈 2 抽、贪心选卡（最高 Pace 收益）、中→硬一停
+// 自动玩家（D13 / 验收 §14.3-3）：每圈 2 抽、贪心选卡（零件优先：有能装空槽/能升级的零件就选零件，否则按最高 Pace 收益）、中→硬一停
 import { fwd, wrap } from './track.js';
 
 export class AutoPlayer {
@@ -31,7 +31,9 @@ export class AutoPlayer {
     if (D.offer) {
       if (D.offer.t < r.g.draw.timeoutSec - 0.4) { // 0.4s 反应时间
         let best = 0, bv = -1e9;
-        D.offer.cards.forEach((c, i) => { const v = this.cardValue(c); if (v > bv) { bv = v; best = i; } });
+        // 零件优先：三选一里有能装进空槽 / 能升级的零件时，只在这些零件里按收益挑，技能卡不挤掉零件
+        const pref = D.offer.cards.map((c, i) => [c, i]).filter(([c]) => c.type === 'part' && ['equip', 'upgrade'].includes(r.build.preview(c).kind));
+        (pref.length ? pref : D.offer.cards.map((c, i) => [c, i])).forEach(([c, i]) => { const v = this.cardValue(c); if (v > bv) { bv = v; best = i; } });
         r.input({ type: 'pick', i: best });
       }
     } else {

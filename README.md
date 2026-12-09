@@ -27,7 +27,7 @@ URL 参数：
 ## 工具（Node ≥ 18）
 
 ```bash
-node tools/headless.mjs 1000 [--ap base|timed] [--laps 25] [--balance spec] [--set game.ai.growthPerLap=2.6] [--set zone.A.baseProb=0.3] [--json out.json]  # D13 无头批量；--ap timed = 掐时机放技能的自动玩家
+node tools/headless.mjs 1000 [--ap base|timed] [--laps 25] [--balance spec] [--set game.ai.growthPerLap=2.6] [--set zone.A.baseProb=0.3] [--json out.json]  # D13 无头批量；--ap timed = 掐时机放技能的自动玩家；输出含 meanPartPicks / meanSkillPicks（每局选零件 / 技能张数）、meanSlotsFilled、meanPartLvSum、meanFinalPaceBonus
 node tools/check_determinism.mjs   # 验收(4)：录制→同种子回放（含 8× 倍速）哈希一致
 node tools/verify_tires.mjs        # 复现 §6.2 逐圈轮胎表与 §6.4 策略总时间
 BASE=http://localhost:8080/ python3 tools/selftest_browser.py  # Playwright 竖屏截图 + 控制台错误/404 + FPS + 导出赛道图（写到 TRACK_OUT，默认 ./track_export）
@@ -41,7 +41,7 @@ node tools/headless.mjs 1000 --plan S8-S8-S9 --tyr 80 --s07 each [--per-seed see
 ```
 
 - `--plan`：玩家固定胎序与每段圈数（圈数之和 = 25，起步胎取第一段），在对应圈预约进站并选下一段胎种；
-- `--tyr`：护胎固定为该值，玩家磨损倍率只按 `max(0.5, 1 − 0.006 × (TYR − 50))` 算（忽略零件 / 套装 / S04 的磨损修正，自动玩家也不再用 S04/S08/自抽的 S07）；
+- `--tyr`：护胎固定为该值，玩家磨损倍率只按 `max(0.5, 1 − 0.006 × (TYR − 50))` 算（忽略零件 / 套装 / S04 的磨损修正，自动玩家也不再用 S04/S08）；
 - `--s07 each|once|none`：预约进站时自动生效闪电进站（−3 s），视同“抽到”这张卡，受 S07 每局限一次约束：`each` 与 `once` 现在都最多一次（本局已抽到 S07 时不再注入，自动玩家用自己抽到的那张）；`none` 不注入；
 - 输出多了 `meanFinishT`（玩家平均完赛时间，秒）与 `stopsDist`；`--per-seed` 写出每局 seed / 名次 / 完赛时间，便于同种子配对比较。
 
@@ -81,7 +81,7 @@ game/
   tools/      headless.mjs check_determinism.mjs verify_tires.mjs sync_assets.py dex45_slices.png
 ```
 
-自动玩家：`AutoPlayer`（基础版：每圈 2 抽、贪心选卡、中→硬一停，超车技能在区附近且前车 <0.7s 时放）与 `TimedAutoPlayer`（掐时机：判定类技能在进区前 ≤1s 且前车在判定距离内放，速度类提前 min(0.5×持续,3s) 放以缩短差距）。
+自动玩家：`AutoPlayer`（基础版：每圈 2 抽、贪心选卡（零件优先：三选一里有能装进空槽或能升级的零件时只在零件里挑，技能卡不挤掉零件；两种自动玩家共用）、中→硬一停，超车技能在区附近且前车 <0.7s 时放）与 `TimedAutoPlayer`（掐时机：判定类技能在进区前 ≤1s 且前车在判定距离内放，速度类提前 min(0.5×持续,3s) 放以缩短差距）。
 
 模块对照（§14）：D1 track.js+trackart.js · D2 renderer.js · D3 race.js · D4 build.js · D5 race.js(pit) · D6 race.js(AI) · D7 draw.js · D8 main.js(HUD) · D9 race.js(效果) · D10 race.js(镜头状态)+renderer.js · D11 main.js(屏幕/教程/结算) · D12 audio.js · D13 headless.mjs+autoplayer.js。
 

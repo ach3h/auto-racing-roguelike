@@ -27,10 +27,12 @@ function runRange(from, to, laps, sets, balance, apKind, fx = {}) {
     const race = new Race(cfg, { seed: s, laps, track, startTire: plan ? plan[0][0] : cfg.impl.autoplayer.startTire, fixed });
     const ap = apKind === 'timed' ? new TimedAutoPlayer(race, { plan }) : new AutoPlayer(race, { plan });
     let guard = 0;
-    while (race.phase !== 'done' && guard++ < 60 * 60 * 45) { ap.tick(); race.step(); race.events.length = 0; }
+    let partPicks = 0, skillPicks = 0;
+    while (race.phase !== 'done' && guard++ < 60 * 60 * 45) { ap.tick(); race.step(); for (const e of race.events) if (e.type === 'pick') (race.build.cardById[e.card].type === 'part' ? partPicks++ : skillPicks++); race.events.length = 0; }
     const r = race.result; if (!r) continue;
     const s9 = r.build.stats;
-    out.push({ seed: s, finishT: race.player.finishT, stops: race.player.stops, tires: race.player.tiresUsed.join(''), pos: r.pos, draws: r.draws, timeouts: r.timeouts, passes: r.passes, fails: r.passFails, pace: 0.4 * s9.TOP + 0.35 * s9.COR + 0.25 * s9.ACC,
+    const sl = Object.values(r.build.slots).filter(Boolean);
+    out.push({ partPicks, skillPicks, slotsFilled: sl.length, partLv: sl.reduce((a, x) => a + x.lv, 0), seed: s, finishT: race.player.finishT, stops: race.player.stops, tires: race.player.tiresUsed.join(''), pos: r.pos, draws: r.draws, timeouts: r.timeouts, passes: r.passes, fails: r.passFails, pace: 0.4 * s9.TOP + 0.35 * s9.COR + 0.25 * s9.ACC,
       paceByLap: race.log.laps.map((l) => l.pace), posByLap: race.log.laps.map((l) => l.pos),
       ai: r.order.filter((o) => o.type !== 'player').map((o) => ({ name: o.name, pos: r.order.indexOf(o) + 1, stops: o.stops })) });
   }
@@ -62,6 +64,7 @@ if (!isMainThread) {
     races: res.length, secs: (Date.now() - t0) / 1000, balance: opt('--balance', 'dev'), ap: opt('--ap', 'base'), sets,
     plan: opt('--plan') || null, tyr: opt('--tyr') || null, s07: opt('--s07') || null,
     meanFinishT: +mean(res.map((r) => r.finishT)).toFixed(3), stopsDist: res.reduce((m, r) => ((m[r.tires] = (m[r.tires] || 0) + 1), m), {}),
+    meanPartPicks: +mean(res.map((r) => r.partPicks)).toFixed(2), meanSkillPicks: +mean(res.map((r) => r.skillPicks)).toFixed(2), meanSlotsFilled: +mean(res.map((r) => r.slotsFilled)).toFixed(2), meanPartLvSum: +mean(res.map((r) => r.partLv)).toFixed(2),
     meanPos: +mean(pos).toFixed(2), p1: +(dist[0] / res.length).toFixed(3), top3: +(pos.filter((p) => p <= 3).length / res.length).toFixed(3),
     dist, meanDraws: +mean(res.map((r) => r.draws)).toFixed(1), meanTimeouts: +mean(res.map((r) => r.timeouts)).toFixed(2),
     meanPasses: +mean(res.map((r) => r.passes)).toFixed(1), meanFails: +mean(res.map((r) => r.fails)).toFixed(1),
