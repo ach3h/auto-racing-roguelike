@@ -1,12 +1,8 @@
 {
   "_comment": "开发调参覆盖层（v1.2）：默认叠加在 game.json（= 规格 v1.2 §12.1 原文）之上；?balance=spec / --balance spec 时不叠加 = 纯规格数值。调过的值逐项列在 _changes。",
   "_changes": [
-    "game.ai.growthPerLap: 2.5 → 2.6（基础自动玩家 1000 局：规格值 2.5 时前三 50.9% 略超验收上限 50%；超车区 baseProb 未改）"
+    "（历史）game.ai.growthPerLap 2.5→2.6 已由策划并入规格 v1.2 §12.1，覆盖已移除"
   ],
-  "game": {
-    "ai": {
-      "growthPerLap": 2.6
-    }
-  },
+  "game": {},
   "_zones": {}
 }

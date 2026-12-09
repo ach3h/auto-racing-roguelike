@@ -117,7 +117,7 @@
     "disableOnFinalLap": true
   },
   "ai": {
-    "growthPerLap": 2.5,
+    "growthPerLap": 2.6,
     "noPitLastLaps": 2,
     "personalities": {
       "steady":     { "atk": 55, "def": 55, "wearMul": 0.9, "pitWearThreshold": 0.85 },
