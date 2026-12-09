@@ -1,0 +1,207 @@
+{
+ "id": "morningstar",
+ "name": "晨星环道",
+ "points": [
+  {
+   "x": 250,
+   "y": 80,
+   "tag": "straight",
+   "label": "主直道·起终点"
+  },
+  {
+   "x": 480,
+   "y": 80,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 700,
+   "y": 80,
+   "tag": "corner",
+   "label": "T1 重刹右弯"
+  },
+  {
+   "x": 790,
+   "y": 100,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 830,
+   "y": 160,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 838,
+   "y": 230,
+   "tag": "straight",
+   "label": "短直道"
+  },
+  {
+   "x": 838,
+   "y": 320,
+   "tag": "corner",
+   "label": "S弯 T2"
+  },
+  {
+   "x": 800,
+   "y": 380,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 775,
+   "y": 440,
+   "tag": "corner",
+   "label": "T3"
+  },
+  {
+   "x": 805,
+   "y": 500,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 845,
+   "y": 560,
+   "tag": "straight",
+   "label": "背直道"
+  },
+  {
+   "x": 852,
+   "y": 700,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 852,
+   "y": 840,
+   "tag": "corner",
+   "label": "T4 发夹弯"
+  },
+  {
+   "x": 830,
+   "y": 925,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 775,
+   "y": 945,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 735,
+   "y": 905,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 725,
+   "y": 840,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 680,
+   "y": 760,
+   "tag": "corner",
+   "label": "T5 高速左弯"
+  },
+  {
+   "x": 590,
+   "y": 690,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 470,
+   "y": 660,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 360,
+   "y": 655,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 260,
+   "y": 650,
+   "tag": "corner",
+   "label": "T6 末弯"
+  },
+  {
+   "x": 150,
+   "y": 610,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 85,
+   "y": 500,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 70,
+   "y": 340,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 85,
+   "y": 190,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 140,
+   "y": 100,
+   "tag": "exit",
+   "label": ""
+  }
+ ],
+ "targetLength": 9000,
+ "sampleStep": 4,
+ "width": 37,
+ "segFactor": {
+  "straight": 1.18,
+  "corner": 0.8,
+  "exit": 0.97
+ },
+ "overtakeZones": [
+  {
+   "id": "A",
+   "name": "超车区A·DRS",
+   "fromPoint": 26,
+   "fromOffset": 77,
+   "toPoint": 2,
+   "toOffset": -166
+  },
+  {
+   "id": "B",
+   "name": "超车区B",
+   "fromPoint": 10,
+   "fromOffset": 38,
+   "toPoint": 12,
+   "toOffset": -77
+  }
+ ],
+ "pit": {
+  "entryPoint": 24,
+  "entryOffset": 130,
+  "exitPoint": 5,
+  "exitOffset": 0,
+  "boxPoint": 0,
+  "boxOffset": 170,
+  "laneOffset": 40,
+  "rampLength": 170,
+  "side": "left"
+ },
+ "carLength": 30,
+ "pixelsPerUnit": 1.2
+}

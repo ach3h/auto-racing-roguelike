@@ -1,0 +1,472 @@
+// 入口：配置加载 → 资产 → 屏幕流程（标题 / 赛前 / 比赛 / 结算）→ 主循环（固定步长模拟，与渲染解耦）
+import { loadConfig, browserFetchJson } from './core/config.js';
+import { Race, DT } from './core/race.js';
+import { Track, wrap, fwd } from './core/track.js';
+import { AutoPlayer } from './core/autoplayer.js';
+import { loadArt, loadImage, drawStack } from './render/sprites.js';
+import { Renderer, PERS_COLORS, PERS_NAMES } from './render/renderer.js';
+import { iconURL } from './ui/icons.js';
+import { Sfx } from './ui/audio.js';
+import { TrackArt } from './render/trackart.js';
+import { applyBalance } from './core/balance.js';
+
+const $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const DEBUG = Q.get('debug') === '1';
+const S = { screen: 'title', race: null, auto: null, speed: 1, paused: false, laps: 25, seed: null, infinite: false, lastOfferRef: null, buildSig: '', handSig: '', finishAt: 0 };
+let CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {};
+const TIRE_NAME = { S: '软', M: '中', H: '硬' };
+
+// ---------- 布局：390 基准，9:16–9:21 等比缩放 ----------
+function layout() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const H = Math.round(Math.max(693, Math.min(910, (vh / vw) * 390)) / 2) * 2;
+  const scale = Math.min(vw / 390, vh / H);
+  const app = $('app');
+  app.style.height = H + 'px'; app.style.transform = `scale(${scale})`;
+  app.style.setProperty('--stage-k', Math.min(1, H / 844).toFixed(4));
+  const raceH = H - 338;
+  $('race').style.height = raceH + 'px';
+  const wc = $('world'); wc.style.height = raceH + 'px';
+  if (R) R.resize(195, raceH / 2); // 逻辑画布 195×N，CSS ×2 整数放大
+}
+
+// ---------- 美术 UI 注入（9-slice → CSS border-image）----------
+function injectArtCss(A) {
+  const T = (A.themes && A.themes.A) || {}, ui = T.ui || {}, pal = T.palette || {};
+  const css = [];
+  const root = [];
+  const v = (k, val) => val && root.push(`--${k}:${val}`);
+  v('bg', pal.ui_bg); v('ink', pal.ui_ink); v('panel', pal.card_bg); v('line', pal.ui_edge); v('main', pal.btn); v('muted', pal.ui_muted); v('good', pal.good); v('bad', pal.bad); v('zone', pal.zone);
+  if (pal.rarity) ['common', 'rare', 'epic', 'legendary'].forEach((r, i) => v(r, pal.rarity[i]));
+  const bi = (sel, it, extra = '') => {
+    if (!it) return;
+    const [l, t, r, b] = it.slice || [0, 0, 0, 0];
+    css.push(`${sel}{border-style:solid;border-width:${t * 2}px ${r * 2}px ${b * 2}px ${l * 2}px;border-image:url(${it.src}) ${t} ${r} ${b} ${l} fill;border-image-repeat:stretch;background:transparent;box-shadow:none;${extra}}`);
+  };
+  for (const k of ['part', 'skill']) for (const r of ['common', 'rare', 'epic', 'legendary']) bi(`.art .card.k-${k}.${r}`, ui[`frame_${k}_${r}`], 'padding:0 2px;');
+  for (const n of ['chiyan', 'cangqiong', 'panshi', 'volt', 'skill']) {
+    if (ui['artwin_' + n]) css.push(`.art .card .artwin.w-${n}{background-image:url(${ui['artwin_' + n].src})}`);
+    bi(`.art .card .chip.c-${n}`, ui['chip_' + n], 'color:#fff;');
+  }
+  for (const n of ['new', 'replace', 'upgrade', 'hand']) bi(`.art .card .res.t-${n}`, ui['tag_' + n], 'border-top-width:0;border-bottom-width:0;height:18px;line-height:18px;padding:0 2px;color:#fff;');
+  bi('.art .btn-main', ui.btn_primary_on); bi('.art .btn-main:disabled, .art #btn-draw.short', ui.btn_primary_off, 'opacity:1;');
+  bi('.art #btn-skip', ui.btn_skip);
+  bi('.art .title-box, .art .pr-box, .art .res-box, .art #tut-box', ui.panel_9s);
+  for (const [st, k] of [['idle', 'btn_pit_idle'], ['booked', 'btn_pit_booked'], ['locked', 'btn_pit_lock'], ['choose', 'btn_pit_select'], ['inPit', 'btn_pit_select']])
+    if (ui[k]) css.push(`.art #btn-pit.pit-${st}{background:url(${ui[k].src}) 0 0/100% 100%;border:0;box-shadow:none}`);
+  if (ui.skill_slot) css.push(`.art .skill{background:url(${ui.skill_slot.src}) 0 0/100% 100%;border-width:0 0 0 0;box-shadow:none}.art .skill .bar{position:absolute;left:6px;right:6px;top:4px;height:4px}`);
+  if (ui.skill_slot_empty) css.push(`.art .skill.empty{background:url(${ui.skill_slot_empty.src}) 0 0/100% 100%;border:0}`);
+  bi('.art .slot', ui.slot_cell_empty);
+  for (const b of ['chiyan', 'cangqiong', 'panshi', 'volt']) bi(`.art .slot.b-${b}`, ui['slot_cell_' + b]);
+  bi('.art #timerBar, .art #wearBar', ui.bar_bg);
+  if (ui.bar_countdown_fill) css.push(`.art #timerBar i{background:url(${ui.bar_countdown_fill.src}) 0 0/100% 100%}`);
+  if (ui.bar_wear_ok) css.push(`.art #wearBar i{background:url(${ui.bar_wear_ok.src}) 0 0/100% 100%}.art #wearBar.y i{background:url(${ui.bar_wear_warn.src}) 0 0/100% 100%}.art #wearBar.r i{background:url(${ui.bar_wear_cliff.src}) 0 0/100% 100%}`);
+  if (ui.topbar) css.push(`.art #topbar{background:url(${ui.topbar.src}) 0 0/100% 100%}`);
+  if (ui.screen_title_art) root.push(`--art-title:url(${new URL(ui.screen_title_art.src, location.href).href})`);
+  if (ui.screen_result_art) root.push(`--art-result:url(${new URL(ui.screen_result_art.src, location.href).href})`);
+  if (A.icons.coin_16) css.push(`#coin{background-image:url(${A.icons.coin_16})}`);
+  css.unshift(`:root{${root.join(';')}}`);
+  const st = document.createElement('style'); st.id = 'art-css'; st.textContent = css.join('\n'); document.head.appendChild(st);
+  document.body.classList.add('art');
+}
+
+// ---------- 启动 ----------
+async function boot() {
+  CFG = await loadConfig(browserFetchJson);
+  // 平衡层：config/balance.json 覆盖 game.json（?balance=spec 关闭，纯规格 v1.0 数值）
+  if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
+  injectArtCss(CFG.assets);
+  try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
+  ART = await loadArt(CFG.assets);
+  for (const k in CFG.assets.icons) if (k.startsWith('ai_')) ICON_IMGS[k.slice(3)] = await loadImage(CFG.assets.icons[k]);
+  TRACK = new Track(CFG.track);
+  R = new Renderer($('world'), CFG, ART, Object.fromEntries(Object.entries(ICON_IMGS).map(([k, v]) => ['ai_' + k, v])));
+  layout(); window.addEventListener('resize', layout);
+  if (Q.get('export') === 'track') return exportTrack();
+  bindUI();
+  if (DEBUG) buildDebug();
+  showTitle();
+  if (Q.get('autostart') === '1') { startPrerace(); startRace(); }
+  requestAnimationFrame(loop);
+}
+// ---------- 屏幕 ----------
+function show(id) { for (const s of ['screen-title', 'screen-prerace', 'screen-result']) $(s).classList.toggle('hidden', s !== id); }
+function best() { try { return JSON.parse(localStorage.getItem('ar.best') || 'null'); } catch (e) { return null; } }
+function showTitle() {
+  S.screen = 'title'; show('screen-title');
+  const b = best();
+  $('best-record').textContent = b ? `最好名次 P${b.pos}　最快圈 ${fmt(b.fastest)}` : '还没有比赛记录';
+  // 标题背景：一场 AI 演示赛
+  newRace({ seed: 7, demo: true });
+}
+function newRace(o = {}) {
+  const seed = o.seed ?? (S.seed != null ? S.seed : (CFG.game.debug.seed ?? null));
+  S.race = new Race(CFG, { seed, laps: DEBUG ? S.laps : CFG.game.race.laps, startTire: o.startTire || S.startTire || CFG.game.tires.defaultStart, simSpeed: S.speed, infinitePoints: S.infinite, track: TRACK });
+  S.auto = (o.demo || S.autoOn) ? new AutoPlayer(S.race) : null;
+  S.demo = !!o.demo;
+  R.setRace(S.race); R.handleEvents([]);
+  S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1;
+  drawMini(true);
+}
+function startPrerace() {
+  S.screen = 'prerace'; show('screen-prerace');
+  S.startTire = S.startTire || CFG.game.tires.defaultStart;
+  const g = CFG.game.ai.grid;
+  $('grid').innerHTML = g.map((c, i) => `<div class="gr"><span class="p">P${i + 1}</span><span class="nm">${c.name}</span><span class="tag" style="background:${PERS_COLORS[c.type]}">${PERS_NAMES[c.type]}</span><span class="pc">Pace ${c.pace}</span></div>`).join('') +
+    `<div class="gr me"><span class="p">P10</span><span class="nm">你</span><span class="tag" style="background:#ffd23a">玩家</span><span class="pc">Pace 50</span></div>`;
+  renderTireChoice();
+  S.preT = CFG.impl.preraceAutoStartSec;
+  newRace({ seed: S.seed });
+}
+function renderTireChoice() {
+  $('prTires').innerHTML = ['S', 'M', 'H'].map((t) => `<button data-t="${t}" class="${S.startTire === t ? 'sel' : ''}">${tireIcon(t)}${TIRE_NAME[t]}</button>`).join('');
+}
+function tireIcon(t) { const u = CFG.assets.icons['tire_' + t]; return u ? `<img src="${u}" width="16" height="16" style="vertical-align:-3px;image-rendering:pixelated">` : `<span class="tire ${t}">${t}</span>`; }
+function startRace() {
+  S.screen = 'race'; show(null);
+  newRace({ seed: S.seed, startTire: S.startTire });
+  if (!localStorage.getItem('ar.tut') && !S.autoOn && Q.get('tut') !== '0') runTutorial(); else S.tutorial = false;
+  sfx.setOn(sfx.on);
+}
+const TUT = [
+  ['btn-draw', '① 点「抽签」花积分抽三选一，比赛不会暂停；6 秒内不选会作废且积分不退。同一圈越抽越贵，过线重置。'],
+  ['hand', '② 技能牌放在这里，点一下释放。快进超车区（地面黄色箭头）前放超车类技能最划算。'],
+  ['btn-pit', '③ 点「进站」预约下次经过维修区时换胎，可以取消；磨损超过 80% 会掉速，磨穿每圈 +4 秒。'],
+];
+function runTutorial() {
+  S.tutorial = true; let i = 0;
+  const step = () => {
+    document.querySelectorAll('.tut-hl').forEach((e) => e.classList.remove('tut-hl'));
+    if (i >= TUT.length) { $('tutorial').classList.add('hidden'); S.tutorial = false; localStorage.setItem('ar.tut', '1'); return; }
+    $('tutorial').classList.remove('hidden'); $(TUT[i][0]).classList.add('tut-hl'); $('tut-text').textContent = TUT[i][1];
+    $('tut-next').textContent = i === TUT.length - 1 ? '开始！' : '下一步'; i++;
+  };
+  $('tut-next').onclick = step; step();
+}
+function showResult() {
+  const r = S.race, res = r.result;
+  S.screen = 'result'; show('screen-result');
+  const b = best() || {};
+  const nb = { pos: Math.min(b.pos || 99, res.pos), fastest: Math.min(b.fastest || 1e9, res.fastestLap || 1e9) };
+  const newBest = !b.pos || res.pos < b.pos;
+  try { localStorage.setItem('ar.best', JSON.stringify(nb)); } catch (e) {}
+  const title = res.outcome === 'win' ? '胜利！' : res.outcome === 'podium' ? '领奖台！' : '完赛';
+  $('res-title').textContent = `${title} · 第 ${res.pos} 名`;
+  const top = res.order.slice(0, 3);
+  // 领奖台：美术层已含 P1/P2/P3 台座，代码叠加车手名
+  $('res-podium').innerHTML = [[1, 74], [0, 194], [2, 314]].map(([i, x]) => `<div class="pn${top[i].type === 'player' ? ' me' : ''}" style="left:${x}px">P${i + 1}<br>${top[i].name}</div>`).join('');
+  $('res-badge').textContent = newBest ? '新纪录' : `最好 P${nb.pos}`;
+  const gap = res.lapsDown > 0 ? `+${res.lapsDown} 圈` : res.pos === 1 ? '—' : '+' + res.gapToWinner.toFixed(2) + 's';
+  const st = [['总时间', fmtT(res.totalTime)], ['差距', gap], ['最快圈', fmt(res.fastestLap)], ['超车', `${res.passes} 成 / ${res.passFails} 败`], ['被超', res.passedBy], ['抽签', `${res.draws} 次`], ['超时', res.timeouts], ['进站', `${res.stops} 次 ${res.strategy}`], ['积分', res.points], ['种子', res.seed]];
+  $('res-stats').innerHTML = st.map(([k, v]) => `<span class="k">${k}</span><span>${v}</span>`).join('');
+  const bd = res.build, M = CFG.cards.meta;
+  $('res-sets').innerHTML = '套装：' + (bd.sets.length ? bd.sets.map((s) => `<span style="color:${M.brands[s.brand].color};text-shadow:1px 1px 0 #1d2b53">${M.brands[s.brand].name}${s.tier}件</span> ${s.text}`).join('；') : '无');
+  // 构筑条：美术层 6 个槽位图标，代码在下方叠加部件等级
+  $('res-build').innerHTML = CFG.game.build.partSlots.map((sl, i) => { const p = bd.slots[sl]; return `<div class="sl" style="left:${22 + i * 58}px">${p ? 'Lv' + p.lv : '—'}</div>`; }).join('');
+  if (res.outcome !== 'finish') { confetti(); sfx.play('win'); }
+}
+function confetti() {
+  const cv = $('confetti'), x = cv.getContext('2d'); cv.width = 195; cv.height = 422; x.imageSmoothingEnabled = false;
+  const img = ART.fx.confetti, ps = Array.from({ length: 70 }, () => ({ x: Math.random() * 195, y: -Math.random() * 200, v: 20 + Math.random() * 30, f: Math.floor(Math.random() * 24) }));
+  const t0 = performance.now();
+  const tick = () => {
+    const t = (performance.now() - t0) / 1000; x.clearRect(0, 0, 195, 422);
+    for (const p of ps) { p.y += p.v / 60; p.x += Math.sin(t * 3 + p.f) * 0.3; const f = (p.f + Math.floor(t * 10)) % 24;
+      if (img) x.drawImage(img, f * 4, 0, 4, 4, Math.round(p.x), Math.round(p.y), 4, 4); else { x.fillStyle = ['#e0483a', '#3fc9e0', '#ffd23a', '#c6f03c'][p.f % 4]; x.fillRect(p.x, p.y, 3, 3); } }
+    if (t < 6 && S.screen === 'result') requestAnimationFrame(tick); else x.clearRect(0, 0, 195, 422);
+  };
+  tick();
+}
+
+// ---------- 交互 ----------
+function bindUI() {
+  const tap = (el, fn) => el.addEventListener('click', (e) => { e.preventDefault(); sfx.ensure(); fn(e); });
+  tap($('btn-start'), () => startPrerace());
+  tap($('btn-go'), () => startRace());
+  tap($('prTires'), (e) => { const b = e.target.closest('button'); if (b) { S.startTire = b.dataset.t; renderTireChoice(); } });
+  tap($('btn-again'), () => startPrerace());
+  tap($('btn-home'), () => showTitle());
+  tap($('btn-tut'), () => { localStorage.removeItem('ar.tut'); $('btn-tut').textContent = '下局显示教程'; });
+  tap($('btn-draw'), () => act({ type: 'draw' }));
+  tap($('btn-skip'), () => act({ type: 'skip' }));
+  tap($('cards'), (e) => { const c = e.target.closest('.card'); if (c) act({ type: 'pick', i: +c.dataset.i }); });
+  tap($('btn-pit'), () => act({ type: 'pit' }));
+  tap($('tireBtns'), (e) => { const b = e.target.closest('button'); if (b) act({ type: 'tire', c: b.dataset.t }); });
+  tap($('standings'), () => $('standings').classList.toggle('collapsed'));
+  const snd = () => { sfx.setOn(!sfx.on); $('btn-sound').textContent = sfx.on ? '🔊' : '🔈'; $('btn-sound2').textContent = '声音：' + (sfx.on ? '开' : '关'); };
+  tap($('btn-sound'), snd); tap($('btn-sound2'), snd);
+  // 技能：点击释放；长按 450ms 显示说明（不释放）
+  let lp = null, lpFired = false;
+  $('hand').addEventListener('pointerdown', (e) => { const b = e.target.closest('.skill'); if (!b || b.classList.contains('empty')) return; lpFired = false; lp = setTimeout(() => { lpFired = true; const c = S.race.build.hand[+b.dataset.i]; if (c) { $('tooltip').textContent = `${c.name}：${c.desc}`; $('tooltip').classList.remove('hidden'); } }, 450); });
+  const up = (e) => { clearTimeout(lp); if (lpFired) { setTimeout(() => $('tooltip').classList.add('hidden'), 900); return; } const b = e.target.closest && e.target.closest('.skill'); if (b && !b.classList.contains('empty') && e.type === 'pointerup') { sfx.ensure(); act({ type: 'skill', i: +b.dataset.i }); } };
+  $('hand').addEventListener('pointerup', up); $('hand').addEventListener('pointerleave', () => clearTimeout(lp));
+  window.addEventListener('keydown', (e) => {
+    if (S.screen !== 'race') return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'd') act({ type: 'draw' });
+    else if (['1', '2', '3'].includes(k)) act(S.race.pit.state === 'choose' ? { type: 'tire', c: ['S', 'M', 'H'][+k - 1] } : { type: 'pick', i: +k - 1 });
+    else if (k === 's') act({ type: 'skip' });
+    else if (['q', 'w', 'e', 'r'].includes(k)) act({ type: 'skill', i: 'qwer'.indexOf(k) });
+    else if (k === 'p') act({ type: 'pit' });
+    else return;
+    e.preventDefault();
+  });
+}
+function act(a) { if (S.screen !== 'race' || S.tutorial || S.demo) return; S.race.input(a); }
+
+// ---------- 主循环 ----------
+let last = performance.now(), acc = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const r = S.race;
+  if (r) {
+    if (S.screen === 'prerace') { S.preT -= dt; $('btn-go').textContent = `发车（${Math.max(0, Math.ceil(S.preT))}）`; if (S.preT <= 0) startRace(); }
+    const running = (S.screen === 'race' && !S.tutorial && !S.paused) || S.screen === 'title';
+    if (running) {
+      acc += dt * (S.screen === 'title' ? 1 : S.speed);
+      let n = 0;
+      while (acc >= DT && n < 600) {
+        if (S.auto) S.auto.tick();
+        r.step(); acc -= DT; n++;
+        const ev = r.drainEvents(); R.handleEvents(ev); if (S.screen === 'race') onEvents(ev);
+        if (S.screen === 'title' && r.phase === 'done') { newRace({ seed: (r.seed + 1) % 1000, demo: true }); break; }
+      }
+      // 玩家完赛后快进到全部完赛
+      if (S.screen === 'race' && r.player.finished && r.phase !== 'done') {
+        for (let i = 0; i < 4000 && r.phase !== 'done'; i++) { r.step(); const ev = r.drainEvents(); onEvents(ev); }
+      }
+      if (S.screen === 'race' && r.phase === 'done') { if (!S.finishAt) S.finishAt = now + 1500; else if (now > S.finishAt) showResult(); }
+    } else acc = 0;
+    R.render(dt);
+    if (S.screen === 'race' || S.screen === 'title') updateHUD(now);
+    if (DEBUG) updateDebug();
+    sfx.engine(r.phase === 'race' && S.screen === 'race' ? Math.min(1.3, r.player.v / r.vRef) : 0);
+  }
+  requestAnimationFrame(loop);
+}
+
+// ---------- 事件 → 飘字 / 音效 / 横幅 ----------
+function float(text, cls = '', top = 200) {
+  const d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text; d.style.top = top + 'px';
+  $('floaters').appendChild(d); setTimeout(() => d.remove(), 1400);
+}
+function banner(text, ms = 1500, cls = '') { const b = $('banner'); b.textContent = text; b.className = cls; clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.add('hidden'), ms); }
+function onEvents(evs) {
+  const r = S.race;
+  for (const e of evs) {
+    switch (e.type) {
+      case 'go': sfx.play('go'); banner('GO!', 900); break;
+      case 'offer': sfx.play('draw'); break;
+      case 'pick': sfx.play('pick'); float(e.label, 'good', 330); break;
+      case 'offerClose': if (e.reason === 'timeout') { sfx.play('timeout'); float(`超时 −${e.cost} 积分`, 'bad big', 300); } break;
+      case 'lap': sfx.play('lap'); float(`+${e.gain} 积分`, 'gold', 250); if (e.final) banner('FINAL LAP', 2200); break;
+      case 'points': float(`+${e.n} 积分（${e.why}）`, 'gold', 270); break;
+      case 'pass': if (e.by === r.player.idx) { sfx.play('pass'); float(e.special ? '超车！' : '超车', 'good big', 160); } else if (e.on === r.player.idx) float('被超 ▼', 'bad', 170); break;
+      case 'passFail': if (e.by === r.player.idx) { sfx.play('fail'); float(`超车失败（${Math.round(e.p * 100)}%）`, 'bad', 170); } break;
+      case 'posChange': { const el = $('tb-pos'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+        const d = e.from - e.to; $('tb-delta').textContent = d > 0 ? `▲${d}` : `▼${-d}`; $('tb-delta').className = d > 0 ? 'up' : 'down'; clearTimeout(onEvents.dt); onEvents.dt = setTimeout(() => { $('tb-delta').textContent = ''; }, 2500); break; }
+      case 'camera': if (e.reason) banner(e.reason, 1300); break;
+      case 'skill': sfx.play('skill'); float(e.name, 'gold big', 150); break;
+      case 'pitEnter': sfx.play('pit'); break;
+      case 'pitGo': if (e.player) float(`换上${TIRE_NAME[e.c]}胎`, 'good', 220); break;
+      case 'finish': banner(`完赛 P${e.pos}`, 3000); break;
+    }
+  }
+}
+
+// ---------- HUD ----------
+function fmt(t) { if (t == null || !isFinite(t)) return '--'; const m = Math.floor(t / 60), s = t - m * 60; return (m ? m + ':' + (s < 10 ? '0' : '') : '') + s.toFixed(2); }
+function fmtT(t) { return t == null ? '--' : fmt(t); }
+let hudCache = {};
+function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
+function updateHUD(now) {
+  const r = S.race, p = r.player, D = r.draw, M = CFG.cards.meta;
+  // 灯
+  if (r.phase === 'lights' && S.screen === 'race' && !S.tutorial) {
+    $('lights').classList.remove('hidden');
+    const sl = CFG.impl.startLights, n = Math.min(sl.count, Math.floor(r.lightsT / sl.intervalSec) + 1);
+    if (n !== S.lightsShown) { S.lightsShown = n; sfx.play('light'); }
+    [...$('lights').children].forEach((el, i) => el.classList.toggle('on', i < n));
+  } else $('lights').classList.add('hidden');
+  const lap = r.curLap();
+  setText('tb-lap', `LAP ${lap}/${r.laps}`); $('tb-lap').classList.toggle('final', lap === r.laps && r.phase === 'race');
+  setText('tb-pos', 'P' + p.pos);
+  setText('tb-best', '最快 ' + fmt(p.bestLap));
+  // 名次表
+  const rows = r.order.map((c) => `<div class="row${c.isPlayer ? ' me' : ''}${c.inPit ? ' pit' : ''}"><span class="n">${c.pos}</span><span class="ic" style="background:${c.isPlayer ? '#ffd23a' : PERS_COLORS[c.type]}"></span>${c.name}${c.inPit ? ' PIT' : ''}</div>`).join('');
+  if (hudCache.st !== rows) { hudCache.st = rows; $('standings').innerHTML = rows; }
+  const ga = p.ahead && !p.inPit ? `前车 +${p.gapAhead.toFixed(1)}s` : '前车 --', gb = p.behind && !p.inPit ? `后车 −${p.gapBehind.toFixed(1)}s` : '后车 --';
+  setText('gap-front', ga); setText('gap-back', gb);
+  drawMini();
+  if (S.screen !== 'race') return;
+  // 积分 / 抽签
+  setText('pts-n', S.infinite ? '∞' : String(D.points)); setText('pts-drawn', `本圈已抽 ${D.drawsThisLap}`);
+  const cd = r.canDraw(), cost = D.nextCost();
+  const dl = cd.ok ? `抽签 · ${cost}` : cd.short ? `${cd.why}（${cost}）` : `抽签 · ${cost}`;
+  setText('btn-draw', dl); $('btn-draw').disabled = !cd.ok; $('btn-draw').classList.toggle('short', !!cd.short);
+  // 卡区：选胎 > 三选一 > 构筑面板
+  const choose = r.pit.state === 'choose';
+  $('tirePick').classList.toggle('hidden', !choose);
+  if (choose) {
+    setText('tirePickT', r.pit.choiceT.toFixed(1) + 's');
+    const sig = 'tp' + p.compound;
+    if ($('tireBtns').dataset.sig !== sig) { $('tireBtns').dataset.sig = sig; $('tireBtns').innerHTML = ['S', 'M', 'H'].map((t) => { const c = CFG.game.tires[t]; return `<button data-t="${t}" class="${t === p.compound ? 'cur' : ''}">${tireIcon(t)}${TIRE_NAME[t]}<small>${c.baseDelta > 0 ? '+' : ''}${c.baseDelta}s · ${Math.round(r.life(t))}圈</small></button>`; }).join(''); }
+  }
+  const off = D.offer;
+  $('offer').classList.toggle('hidden', !off); $('buildPanel').classList.toggle('hidden', !!off);
+  if (off) {
+    if (S.lastOfferRef !== off) { S.lastOfferRef = off; renderCards(off); }
+    const tmax = CFG.game.draw.timeoutSec, paused = r.cam.active || choose;
+    $('timerBar').firstElementChild.style.width = (100 * Math.max(0, off.t) / tmax) + '%';
+    $('timerBar').classList.toggle('red', off.t <= 2 && !paused); $('timerBar').classList.toggle('paused', paused);
+    setText('timerTxt', paused ? '暂停' : off.t.toFixed(1) + 's');
+    if (off.t <= 2 && !paused && Math.floor(off.t * 2) !== S.tickT) { S.tickT = Math.floor(off.t * 2); sfx.play('tick'); }
+  } else {
+    S.lastOfferRef = null;
+    const sig = JSON.stringify(r.build.snapshot()) + r.build.wildTarget;
+    if (sig !== S.buildSig) { S.buildSig = sig; renderBuild(); }
+  }
+  // 手牌
+  const hs = r.build.handSize(), hsig = r.build.hand.map((c) => c.id).join(',') + '|' + hs;
+  if (hsig !== S.handSig) { S.handSig = hsig; renderHand(); }
+  const cdk = r.skillCd > 0 ? (r.skillCd / (r.skillCdMax || 2)) * 100 : 0;
+  document.querySelectorAll('#hand .cd').forEach((el) => el.style.setProperty('--cd', cdk + '%'));
+  // 轮胎
+  const w = p.wear, wp = Math.round(w * 100);
+  if (hudCache.cmp !== p.compound) { hudCache.cmp = p.compound; $('tireIcon').outerHTML = `<span id="tireIcon">${tireIcon(p.compound)}</span>`; }
+  $('wearBar').firstElementChild.style.width = Math.min(100, wp) + '%';
+  $('wearBar').className = w >= 0.8 ? 'r' : w >= 0.6 ? 'y' : '';
+  setText('wearTxt', w >= 1 ? '磨穿！' : wp + '%');
+  const perLap = (1 / r.life(p.compound)) * (r.stats ? 1 : 1) * estWearMul(r);
+  const left = Math.max(0, (0.8 - w) / perLap);
+  setText('tireLeft', w >= 0.8 ? '已进入衰退期' : `约剩 ${left.toFixed(1)} 圈`);
+  // 进站键
+  const ps = r.pit.state, can = r.canPit();
+  const pitTxt = { idle: can ? '进 站' : '最后一圈', booked: '下圈进站 · 点击取消', locked: '已锁定 · 即将进站', choose: '请选胎', inPit: p.pitPhase === 'stop' ? `换胎中 ${Math.max(0, p.pitTimer).toFixed(1)}s` : '维修通道' }[ps];
+  setText('btn-pit', pitTxt); $('btn-pit').className = 'pit-' + ps + (ps === 'idle' && w >= 0.8 ? ' breathe' : '');
+  $('btn-pit').disabled = ps === 'idle' && (!can || p.inPit);
+}
+function estWearMul(r) {
+  const p = r.player; const A = CFG.game.attributes;
+  return Math.max(A.minWearMul, 1 - A.tyrWearCoef * (p.st ? p.st.TYR - A.base : 0)) * r.build.mods.wearMul * r.buffMul(p, 'wearMul');
+}
+function chipFor(card, r) {
+  const M = CFG.cards.meta;
+  if (card.type === 'skill') return { cls: 'skill', txt: card.camera ? (card.camera.type === 'follow' ? '特写·跟拍' : '特写·拉近') : '技能' };
+  if (!card.brand) return { cls: 'skill', txt: '百搭套装' };
+  const n = r.build.counts[card.brand] || 0;
+  return { cls: card.brand, txt: `${M.brands[card.brand].name} ${'●'.repeat(Math.min(3, n))}${'○'.repeat(Math.max(0, 3 - n))}` };
+}
+function renderCards(off) {
+  const r = S.race, M = CFG.cards.meta;
+  $('cards').innerHTML = off.cards.map((c, i) => {
+    const pv = r.build.preview(c);
+    const tag = { equip: 'new', upgrade: 'upgrade', replace: 'replace', refund: 'upgrade', hand: 'hand', replaceSkill: 'replace' }[pv.kind];
+    const cls = pv.kind === 'upgrade' ? 'up' : (pv.kind === 'replace' || pv.kind === 'replaceSkill') ? 'rep' : '';
+    const ch = chipFor(c, r);
+    const win = c.type === 'skill' ? 'skill' : (c.brand || 'skill');
+    const chipBg = c.brand ? M.brands[c.brand].color : M.rarities[c.rarity].color;
+    return `<div class="card k-${c.type} ${c.rarity}" data-i="${i}">
+      <div class="hd"><span class="rar" style="background:${M.rarities[c.rarity].color}">${M.rarities[c.rarity].name}</span><span>${c.type === 'part' ? M.slots[c.slot] : '技能'}</span></div>
+      <div class="res t-${tag} ${cls}">${pv.label}</div>
+      <div class="artwin w-${win}"><img class="icon" src="${iconURL(c, M, { ui: { icons: CFG.assets.icons } })}"></div>
+      <div class="nm">${c.name}</div>
+      <div class="fx">${c.cardText.filter(Boolean).join('<br>')}</div>
+      <div class="chip c-${ch.cls}" style="background-color:${chipBg}">${ch.txt}</div></div>`;
+  }).join('');
+}
+function renderBuild() {
+  const r = S.race, b = r.build, M = CFG.cards.meta;
+  const slots = CFG.game.build.partSlots.map((s) => {
+    const p = b.slots[s]; const ic = CFG.assets.icons['slot_' + s];
+    return `<div class="slot ${p ? 'b-' + (p.card.brand || 'any') : 'empty'}"><div class="sl">${ic ? `<img src="${ic}" width="12" height="12" style="vertical-align:-2px;image-rendering:pixelated"> ` : ''}${s} ${M.slots[s]}</div><div class="pn">${p ? p.card.name : '— 空 —'}</div>${p ? `<span class="lv">Lv${p.lv}</span>` : ''}${p && p.card.brand ? `<i class="bb" style="background:${M.brands[p.card.brand].color}"></i>` : ''}</div>`;
+  }).join('');
+  const sets = CFG.sets.sets.map((st) => {
+    const n = b.counts[st.brand] || 0; if (!n) return '';
+    const on = b.activeSets.filter((a) => a.brand === st.brand).map((a) => a.tier);
+    const next = n >= 3 ? st.tiers['3'].text : n >= 2 ? st.tiers['2'].text : st.tiers['2'].text;
+    return `<span class="set" style="color:${M.brands[st.brand].color}">${M.brands[st.brand].name} <span class="dots">${'●'.repeat(Math.min(3, n))}${'○'.repeat(Math.max(0, 3 - n))}</span> <span style="color:var(--ink)">(${Math.min(3, n)}/3 ${on.length ? next : '差' + (2 - n) + '件'})</span></span>`;
+  }).join('');
+  const s = b.mods.stats, A = CFG.game.attributes;
+  const pace = r.paceOf({ TOP: 50 + s.TOP, COR: 50 + s.COR, ACC: 50 + s.ACC });
+  $('buildPanel').innerHTML = slots + `<div id="setsLine">套装：${sets || '<span style="color:var(--muted)">装备同品牌 2 / 3 件激活</span>'}</div>` +
+    `<div id="statsLine">Pace ${pace.toFixed(1)}（${pace >= 50 ? '−' : '+'}${Math.abs(A.kPace * (pace - 50)).toFixed(2)}s/圈） 极速${50 + s.TOP} 过弯${50 + s.COR} 加速${50 + s.ACC} 护胎${50 + s.TYR} 超车${50 + s.ATK} 防守${50 + s.DEF}</div>`;
+}
+function renderHand() {
+  const r = S.race, b = r.build, M = CFG.cards.meta, hs = b.handSize();
+  let h = '';
+  for (let i = 0; i < hs; i++) {
+    const c = b.hand[i];
+    if (c) h += `<button class="skill ${c.rarity}${hs > 3 ? ' small' : ''}" data-i="${i}"><i class="bar" style="background:${M.rarities[c.rarity].color}"></i><img class="icon" src="${iconURL(c, M, { ui: { icons: CFG.assets.icons } })}"><span class="sn">${c.name}</span><i class="cd"></i></button>`;
+    else h += `<div class="skill empty${hs > 3 ? ' small' : ''}">＋</div>`;
+  }
+  $('hand').innerHTML = h;
+}
+// 小地图
+let miniBase = null;
+function drawMini(reset) {
+  const cv = $('mini'), x = cv.getContext('2d'), t = S.race.track, b = t.bounds;
+  const sc = Math.min((cv.width - 8) / (b.x1 - b.x0), (cv.height - 8) / (b.y1 - b.y0));
+  const tx = (X) => 4 + (X - b.x0) * sc, ty = (Y) => 4 + (Y - b.y0) * sc;
+  if (!miniBase || reset) {
+    miniBase = document.createElement('canvas'); miniBase.width = cv.width; miniBase.height = cv.height;
+    const m = miniBase.getContext('2d'); m.strokeStyle = '#cfd6e6'; m.lineWidth = 2; m.beginPath();
+    for (let i = 0; i <= t.N; i += 4) { const k = i % t.N; i ? m.lineTo(tx(t.X[k]), ty(t.Y[k])) : m.moveTo(tx(t.X[k]), ty(t.Y[k])); }
+    m.closePath(); m.stroke();
+    m.strokeStyle = '#ffd23a'; m.lineWidth = 2;
+    for (const z of t.zones) { m.beginPath(); const len = fwd(z.from, z.to, t.L); for (let d = 0; d <= len; d += 40) { const q = t.pose(z.from + d); d ? m.lineTo(tx(q.x), ty(q.y)) : m.moveTo(tx(q.x), ty(q.y)); } m.stroke(); }
+  }
+  x.clearRect(0, 0, cv.width, cv.height); x.drawImage(miniBase, 0, 0);
+  for (const c of S.race.cars) { if (c.isPlayer) continue; const q = t.pose(c.dist); x.fillStyle = PERS_COLORS[c.type]; x.fillRect(Math.round(tx(q.x)) - 1, Math.round(ty(q.y)) - 1, 3, 3); }
+  const q = t.pose(S.race.player.dist); x.fillStyle = '#fff'; x.fillRect(Math.round(tx(q.x)) - 2, Math.round(ty(q.y)) - 2, 5, 5); x.fillStyle = '#e0483a'; x.fillRect(Math.round(tx(q.x)) - 1, Math.round(ty(q.y)) - 1, 3, 3);
+}
+
+// ---------- 调试面板（?debug=1）----------
+function buildDebug() {
+  $('btn-debug').classList.remove('hidden');
+  $('btn-debug').onclick = () => $('debug').classList.toggle('hidden');
+  const d = CFG.game.debug;
+  S.laps = +(Q.get('laps') || CFG.game.race.laps); S.speed = +(Q.get('speed') || 1); S.seed = Q.get('seed') != null ? +Q.get('seed') : null; S.autoOn = Q.get('auto') === '1';
+  const el = $('debug'); if (Q.get('panel') !== '0') el.classList.remove('hidden');
+  el.innerHTML = `<b>调试</b><br>
+    倍速 <select id="dbg-speed">${d.simSpeedOptions.map((v) => `<option ${v === S.speed ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    圈数 <select id="dbg-laps">${d.lapOptions.map((v) => `<option ${v === S.laps ? 'selected' : ''}>${v}</option>`).join('')}</select><br>
+    种子 <input id="dbg-seed" value="${S.seed ?? ''}" placeholder="随机"> <button id="dbg-restart">重开</button><br>
+    <label><input type="checkbox" id="dbg-inf"> 无限积分</label> <label><input type="checkbox" id="dbg-prob"> 超车概率</label><br>
+    <label><input type="checkbox" id="dbg-intent"> AI 意图</label> <label><input type="checkbox" id="dbg-auto" ${S.autoOn ? 'checked' : ''}> 自动玩家</label><br>
+    <button id="dbg-pause">暂停</button><button id="dbg-export">导出日志</button><button id="dbg-hide">收起</button>
+    <div id="dbg-info"></div>`;
+  $('dbg-speed').onchange = (e) => { S.speed = +e.target.value; if (S.race) S.race.simSpeed = S.speed; };
+  window.__setSpeed = (v) => { S.speed = v; if (S.race) S.race.simSpeed = v; };
+  $('dbg-laps').onchange = (e) => { S.laps = +e.target.value; };
+  $('dbg-restart').onclick = () => { const v = $('dbg-seed').value.trim(); S.seed = v === '' ? null : +v; startRace(); };
+  $('dbg-inf').onchange = (e) => { S.infinite = e.target.checked; if (S.race) S.race.infinitePoints = S.infinite; };
+  $('dbg-prob').onchange = (e) => { R.showProb = e.target.checked; };
+  $('dbg-intent').onchange = (e) => { R.showIntent = e.target.checked; };
+  $('dbg-auto').onchange = (e) => { S.autoOn = e.target.checked; S.auto = S.autoOn && S.race ? new AutoPlayer(S.race) : null; };
+  $('dbg-pause').onclick = () => { S.paused = !S.paused; $('dbg-pause').textContent = S.paused ? '继续' : '暂停'; };
+  $('dbg-hide').onclick = () => el.classList.add('hidden');
+  $('dbg-export').onclick = () => {
+    const blob = new Blob([JSON.stringify(S.race.exportLog(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `race_${S.race.seed}.json`; a.click();
+  };
+  window.__game = S; // 便于无头测试
+}
+function updateDebug() {
+  const r = S.race; if (!r || !$('dbg-info')) return;
+  const t = `seed ${r.seed} · step ${r.stepN}<br>fps ${R.fps.toFixed(0)} · hash ${r.hash()}<br>Pace ${r.player.pace ? r.player.pace.toFixed(1) : '-'} · T_lap ${r.player.tLap.toFixed(2)}`;
+  if (hudCache.dbg !== t) { hudCache.dbg = t; $('dbg-info').innerHTML = t; }
+}
+
+// ---------- 导出赛道 PNG（给美术描画，?export=track）----------
+function exportTrack() {
+  const ta = new TrackArt(TRACK, CFG.assets.themes.A && CFG.assets.themes.A.palette, ART.themes.A, CFG.assets.pxPerUnit);
+  window.__export = { full: ta.renderFull().toDataURL('image/png'), center: ta.renderCenterline().toDataURL('image/png'),
+    meta: { pxPerUnit: CFG.assets.pxPerUnit, originWorld: [ta.ox, ta.oy], sizePx: [ta.wPx, ta.hPx], length: TRACK.L, width: TRACK.width,
+      centerline: Array.from({ length: Math.ceil(TRACK.N / 2) }, (_, i) => { const k = i * 2; return [+((TRACK.X[k] - ta.ox) * ta.ppu).toFixed(1), +((TRACK.Y[k] - ta.oy) * ta.ppu).toFixed(1), ['straight', 'corner', 'exit'][TRACK.SEG[k]]]; }),
+      zones: TRACK.zones, pit: TRACK.pit } };
+  document.title = 'EXPORT_DONE';
+}
+
+window.__boot = boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;top:0">${e.stack || e}</pre>`); });

@@ -1,0 +1,71 @@
+{
+  "_comment": "实现层常量（规格未写死的细节），调参也只改这里。见 README『实现取舍』。",
+  "passDurationSec": 1.0,
+  "passClearanceSec": 0.3,
+  "leaderPenaltySec": 0.1,
+  "penaltySpreadSec": 1.0,
+  "minGapSec": 0.2,
+  "laneChangeOffset": 16,
+  "bonusMaxProb": 0.95,
+  "pitYieldWindowSec": [
+    -0.35,
+    0.12
+  ],
+  "aiMaxExtraStops": 0,
+  "gamblerStrategies": [
+    [
+      [
+        "H",
+        16
+      ],
+      [
+        "S",
+        9
+      ]
+    ],
+    [
+      [
+        "S",
+        8
+      ],
+      [
+        "H",
+        17
+      ]
+    ],
+    [
+      [
+        "S",
+        7
+      ],
+      [
+        "M",
+        11
+      ],
+      [
+        "S",
+        7
+      ]
+    ]
+  ],
+  "startLights": {
+    "count": 5,
+    "intervalSec": 0.7,
+    "holdSec": 0.6
+  },
+  "preraceAutoStartSec": 10,
+  "tireMinLifeScaled": {
+    "S": 2,
+    "M": 3,
+    "H": 4
+  },
+  "drawIndexMaxRows": 2,
+  "autoplayer": {
+    "drawsPerLap": 2,
+    "secondDrawAtLapFrac": 0.5,
+    "pitLap": 12,
+    "pitTire": "H",
+    "startTire": "M",
+    "skillValuePace": 3
+  }
+}

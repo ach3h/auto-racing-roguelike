@@ -1,0 +1,114 @@
+{
+ "sets": [
+  {
+   "brand": "chiyan",
+   "tiers": {
+    "2": {
+     "text": "直道速度+4%",
+     "effects": [
+      {
+       "key": "segSpeedMul",
+       "seg": "straight",
+       "value": 1.04
+      }
+     ]
+    },
+    "3": {
+     "text": "超车成功+2分 并氮气1.5秒",
+     "effects": [
+      {
+       "key": "onPassPoints",
+       "value": 2
+      },
+      {
+       "key": "onPassNitro",
+       "value": 1.5,
+       "mul": 1.12
+      }
+     ]
+    }
+   }
+  },
+  {
+   "brand": "cangqiong",
+   "tiers": {
+    "2": {
+     "text": "过弯+10 乱流−50%",
+     "stats": {
+      "COR": 10
+     },
+     "effects": [
+      {
+       "key": "dirtyAirReduce",
+       "value": 0.5
+      }
+     ]
+    },
+    "3": {
+     "text": "跟车<1秒自动尾流+6%",
+     "effects": [
+      {
+       "key": "slipstream",
+       "gap": 1.0,
+       "value": 1.06,
+       "noDirtyAir": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "brand": "panshi",
+   "tiers": {
+    "2": {
+     "text": "轮胎磨损−15%",
+     "effects": [
+      {
+       "key": "wearMul",
+       "value": 0.85
+      }
+     ]
+    },
+    "3": {
+     "text": "防守+20 悬崖减半",
+     "stats": {
+      "DEF": 20
+     },
+     "effects": [
+      {
+       "key": "cliffMul",
+       "value": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "brand": "volt",
+   "tiers": {
+    "2": {
+     "text": "技能持续+30% 手牌+1",
+     "effects": [
+      {
+       "key": "skillDurationBonus",
+       "value": 0.3
+      },
+      {
+       "key": "handSizeBonus",
+       "value": 1
+      }
+     ]
+    },
+    "3": {
+     "text": "过线积分额外+4",
+     "effects": [
+      {
+       "key": "pointsPerLapBonus",
+       "value": 4
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

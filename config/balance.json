@@ -1,0 +1,5 @@
+{
+  "_comment": "平衡覆盖层：在规格 v1.0 数值（game.json/sets.json 保持与规格一致）之上覆盖。浏览器 ?balance=spec、无头 --balance spec 可关闭。依据：notes/sweep*.txt；默认数值下自动玩家平均名次 1.0（见 README 实现取舍）",
+  "game": { "ai": { "growthPerLap": 2.5 }, "build": { "levelMul": [1.0, 1.25, 1.5] } },
+  "_setsPatch": [{ "brand": "chiyan", "tier": "2", "key": "segSpeedMul", "value": 1.02 }]
+}

@@ -1,0 +1,64 @@
+{
+ "grass_dark": "#3F8A3A",
+ "grass_spk": "#7BC65A",
+ "asphalt": "#5C6270",
+ "asphalt_b": "#646A78",
+ "asphalt_c": "#545A67",
+ "rubber": "#4B505C",
+ "line": "#F4F1EA",
+ "sand": "#E6D29A",
+ "sand_b": "#D9C283",
+ "pit": "#7A7F8C",
+ "pit_line": "#FFD23A",
+ "zone": "#FFD23A",
+ "shadow": "#02025A",
+ "trunk": "#6B4A2A",
+ "stand": "#B9BFCC",
+ "stand_roof": "#E8493B",
+ "roof_pit": "#E9EDF2",
+ "garage_wall": "#CFD5DF",
+ "gantry": "#E8493B",
+ "gantry_dark": "#8A2A22",
+ "ui_bg": "#FBF0D4",
+ "ui_bg2": "#F0DFB4",
+ "ui_edge": "#1D2B53",
+ "ui_ink": "#1D2B53",
+ "ui_muted": "#7A6F58",
+ "hud_bg": "#1D2B53",
+ "hud_ink": "#FFF1D8",
+ "accent": "#FF8A1F",
+ "accent2": "#E03A2E",
+ "good": "#3FB34F",
+ "bad": "#E03A2E",
+ "card_bg": "#FFFAF0",
+ "card_art": "#F2E6C6",
+ "btn": "#FF8A1F",
+ "btn_dark": "#B9540A",
+ "btn_off": "#CDC3A8",
+ "brand": {
+  "chiyan": "#E0483A",
+  "cangqiong": "#3FC9E0",
+  "panshi": "#A8784A",
+  "volt": "#C6F03C"
+ },
+ "rarity": [
+  "#8B94A3",
+  "#2F7DE1",
+  "#9244D6",
+  "#F0A800"
+ ],
+ "kerb": [
+  "#E03A2E",
+  "#F6F2E8"
+ ],
+ "grass": [
+  "#62B04C",
+  "#58A545"
+ ],
+ "trails": {
+  "nitro": "#7FE8FF",
+  "chiyan": "#FF8A1F",
+  "chain": "#FF3FB4",
+  "gold": "#FFC21A"
+ }
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#FBF0D4">
+<link rel="icon" href="data:,">
+<title>自动赛车肉鸽 · Auto Racing Roguelike</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="app">
+    <!-- 赛区（上 60%） -->
+    <div id="race">
+      <canvas id="world"></canvas>
+      <canvas id="mini" width="72" height="80"></canvas>
+      <div id="topbar">
+        <span id="tb-lap">LAP 1/25</span>
+        <span id="tb-pos">P10</span><span id="tb-delta"></span>
+        <span id="tb-best">最快 --</span>
+        <span class="tb-btns"><button id="btn-sound" title="声音">🔈</button><button id="btn-debug" class="hidden">⚙</button></span>
+      </div>
+      <div id="standings"></div>
+      <div id="gaps"><div id="gap-front">前车 --</div><div id="gap-back">后车 --</div></div>
+      <div id="banner" class="hidden"></div>
+      <div id="floaters"></div>
+      <div id="lights" class="hidden"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <!-- 操作区（下 40%） -->
+    <div id="ops">
+      <div id="pointsRow">
+        <div id="pts"><i id="coin"></i><b id="pts-n">10</b> 积分 <span id="pts-drawn">本圈已抽 0</span></div>
+        <button id="btn-draw" class="btn-main">抽签 · 3</button>
+      </div>
+      <div id="cardArea">
+        <div id="offer" class="hidden">
+          <div id="offerTop"><div id="timerBar"><i></i></div><span id="timerTxt">6.0s</span><button id="btn-skip">跳过</button></div>
+          <div id="cards"></div>
+        </div>
+        <div id="buildPanel"></div>
+        <div id="tirePick" class="hidden">
+          <div id="tirePickTop">选择轮胎 <span id="tirePickT">4.0s</span></div>
+          <div id="tireBtns"></div>
+        </div>
+      </div>
+      <div id="bottomRow">
+        <div id="hand"></div>
+        <div id="tireCol">
+          <div id="tireStat"><span id="tireIcon" class="tire M">M</span><div id="wearBar"><i></i></div><span id="wearTxt">0%</span></div>
+          <div id="tireLeft">约剩 -- 圈</div>
+          <button id="btn-pit" class="pit-idle">进 站</button>
+        </div>
+      </div>
+    </div>
+    <!-- 覆盖层 -->
+    <div id="screen-title" class="screen">
+      <div class="stage" id="title-stage">
+        <div class="logo">自动赛车<span>肉鸽</span><div class="subtitle">25 圈 · 末位发车 · 实时抽卡构筑</div></div>
+        <button id="btn-start" class="art-btn big">开始比赛</button>
+        <button id="btn-sound2" class="art-btn small s1">声音：关</button>
+        <button id="btn-tut" class="art-btn small s2">重看教程</button>
+        <div id="best-record"></div>
+        <div class="credits">原型 v0.1 · 像素字体 Fusion Pixel (OFL)</div>
+      </div>
+    </div>
+    <div id="screen-prerace" class="screen hidden">
+      <div class="pr-box">
+        <h2>赛前准备 · 晨星环道</h2>
+        <div id="grid"></div>
+        <div class="pr-tire">起步胎：<span id="prTires"></span></div>
+        <div class="pr-hint">发车积分 10 · 每圈 +10 · 你从第 10 位出发</div>
+        <button id="btn-go" class="btn-main big">发车（10）</button>
+      </div>
+    </div>
+    <div id="tutorial" class="hidden"><div id="tut-mask"></div><div id="tut-box"><div id="tut-text"></div><button id="tut-next">知道了</button></div></div>
+    <div id="screen-result" class="screen hidden">
+      <div class="stage" id="result-stage">
+        <canvas id="confetti"></canvas>
+        <div id="res-title"></div>
+        <div id="res-podium"></div>
+        <div id="res-badge"></div>
+        <div id="res-stats"></div>
+        <div id="res-sets"></div>
+        <div id="res-build"></div>
+        <button id="btn-again" class="art-btn res-a">再来一局</button><button id="btn-home" class="art-btn res-b">返回标题</button>
+      </div>
+    </div>
+    <div id="tooltip" class="hidden"></div>
+    <div id="debug" class="hidden"></div>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,377 @@
+{
+  "race": {
+    "laps": 25,
+    "baseLapTime": 60.0,
+    "carCount": 10,
+    "playerGridPos": 10,
+    "gridGapSec": 0.3,
+    "noOvertakeAfterStartSec": 5,
+    "lapNoiseSigma": 0.25
+  },
+  "debug": {
+    "enabled": false,
+    "simSpeedOptions": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "lapOptions": [
+      5,
+      10,
+      15,
+      25
+    ],
+    "seed": null,
+    "infinitePoints": false,
+    "showOvertakeProb": false
+  },
+  "attributes": {
+    "base": 50,
+    "paceWeights": {
+      "TOP": 0.4,
+      "COR": 0.35,
+      "ACC": 0.25
+    },
+    "kPace": 0.05,
+    "segAttrFactor": 0.002,
+    "tyrWearCoef": 0.006,
+    "minWearMul": 0.5
+  },
+  "overtake": {
+    "zones": 2,
+    "triggerGapSec": 0.5,
+    "baseProb": 0.3,
+    "atkDefCoef": 0.015,
+    "paceDeltaCoef": 0.25,
+    "minProb": 0.05,
+    "maxProb": 0.9,
+    "failPenaltySec": 0.2,
+    "dirtyAirGapSec": 1.0,
+    "dirtyAirCornerMul": 0.985,
+    "followLockGapSec": 0.25
+  },
+  "draw": {
+    "startPoints": 10,
+    "pointsPerLap": 10,
+    "costLadder": [
+      3,
+      5,
+      8,
+      12,
+      17,
+      23
+    ],
+    "costIncrementAfterLadder": 7,
+    "costIncrementGrowth": 1,
+    "timeoutSec": 6,
+    "maxLv3DuplicateRefund": 3,
+    "offerSlots": [
+      "part",
+      "skill",
+      "any"
+    ],
+    "anySlotPartChance": 0.6,
+    "ownedBrandWeightMul": 1.5,
+    "pityDraws": 10,
+    "rarityByLap": [
+      {
+        "fromLap": 1,
+        "toLap": 8,
+        "weights": {
+          "common": 62,
+          "rare": 30,
+          "epic": 7,
+          "legendary": 1
+        }
+      },
+      {
+        "fromLap": 9,
+        "toLap": 16,
+        "weights": {
+          "common": 48,
+          "rare": 34,
+          "epic": 14,
+          "legendary": 4
+        }
+      },
+      {
+        "fromLap": 17,
+        "toLap": 25,
+        "weights": {
+          "common": 38,
+          "rare": 36,
+          "epic": 20,
+          "legendary": 6
+        }
+      }
+    ],
+    "drawIndexBonus": [
+      {
+        "fromIndex": 3,
+        "fromCommon": 10,
+        "toEpic": 7,
+        "toLegendary": 3
+      },
+      {
+        "fromIndex": 4,
+        "fromCommon": 18,
+        "toEpic": 12,
+        "toLegendary": 6
+      }
+    ],
+    "minCommonWeight": 10
+  },
+  "build": {
+    "partSlots": [
+      "ENG",
+      "AERO",
+      "BRK",
+      "SUS",
+      "GBX",
+      "ECU"
+    ],
+    "levelMul": [
+      1.0,
+      1.5,
+      2.0
+    ],
+    "skillHandSize": 3,
+    "skillGlobalCooldownSec": 2,
+    "maxSkillDurationBonus": 0.45
+  },
+  "tires": {
+    "S": {
+      "baseDelta": -0.9,
+      "life": 7,
+      "linLoss": 0.9
+    },
+    "M": {
+      "baseDelta": 0.0,
+      "life": 12,
+      "linLoss": 0.7
+    },
+    "H": {
+      "baseDelta": 0.6,
+      "life": 18,
+      "linLoss": 0.6
+    },
+    "cliffStart": 0.8,
+    "cliffK": 12.0,
+    "wornPenaltySec": 4.0,
+    "defaultStart": "M"
+  },
+  "pit": {
+    "laneTimeSec": 16,
+    "stationarySec": 4,
+    "cancelLockDistance": 150,
+    "tireChoiceTimeoutSec": 4,
+    "disableOnFinalLap": true
+  },
+  "ai": {
+    "growthPerLap": 0.5,
+    "noPitLastLaps": 2,
+    "personalities": {
+      "steady": {
+        "atk": 55,
+        "def": 55,
+        "wearMul": 0.9,
+        "pitWearThreshold": 0.85
+      },
+      "aggressive": {
+        "atk": 65,
+        "def": 50,
+        "wearMul": 1.2,
+        "pitWearThreshold": 0.75,
+        "pushGapSec": 1.0,
+        "pushLapDelta": -0.2,
+        "pushWearMul": 1.5
+      },
+      "defender": {
+        "atk": 50,
+        "def": 70,
+        "wearMul": 1.0,
+        "pitWearThreshold": 0.85,
+        "blockGapSec": 0.5,
+        "blockDefBonus": 10
+      },
+      "balanced": {
+        "atk": 55,
+        "def": 55,
+        "wearMul": 1.0,
+        "pitWearThreshold": 0.85,
+        "pitLapJitter": 1
+      },
+      "gambler": {
+        "atk": 60,
+        "def": 50,
+        "wearMul": 1.0,
+        "pitWearThreshold": 0.85,
+        "noiseSigma": 0.4,
+        "undercutChance": 0.3
+      }
+    },
+    "grid": [
+      {
+        "name": "雷恩",
+        "type": "steady",
+        "pace": 60,
+        "strategy": [
+          [
+            "M",
+            12
+          ],
+          [
+            "H",
+            13
+          ]
+        ]
+      },
+      {
+        "name": "卡丽",
+        "type": "aggressive",
+        "pace": 59,
+        "strategy": [
+          [
+            "S",
+            7
+          ],
+          [
+            "M",
+            11
+          ],
+          [
+            "S",
+            7
+          ]
+        ]
+      },
+      {
+        "name": "铁壁",
+        "type": "defender",
+        "pace": 58,
+        "strategy": [
+          [
+            "M",
+            12
+          ],
+          [
+            "H",
+            13
+          ]
+        ]
+      },
+      {
+        "name": "维克",
+        "type": "balanced",
+        "pace": 57,
+        "strategy": [
+          [
+            "H",
+            17
+          ],
+          [
+            "S",
+            8
+          ]
+        ]
+      },
+      {
+        "name": "火花",
+        "type": "aggressive",
+        "pace": 56,
+        "strategy": [
+          [
+            "S",
+            7
+          ],
+          [
+            "M",
+            11
+          ],
+          [
+            "S",
+            7
+          ]
+        ]
+      },
+      {
+        "name": "老K",
+        "type": "steady",
+        "pace": 55,
+        "strategy": [
+          [
+            "M",
+            12
+          ],
+          [
+            "H",
+            13
+          ]
+        ]
+      },
+      {
+        "name": "墙哥",
+        "type": "defender",
+        "pace": 54,
+        "strategy": [
+          [
+            "M",
+            12
+          ],
+          [
+            "H",
+            13
+          ]
+        ]
+      },
+      {
+        "name": "骰子",
+        "type": "gambler",
+        "pace": 53,
+        "strategy": "random"
+      },
+      {
+        "name": "新人",
+        "type": "steady",
+        "pace": 52,
+        "strategy": [
+          [
+            "M",
+            12
+          ],
+          [
+            "M",
+            13
+          ]
+        ]
+      }
+    ]
+  },
+  "camera": {
+    "maxDurationSec": 1.5,
+    "zoomInSec": 0.25,
+    "holdSec": 0.9,
+    "zoomOutSec": 0.35,
+    "zoomScale": 1.6,
+    "cooldownSec": 4,
+    "disableAboveSimSpeed": 2
+  },
+  "result": {
+    "pointsTable": [
+      25,
+      18,
+      15,
+      12,
+      10,
+      8,
+      6,
+      4,
+      2,
+      1
+    ],
+    "fastestLapBonus": 0,
+    "winPos": 1,
+    "podiumPos": 3
+  }
+}

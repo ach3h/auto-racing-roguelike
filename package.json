@@ -1,0 +1,1 @@
+{"type":"module","private":true,"name":"auto-racing-roguelike","scripts":{"serve":"python3 -m http.server 8080","sim":"node tools/headless.mjs 1000","tires":"node tools/verify_tires.mjs","determinism":"node tools/check_determinism.mjs"}}

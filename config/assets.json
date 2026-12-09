@@ -1,0 +1,730 @@
+{
+ "_comment": "由 tools/sync_assets.py 依据 ../assets/manifest.json 生成；手改会被覆盖（自定义项放 config/assets.local.json 不存在时忽略）。null/缺省 = 程序化占位。",
+ "pxPerUnit": 1.2,
+ "logical": {
+  "w": 195,
+  "h": 422,
+  "scale": 2
+ },
+ "cars": {
+  "default": {
+   "sliceW": 17,
+   "sliceH": 36,
+   "count": 10,
+   "noseDir": "down",
+   "layerSpacing": 1,
+   "worldLength": 30
+  },
+  "player": {
+   "sheet": "assets/cars/car_player_17x36x10.png"
+  },
+  "ai": [
+   "assets/cars/car_ai01_17x36x10.png",
+   "assets/cars/car_ai02_17x36x10.png",
+   "assets/cars/car_ai03_17x36x10.png",
+   "assets/cars/car_ai04_17x36x10.png",
+   "assets/cars/car_ai05_17x36x10.png",
+   "assets/cars/car_ai06_17x36x10.png",
+   "assets/cars/car_ai07_17x36x10.png",
+   "assets/cars/car_ai08_17x36x10.png",
+   "assets/cars/car_ai09_17x36x10.png"
+  ],
+  "set3": {
+   "chiyan": "assets/cars/car_player-set-chiyan_17x36x10.png",
+   "cangqiong": "assets/cars/car_player-set-cangqiong_17x36x10.png",
+   "panshi": "assets/cars/car_player-set-panshi_17x36x10.png",
+   "volt": "assets/cars/car_player-set-volt_17x36x10.png"
+  },
+  "stripe": {
+   "chiyan+cangqiong": "assets/cars/car_player-set-chiyan-stripe-cangqiong_17x36x10.png",
+   "chiyan+panshi": "assets/cars/car_player-set-chiyan-stripe-panshi_17x36x10.png",
+   "cangqiong+chiyan": "assets/cars/car_player-set-cangqiong-stripe-chiyan_17x36x10.png",
+   "cangqiong+volt": "assets/cars/car_player-set-cangqiong-stripe-volt_17x36x10.png",
+   "panshi+chiyan": "assets/cars/car_player-set-panshi-stripe-chiyan_17x36x10.png",
+   "volt+cangqiong": "assets/cars/car_player-set-volt-stripe-cangqiong_17x36x10.png"
+  },
+  "attach": {
+   "L": {
+    "chiyan": "assets/cars/attach/att_L-chiyan_17x36x10.png",
+    "cangqiong": "assets/cars/attach/att_L-cangqiong_17x36x10.png",
+    "panshi": "assets/cars/attach/att_L-panshi_17x36x10.png",
+    "volt": "assets/cars/attach/att_L-volt_17x36x10.png"
+   },
+   "R": {
+    "chiyan": "assets/cars/attach/att_R-chiyan_17x36x10.png",
+    "cangqiong": "assets/cars/attach/att_R-cangqiong_17x36x10.png",
+    "panshi": "assets/cars/attach/att_R-panshi_17x36x10.png",
+    "volt": "assets/cars/attach/att_R-volt_17x36x10.png"
+   },
+   "C": {
+    "chiyan": "assets/cars/attach/att_C-chiyan_17x36x10.png",
+    "cangqiong": "assets/cars/attach/att_C-cangqiong_17x36x10.png",
+    "panshi": "assets/cars/attach/att_C-panshi_17x36x10.png",
+    "volt": "assets/cars/attach/att_C-volt_17x36x10.png"
+   }
+  },
+  "fallback": {
+   "sheet": "assets/cars/dex45_slices.png",
+   "sliceW": 60,
+   "sliceH": 120,
+   "count": 36,
+   "noseDir": "down",
+   "layerSpacing": 0.3,
+   "worldLength": 30,
+   "recolor": "red-hue"
+  }
+ },
+ "liveryColors": {
+  "player": "#f2f2f0",
+  "ai": [
+   "#b9bfcc",
+   "#ff8a1f",
+   "#8a5cf6",
+   "#2f4fa8",
+   "#ff5fa2",
+   "#3a3d46",
+   "#2c6b3a",
+   "#c9a227",
+   "#8a1a2c"
+  ]
+ },
+ "icons": {
+  "P01": "assets/icons/parts/icon_p01_32.png",
+  "P02": "assets/icons/parts/icon_p02_32.png",
+  "P03": "assets/icons/parts/icon_p03_32.png",
+  "P04": "assets/icons/parts/icon_p04_32.png",
+  "P05": "assets/icons/parts/icon_p05_32.png",
+  "P06": "assets/icons/parts/icon_p06_32.png",
+  "P07": "assets/icons/parts/icon_p07_32.png",
+  "P08": "assets/icons/parts/icon_p08_32.png",
+  "P09": "assets/icons/parts/icon_p09_32.png",
+  "P10": "assets/icons/parts/icon_p10_32.png",
+  "P11": "assets/icons/parts/icon_p11_32.png",
+  "P12": "assets/icons/parts/icon_p12_32.png",
+  "P13": "assets/icons/parts/icon_p13_32.png",
+  "P14": "assets/icons/parts/icon_p14_32.png",
+  "P15": "assets/icons/parts/icon_p15_32.png",
+  "S01": "assets/icons/skills/icon_s01_32.png",
+  "S02": "assets/icons/skills/icon_s02_32.png",
+  "S03": "assets/icons/skills/icon_s03_32.png",
+  "S04": "assets/icons/skills/icon_s04_32.png",
+  "S05": "assets/icons/skills/icon_s05_32.png",
+  "S06": "assets/icons/skills/icon_s06_32.png",
+  "S07": "assets/icons/skills/icon_s07_32.png",
+  "S08": "assets/icons/skills/icon_s08_32.png",
+  "S09": "assets/icons/skills/icon_s09_32.png",
+  "S10": "assets/icons/skills/icon_s10_32.png",
+  "brand_chiyan": "assets/icons/brands/badge_chiyan_16.png",
+  "brand_cangqiong": "assets/icons/brands/badge_cangqiong_16.png",
+  "brand_panshi": "assets/icons/brands/badge_panshi_16.png",
+  "brand_volt": "assets/icons/brands/badge_volt_16.png",
+  "brand_any": "assets/icons/brands/badge_any_16.png",
+  "slot_ENG": "assets/icons/slots/icon_slot_ENG_16.png",
+  "slot_AERO": "assets/icons/slots/icon_slot_AERO_16.png",
+  "slot_BRK": "assets/icons/slots/icon_slot_BRK_16.png",
+  "slot_SUS": "assets/icons/slots/icon_slot_SUS_16.png",
+  "slot_GBX": "assets/icons/slots/icon_slot_GBX_16.png",
+  "slot_ECU": "assets/icons/slots/icon_slot_ECU_16.png",
+  "tire_S": "assets/icons/tires/icon_tire_S_16.png",
+  "tire_M": "assets/icons/tires/icon_tire_M_16.png",
+  "tire_H": "assets/icons/tires/icon_tire_H_16.png",
+  "ai_steady": "assets/icons/ai/icon_ai_steady_9x9.png",
+  "ai_aggressive": "assets/icons/ai/icon_ai_aggressive_9x9.png",
+  "ai_defender": "assets/icons/ai/icon_ai_defensive_9x9.png",
+  "ai_balanced": "assets/icons/ai/icon_ai_balanced_9x9.png",
+  "ai_gambler": "assets/icons/ai/icon_ai_gambler_9x9.png",
+  "coin_16": "assets/icons/misc/icon_coin_16.png",
+  "wrench_16": "assets/icons/misc/icon_wrench_16.png",
+  "gear_16": "assets/icons/misc/icon_gear_16.png",
+  "rank_up_8": "assets/icons/misc/icon_rank_up_8.png",
+  "rank_down_8": "assets/icons/misc/icon_rank_down_8.png"
+ },
+ "fx": {
+  "trail_nitro": "assets/fx/fx_trail_nitro_8x8x6.png",
+  "streak_nitro": "assets/fx/fx_streak_nitro_24x5.png",
+  "trail_chiyan": "assets/fx/fx_trail_chiyan_8x8x6.png",
+  "streak_chiyan": "assets/fx/fx_streak_chiyan_24x5.png",
+  "trail_chain": "assets/fx/fx_trail_chain_8x8x6.png",
+  "streak_chain": "assets/fx/fx_streak_chain_24x5.png",
+  "trail_gold": "assets/fx/fx_trail_gold_8x8x6.png",
+  "streak_gold": "assets/fx/fx_streak_gold_24x5.png",
+  "speedlines": "assets/fx/fx_speedlines_195x253x3.png",
+  "spark": "assets/fx/fx_spark_16x16x6.png",
+  "pitsmoke": "assets/fx/fx_pitsmoke_16x16x8.png",
+  "tiresmoke": "assets/fx/fx_tiresmoke_12x12x6.png",
+  "confetti": "assets/fx/fx_confetti_4x4x24.png"
+ },
+ "fonts": {
+  "pixel12": "assets/fonts/fusion-pixel-12px-zh_hans.subset.woff",
+  "pixel10": "assets/fonts/fusion-pixel-10px-zh_hans.subset.woff"
+ },
+ "themes": {
+  "A": {
+   "name": "晨星日间",
+   "palette": {
+    "grass_dark": "#3F8A3A",
+    "grass_spk": "#7BC65A",
+    "asphalt": "#5C6270",
+    "asphalt_b": "#646A78",
+    "asphalt_c": "#545A67",
+    "rubber": "#4B505C",
+    "line": "#F4F1EA",
+    "sand": "#E6D29A",
+    "sand_b": "#D9C283",
+    "pit": "#7A7F8C",
+    "pit_line": "#FFD23A",
+    "zone": "#FFD23A",
+    "shadow": "#02025A",
+    "trunk": "#6B4A2A",
+    "stand": "#B9BFCC",
+    "stand_roof": "#E8493B",
+    "roof_pit": "#E9EDF2",
+    "garage_wall": "#CFD5DF",
+    "gantry": "#E8493B",
+    "gantry_dark": "#8A2A22",
+    "ui_bg": "#FBF0D4",
+    "ui_bg2": "#F0DFB4",
+    "ui_edge": "#1D2B53",
+    "ui_ink": "#1D2B53",
+    "ui_muted": "#7A6F58",
+    "hud_bg": "#1D2B53",
+    "hud_ink": "#FFF1D8",
+    "accent": "#FF8A1F",
+    "accent2": "#E03A2E",
+    "good": "#3FB34F",
+    "bad": "#E03A2E",
+    "card_bg": "#FFFAF0",
+    "card_art": "#F2E6C6",
+    "btn": "#FF8A1F",
+    "btn_dark": "#B9540A",
+    "btn_off": "#CDC3A8",
+    "brand": {
+     "chiyan": "#E0483A",
+     "cangqiong": "#3FC9E0",
+     "panshi": "#A8784A",
+     "volt": "#C6F03C"
+    },
+    "rarity": [
+     "#8B94A3",
+     "#2F7DE1",
+     "#9244D6",
+     "#F0A800"
+    ],
+    "kerb": [
+     "#E03A2E",
+     "#F6F2E8"
+    ],
+    "grass": [
+     "#62B04C",
+     "#58A545"
+    ],
+    "trails": {
+     "nitro": "#7FE8FF",
+     "chiyan": "#FF8A1F",
+     "chain": "#FF3FB4",
+     "gold": "#FFC21A"
+    }
+   },
+   "ui": {
+    "frame_part_common": {
+     "src": "assets/ui/styleA/cards/frame_part_common.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_part_rare": {
+     "src": "assets/ui/styleA/cards/frame_part_rare.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_part_epic": {
+     "src": "assets/ui/styleA/cards/frame_part_epic.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_part_legendary": {
+     "src": "assets/ui/styleA/cards/frame_part_legendary.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_skill_common": {
+     "src": "assets/ui/styleA/cards/frame_skill_common.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_skill_rare": {
+     "src": "assets/ui/styleA/cards/frame_skill_rare.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_skill_epic": {
+     "src": "assets/ui/styleA/cards/frame_skill_epic.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "frame_skill_legendary": {
+     "src": "assets/ui/styleA/cards/frame_skill_legendary.png",
+     "slice": [
+      3,
+      12,
+      4,
+      6
+     ]
+    },
+    "artwin_chiyan": {
+     "src": "assets/ui/styleA/cards/artwin_chiyan.png"
+    },
+    "chip_chiyan": {
+     "src": "assets/ui/styleA/cards/chip_chiyan.png",
+     "slice": [
+      3,
+      0,
+      1,
+      0
+     ]
+    },
+    "artwin_cangqiong": {
+     "src": "assets/ui/styleA/cards/artwin_cangqiong.png"
+    },
+    "chip_cangqiong": {
+     "src": "assets/ui/styleA/cards/chip_cangqiong.png",
+     "slice": [
+      3,
+      0,
+      1,
+      0
+     ]
+    },
+    "artwin_panshi": {
+     "src": "assets/ui/styleA/cards/artwin_panshi.png"
+    },
+    "chip_panshi": {
+     "src": "assets/ui/styleA/cards/chip_panshi.png",
+     "slice": [
+      3,
+      0,
+      1,
+      0
+     ]
+    },
+    "artwin_volt": {
+     "src": "assets/ui/styleA/cards/artwin_volt.png"
+    },
+    "chip_volt": {
+     "src": "assets/ui/styleA/cards/chip_volt.png",
+     "slice": [
+      3,
+      0,
+      1,
+      0
+     ]
+    },
+    "artwin_skill": {
+     "src": "assets/ui/styleA/cards/artwin_skill.png"
+    },
+    "chip_skill": {
+     "src": "assets/ui/styleA/cards/chip_skill.png",
+     "slice": [
+      3,
+      0,
+      1,
+      0
+     ]
+    },
+    "tag_new": {
+     "src": "assets/ui/styleA/cards/tag_new.png",
+     "slice": [
+      2,
+      0,
+      2,
+      0
+     ]
+    },
+    "tag_replace": {
+     "src": "assets/ui/styleA/cards/tag_replace.png",
+     "slice": [
+      2,
+      0,
+      2,
+      0
+     ]
+    },
+    "tag_upgrade": {
+     "src": "assets/ui/styleA/cards/tag_upgrade.png",
+     "slice": [
+      2,
+      0,
+      2,
+      0
+     ]
+    },
+    "tag_hand": {
+     "src": "assets/ui/styleA/cards/tag_hand.png",
+     "slice": [
+      2,
+      0,
+      2,
+      0
+     ]
+    },
+    "panel_9s": {
+     "src": "assets/ui/styleA/panel_9s.png",
+     "slice": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "topbar": {
+     "src": "assets/ui/styleA/hud/topbar.png",
+     "slice": null
+    },
+    "rank_table_bg": {
+     "src": "assets/ui/styleA/hud/rank_table_bg.png",
+     "slice": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "gap_plate": {
+     "src": "assets/ui/styleA/hud/gap_plate.png",
+     "slice": null
+    },
+    "bar_bg": {
+     "src": "assets/ui/styleA/hud/bar_bg.png",
+     "slice": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "bar_countdown_fill": {
+     "src": "assets/ui/styleA/hud/bar_countdown_fill.png",
+     "slice": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "bar_wear_ok": {
+     "src": "assets/ui/styleA/hud/bar_wear_ok.png",
+     "slice": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "bar_wear_warn": {
+     "src": "assets/ui/styleA/hud/bar_wear_warn.png",
+     "slice": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "bar_wear_cliff": {
+     "src": "assets/ui/styleA/hud/bar_wear_cliff.png",
+     "slice": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "skill_slot": {
+     "src": "assets/ui/styleA/hud/skill_slot.png",
+     "slice": null
+    },
+    "skill_slot_empty": {
+     "src": "assets/ui/styleA/hud/skill_slot_empty.png",
+     "slice": null
+    },
+    "skill_cooldown_32x32x8": {
+     "src": "assets/ui/styleA/hud/skill_cooldown_32x32x8.png",
+     "slice": null
+    },
+    "slot_cell_empty": {
+     "src": "assets/ui/styleA/hud/slot_cell_empty.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "set_chip_off": {
+     "src": "assets/ui/styleA/hud/set_chip_off.png",
+     "slice": [
+      6,
+      3,
+      3,
+      3
+     ]
+    },
+    "btn_primary_on": {
+     "src": "assets/ui/styleA/buttons/btn_primary_on.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "btn_primary_off": {
+     "src": "assets/ui/styleA/buttons/btn_primary_off.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "btn_skip": {
+     "src": "assets/ui/styleA/buttons/btn_skip.png",
+     "slice": [
+      3,
+      3,
+      3,
+      3
+     ]
+    },
+    "btn_pit_idle": {
+     "src": "assets/ui/styleA/buttons/btn_pit_idle.png",
+     "slice": null
+    },
+    "btn_pit_booked": {
+     "src": "assets/ui/styleA/buttons/btn_pit_booked.png",
+     "slice": null
+    },
+    "btn_pit_lock": {
+     "src": "assets/ui/styleA/buttons/btn_pit_lock.png",
+     "slice": null
+    },
+    "btn_pit_select": {
+     "src": "assets/ui/styleA/buttons/btn_pit_select.png",
+     "slice": null
+    },
+    "screen_title_art": {
+     "src": "assets/ui/styleA/screens/screen_title_art.png",
+     "slice": null
+    },
+    "screen_result_art": {
+     "src": "assets/ui/styleA/screens/screen_result_art.png",
+     "slice": null
+    },
+    "podium_p1_22x16x11": {
+     "src": "assets/ui/styleA/screens/podium_p1_22x16x11.png",
+     "slice": null
+    },
+    "podium_p2_22x16x7": {
+     "src": "assets/ui/styleA/screens/podium_p2_22x16x7.png",
+     "slice": null
+    },
+    "podium_p3_22x16x5": {
+     "src": "assets/ui/styleA/screens/podium_p3_22x16x5.png",
+     "slice": null
+    },
+    "slot_cell_chiyan": {
+     "src": "assets/ui/styleA/hud/slot_cell_chiyan.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "slot_cell_cangqiong": {
+     "src": "assets/ui/styleA/hud/slot_cell_cangqiong.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "slot_cell_panshi": {
+     "src": "assets/ui/styleA/hud/slot_cell_panshi.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "slot_cell_volt": {
+     "src": "assets/ui/styleA/hud/slot_cell_volt.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "set_chip_chiyan": {
+     "src": "assets/ui/styleA/hud/set_chip_chiyan.png",
+     "slice": [
+      6,
+      3,
+      3,
+      3
+     ]
+    },
+    "set_chip_cangqiong": {
+     "src": "assets/ui/styleA/hud/set_chip_cangqiong.png",
+     "slice": [
+      6,
+      3,
+      3,
+      3
+     ]
+    },
+    "set_chip_panshi": {
+     "src": "assets/ui/styleA/hud/set_chip_panshi.png",
+     "slice": [
+      6,
+      3,
+      3,
+      3
+     ]
+    },
+    "set_chip_volt": {
+     "src": "assets/ui/styleA/hud/set_chip_volt.png",
+     "slice": [
+      6,
+      3,
+      3,
+      3
+     ]
+    },
+    "pip_on_chiyan": {
+     "src": "assets/ui/styleA/hud/pip_on_chiyan.png",
+     "slice": null
+    },
+    "pip_on_cangqiong": {
+     "src": "assets/ui/styleA/hud/pip_on_cangqiong.png",
+     "slice": null
+    },
+    "pip_on_panshi": {
+     "src": "assets/ui/styleA/hud/pip_on_panshi.png",
+     "slice": null
+    },
+    "pip_on_volt": {
+     "src": "assets/ui/styleA/hud/pip_on_volt.png",
+     "slice": null
+    },
+    "pip_off": {
+     "src": "assets/ui/styleA/hud/pip_off.png",
+     "slice": null
+    }
+   },
+   "props": {
+    "barrier": {
+     "src": "assets/props/styleA/prop_barrier_3x15x3.png",
+     "sliceW": 3,
+     "sliceH": 15,
+     "count": 3
+    },
+    "garage": {
+     "src": "assets/props/styleA/prop_garage_14x24x6.png",
+     "sliceW": 14,
+     "sliceH": 24,
+     "count": 6
+    },
+    "tree2": {
+     "src": "assets/props/styleA/prop_tree2_13x13x9.png",
+     "sliceW": 13,
+     "sliceH": 13,
+     "count": 9
+    },
+    "tree3": {
+     "src": "assets/props/styleA/prop_tree3_13x13x9.png",
+     "sliceW": 13,
+     "sliceH": 13,
+     "count": 9
+    },
+    "tree1": {
+     "src": "assets/props/styleA/prop_tree1_13x13x9.png",
+     "sliceW": 13,
+     "sliceH": 13,
+     "count": 9
+    },
+    "gantry": {
+     "src": "assets/props/styleA/prop_gantry_56x5x14.png",
+     "sliceW": 56,
+     "sliceH": 5,
+     "count": 14
+    },
+    "lamp": {
+     "src": "assets/props/styleA/prop_lamp_7x7x14.png",
+     "sliceW": 7,
+     "sliceH": 7,
+     "count": 14
+    },
+    "stand": {
+     "src": "assets/props/styleA/prop_stand_15x62x10.png",
+     "sliceW": 15,
+     "sliceH": 62,
+     "count": 10
+    }
+   },
+   "tileset": {
+    "src": "assets/track/tiles/styleA/tileset_16.png",
+    "tile": 16,
+    "names": [
+     "grass_a",
+     "grass_b",
+     "asphalt",
+     "asphalt_rubber",
+     "sand",
+     "pit_lane",
+     "pit_line_v",
+     "edge_line_v",
+     "kerb_v",
+     "kerb_h",
+     "zone_chevron",
+     "zone_edge_v",
+     "checker",
+     "grid_slot",
+     "pit_wall"
+    ]
+   }
+  }
+ },
+ "track": {
+  "image": null
+ }
+}

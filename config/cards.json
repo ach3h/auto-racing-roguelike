@@ -1,0 +1,647 @@
+{
+ "meta": {
+  "rarities": {
+   "common": {
+    "name": "普通",
+    "color": "#8B94A3"
+   },
+   "rare": {
+    "name": "稀有",
+    "color": "#2F7DE1"
+   },
+   "epic": {
+    "name": "史诗",
+    "color": "#9244D6"
+   },
+   "legendary": {
+    "name": "传说",
+    "color": "#F0A800"
+   }
+  },
+  "brands": {
+   "chiyan": {
+    "name": "赤焰",
+    "color": "#E0483A"
+   },
+   "cangqiong": {
+    "name": "苍穹",
+    "color": "#3FC9E0"
+   },
+   "panshi": {
+    "name": "磐石",
+    "color": "#A8784A"
+   },
+   "volt": {
+    "name": "伏特",
+    "color": "#C6F03C"
+   }
+  },
+  "slots": {
+   "ENG": "引擎",
+   "AERO": "空力",
+   "BRK": "刹车",
+   "SUS": "悬挂",
+   "GBX": "变速箱",
+   "ECU": "电控"
+  },
+  "stats": {
+   "TOP": "极速",
+   "COR": "过弯",
+   "ACC": "加速",
+   "TYR": "护胎",
+   "ATK": "超车",
+   "DEF": "防守"
+  },
+  "trails": {
+   "S01": "nitro",
+   "S10": "gold",
+   "S09": "chain",
+   "chiyanSet": "chiyan"
+  }
+ },
+ "cards": [
+  {
+   "id": "P01",
+   "name": "赤焰 V8 引擎",
+   "type": "part",
+   "slot": "ENG",
+   "brand": "chiyan",
+   "rarity": "common",
+   "stats": {
+    "TOP": 8
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "极速+8",
+    ""
+   ],
+   "icon": null
+  },
+  {
+   "id": "P02",
+   "name": "赤焰短齿比变速箱",
+   "type": "part",
+   "slot": "GBX",
+   "brand": "chiyan",
+   "rarity": "rare",
+   "stats": {
+    "ACC": 8,
+    "ATK": 5
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "加速+8",
+    "超车+5"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P03",
+   "name": "赤焰低阻尾翼",
+   "type": "part",
+   "slot": "AERO",
+   "brand": "chiyan",
+   "rarity": "common",
+   "stats": {
+    "TOP": 10,
+    "COR": -2
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "极速+10",
+    "过弯−2"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P04",
+   "name": "赤焰狂暴 ECU",
+   "type": "part",
+   "slot": "ECU",
+   "brand": "chiyan",
+   "rarity": "epic",
+   "stats": {
+    "ATK": 12,
+    "TOP": 6
+   },
+   "effects": [
+    {
+     "key": "wearMul",
+     "value": 1.05
+    }
+   ],
+   "scalesWithLevel": true,
+   "cardText": [
+    "超车+12 极速+6",
+    "费胎"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P05",
+   "name": "苍穹前翼",
+   "type": "part",
+   "slot": "AERO",
+   "brand": "cangqiong",
+   "rarity": "common",
+   "stats": {
+    "COR": 8
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "过弯+8",
+    ""
+   ],
+   "icon": null
+  },
+  {
+   "id": "P06",
+   "name": "苍穹扩散底板",
+   "type": "part",
+   "slot": "SUS",
+   "brand": "cangqiong",
+   "rarity": "rare",
+   "stats": {
+    "COR": 7,
+    "TYR": 5
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "过弯+7",
+    "护胎+5"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P07",
+   "name": "苍穹碳陶刹车",
+   "type": "part",
+   "slot": "BRK",
+   "brand": "cangqiong",
+   "rarity": "rare",
+   "stats": {
+    "COR": 6,
+    "DEF": 6
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "过弯+6",
+    "防守+6"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P08",
+   "name": "苍穹主动空力 ECU",
+   "type": "part",
+   "slot": "ECU",
+   "brand": "cangqiong",
+   "rarity": "epic",
+   "stats": {
+    "COR": 10,
+    "TOP": 6
+   },
+   "effects": [
+    {
+     "key": "dirtyAirReduce",
+     "value": 0.5
+    }
+   ],
+   "scalesWithLevel": true,
+   "cardText": [
+    "过弯+10 极速+6",
+    "无惧乱流"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P09",
+   "name": "磐石耐久悬挂",
+   "type": "part",
+   "slot": "SUS",
+   "brand": "panshi",
+   "rarity": "common",
+   "stats": {
+    "TYR": 10
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "护胎+10",
+    ""
+   ],
+   "icon": null
+  },
+  {
+   "id": "P10",
+   "name": "磐石重型刹车",
+   "type": "part",
+   "slot": "BRK",
+   "brand": "panshi",
+   "rarity": "common",
+   "stats": {
+    "DEF": 8,
+    "COR": 2
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "防守+8",
+    "过弯+2"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P11",
+   "name": "磐石长寿引擎",
+   "type": "part",
+   "slot": "ENG",
+   "brand": "panshi",
+   "rarity": "rare",
+   "stats": {
+    "TOP": 6,
+    "TYR": 7
+   },
+   "effects": [],
+   "scalesWithLevel": true,
+   "cardText": [
+    "极速+6",
+    "护胎+7"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P12",
+   "name": "伏特混动变速箱",
+   "type": "part",
+   "slot": "GBX",
+   "brand": "volt",
+   "rarity": "rare",
+   "stats": {
+    "ACC": 9
+   },
+   "effects": [
+    {
+     "key": "skillDurationBonus",
+     "value": 0.15
+    }
+   ],
+   "scalesWithLevel": true,
+   "cardText": [
+    "加速+9",
+    "技能更久"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P13",
+   "name": "伏特混动引擎",
+   "type": "part",
+   "slot": "ENG",
+   "brand": "volt",
+   "rarity": "rare",
+   "stats": {
+    "TOP": 5,
+    "ACC": 6
+   },
+   "effects": [
+    {
+     "key": "skillCooldownDelta",
+     "value": -1
+    }
+   ],
+   "scalesWithLevel": true,
+   "cardText": [
+    "极速+5 加速+6",
+    "技能冷却−1s"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P14",
+   "name": "伏特智能 ECU",
+   "type": "part",
+   "slot": "ECU",
+   "brand": "volt",
+   "rarity": "common",
+   "stats": {
+    "ATK": 5
+   },
+   "effects": [
+    {
+     "key": "pointsPerLapBonus",
+     "value": 1
+    }
+   ],
+   "scalesWithLevel": true,
+   "cardText": [
+    "超车+5",
+    "每圈+1分"
+   ],
+   "icon": null
+  },
+  {
+   "id": "P15",
+   "name": "冠军底盘",
+   "type": "part",
+   "slot": "SUS",
+   "brand": null,
+   "rarity": "legendary",
+   "stats": {
+    "TOP": 6,
+    "COR": 6,
+    "ACC": 6,
+    "TYR": 6,
+    "ATK": 6,
+    "DEF": 6
+   },
+   "effects": [
+    {
+     "key": "wildcardBrand",
+     "value": 1
+    }
+   ],
+   "scalesWithLevel": true,
+   "cardText": [
+    "全属性+6",
+    "百搭套装"
+   ],
+   "icon": null
+  },
+  {
+   "id": "S01",
+   "name": "氮气冲刺",
+   "type": "skill",
+   "rarity": "common",
+   "stats": {},
+   "effects": [
+    {
+     "key": "speedMul",
+     "value": 1.12
+    }
+   ],
+   "duration": 4,
+   "scalesWithLevel": false,
+   "cardText": [
+    "4秒",
+    "速度+12%"
+   ],
+   "camera": {
+    "type": "follow",
+    "trail": "#3cf0ff"
+   },
+   "desc": "4 秒内速度 +12%",
+   "icon": null
+  },
+  {
+   "id": "S02",
+   "name": "防守走线",
+   "type": "skill",
+   "rarity": "common",
+   "stats": {},
+   "effects": [
+    {
+     "key": "stat",
+     "stat": "DEF",
+     "value": 30
+    }
+   ],
+   "duration": 10,
+   "scalesWithLevel": false,
+   "cardText": [
+    "10秒",
+    "防守+30"
+   ],
+   "camera": null,
+   "desc": "10 秒内 DEF +30",
+   "icon": null
+  },
+  {
+   "id": "S03",
+   "name": "尾流牵引",
+   "type": "skill",
+   "rarity": "common",
+   "stats": {},
+   "effects": [
+    {
+     "key": "slipstream",
+     "gap": 1.0,
+     "value": 1.08,
+     "noDirtyAir": true
+    }
+   ],
+   "duration": 8,
+   "scalesWithLevel": false,
+   "cardText": [
+    "跟车时",
+    "速度+8%"
+   ],
+   "camera": null,
+   "desc": "8 秒内，距前车 < 1.0s 时速度 +8% 且无乱流",
+   "icon": null
+  },
+  {
+   "id": "S04",
+   "name": "省胎模式",
+   "type": "skill",
+   "rarity": "common",
+   "stats": {},
+   "effects": [
+    {
+     "key": "wearMul",
+     "value": 0.4
+    },
+    {
+     "key": "lapTimeDelta",
+     "value": 0.4
+    }
+   ],
+   "duration": {
+    "laps": 1
+   },
+   "scalesWithLevel": false,
+   "cardText": [
+    "1圈",
+    "磨损−60%"
+   ],
+   "camera": null,
+   "desc": "接下来 1 整圈磨损 −60%，圈时 +0.4s",
+   "icon": null
+  },
+  {
+   "id": "S05",
+   "name": "强行超车",
+   "type": "skill",
+   "rarity": "rare",
+   "stats": {},
+   "effects": [
+    {
+     "key": "overtakeBonus",
+     "value": 0.4,
+     "consumeOnRoll": true
+    }
+   ],
+   "duration": 8,
+   "scalesWithLevel": false,
+   "cardText": [
+    "下次超车",
+    "+40%"
+   ],
+   "camera": {
+    "type": "zoom",
+    "on": "specialPass"
+   },
+   "desc": "8 秒内下一次超车判定 p +0.40",
+   "icon": null
+  },
+  {
+   "id": "S06",
+   "name": "完美出弯",
+   "type": "skill",
+   "rarity": "rare",
+   "stats": {},
+   "effects": [
+    {
+     "key": "stat",
+     "stat": "ACC",
+     "value": 40
+    },
+    {
+     "key": "stat",
+     "stat": "COR",
+     "value": 15
+    }
+   ],
+   "duration": 12,
+   "scalesWithLevel": false,
+   "cardText": [
+    "12秒",
+    "出弯猛"
+   ],
+   "camera": {
+    "type": "zoom"
+   },
+   "desc": "12 秒内 ACC +40，COR +15",
+   "icon": null
+  },
+  {
+   "id": "S07",
+   "name": "闪电进站",
+   "type": "skill",
+   "rarity": "rare",
+   "stats": {},
+   "effects": [
+    {
+     "key": "pitSaving",
+     "value": 6
+    }
+   ],
+   "duration": {
+    "untilPit": true
+   },
+   "scalesWithLevel": false,
+   "cardText": [
+    "下次进站",
+    "−6秒"
+   ],
+   "camera": {
+    "type": "zoom",
+    "on": "pit"
+   },
+   "desc": "下一次进站损失 −6 秒（持续到进站为止）",
+   "icon": null
+  },
+  {
+   "id": "S08",
+   "name": "轮胎焕新",
+   "type": "skill",
+   "rarity": "epic",
+   "stats": {},
+   "effects": [
+    {
+     "key": "tireRestore",
+     "value": 0.3
+    }
+   ],
+   "duration": 0,
+   "scalesWithLevel": false,
+   "cardText": [
+    "轮胎",
+    "回血30%"
+   ],
+   "camera": {
+    "type": "zoom",
+    "flash": true
+   },
+   "desc": "当前轮胎磨损立刻 −30 个百分点",
+   "icon": null
+  },
+  {
+   "id": "S09",
+   "name": "连环超越",
+   "type": "skill",
+   "rarity": "epic",
+   "stats": {},
+   "effects": [
+    {
+     "key": "overtakeBonus",
+     "value": 0.25
+    },
+    {
+     "key": "onPassNitro",
+     "value": 2,
+     "mul": 1.12
+    }
+   ],
+   "duration": 10,
+   "scalesWithLevel": false,
+   "cardText": [
+    "10秒",
+    "连续超车"
+   ],
+   "camera": {
+    "type": "zoom",
+    "on": "eachPass"
+   },
+   "desc": "10 秒内超车 p +0.25，每成功一次再加 2 秒氮气",
+   "icon": null
+  },
+  {
+   "id": "S10",
+   "name": "黄金时刻",
+   "type": "skill",
+   "rarity": "legendary",
+   "stats": {},
+   "effects": [
+    {
+     "key": "overtakeAlways"
+    },
+    {
+     "key": "noDirtyAir"
+    },
+    {
+     "key": "speedMul",
+     "value": 1.1
+    }
+   ],
+   "duration": 8,
+   "scalesWithLevel": false,
+   "cardText": [
+    "8秒",
+    "超车必成"
+   ],
+   "camera": {
+    "type": "follow",
+    "trail": "#ffd23c"
+   },
+   "desc": "8 秒内超车必定成功、无乱流、速度 +10%",
+   "icon": null
+  }
+ ]
+}
