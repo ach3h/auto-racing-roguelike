@@ -1,13 +1,24 @@
 // 车辆 Sprite-Stack 切片加载（沿用 racing-demo 约定：水平条带，层 左→右 = 下→上，车头朝下）
 // 资产缺失时回退：DEX#45 条带 + 红色色相换色（程序化涂装）
+const IMG_CACHE = new Map();
 export function loadImage(src) {
-  return new Promise((res) => {
+  if (IMG_CACHE.has(src)) return IMG_CACHE.get(src);
+  const pr = new Promise((res) => {
     if (!src) return res(null);
     const im = new Image();
     im.onload = () => res(im);
     im.onerror = () => res(null);
     im.src = src;
   });
+  IMG_CACHE.set(src, pr);
+  return pr;
+}
+// 并行预加载 assets.json 内全部 png（避免逐张串行等待）
+export function preloadAll(assets) {
+  const urls = new Set();
+  const walk = (o) => { if (typeof o === 'string') { if (/\.png$/.test(o)) urls.add(o); } else if (o && typeof o === 'object') for (const k in o) walk(o[k]); };
+  walk(assets);
+  return Promise.all([...urls].map(loadImage));
 }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function rgb2hsl(r, g, b) {

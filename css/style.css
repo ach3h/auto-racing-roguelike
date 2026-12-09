@@ -198,3 +198,4 @@ button:disabled { opacity: .45; cursor: default; }
 .art .art-btn.res-b { background: transparent; }
 .art .slot { height: 44px; padding: 0 2px; }
 .art .slot .sl { line-height: 12px; } .art .slot .pn { line-height: 14px; font-size: 12px; } .art .slot .lv { top: 0; right: 1px; } .art .slot .bb { display: none; }
+body:not(.ready) #btn-start { pointer-events: none; opacity: .7; }

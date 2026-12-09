@@ -3,7 +3,7 @@ import { loadConfig, browserFetchJson } from './core/config.js';
 import { Race, DT } from './core/race.js';
 import { Track, wrap, fwd } from './core/track.js';
 import { AutoPlayer } from './core/autoplayer.js';
-import { loadArt, loadImage, drawStack } from './render/sprites.js';
+import { loadArt, loadImage, preloadAll } from './render/sprites.js';
 import { Renderer, PERS_COLORS, PERS_NAMES } from './render/renderer.js';
 import { iconURL } from './ui/icons.js';
 import { Sfx } from './ui/audio.js';
@@ -78,7 +78,9 @@ async function boot() {
   if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
   injectArtCss(CFG.assets);
   try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
+  await preloadAll(CFG.assets);
   ART = await loadArt(CFG.assets);
+  document.body.classList.add('ready'); $('btn-start').textContent = '开始比赛';
   for (const k in CFG.assets.icons) if (k.startsWith('ai_')) ICON_IMGS[k.slice(3)] = await loadImage(CFG.assets.icons[k]);
   TRACK = new Track(CFG.track);
   R = new Renderer($('world'), CFG, ART, Object.fromEntries(Object.entries(ICON_IMGS).map(([k, v]) => ['ai_' + k, v])));
@@ -296,7 +298,7 @@ function updateHUD(now) {
   // 名次表
   const rows = r.order.map((c) => `<div class="row${c.isPlayer ? ' me' : ''}${c.inPit ? ' pit' : ''}"><span class="n">${c.pos}</span><span class="ic" style="background:${c.isPlayer ? '#ffd23a' : PERS_COLORS[c.type]}"></span>${c.name}${c.inPit ? ' PIT' : ''}</div>`).join('');
   if (hudCache.st !== rows) { hudCache.st = rows; $('standings').innerHTML = rows; }
-  const ga = p.ahead && !p.inPit ? `前车 +${p.gapAhead.toFixed(1)}s` : '前车 --', gb = p.behind && !p.inPit ? `后车 −${p.gapBehind.toFixed(1)}s` : '后车 --';
+  const ga = p.ahead && !p.inPit && p.pos > 1 ? `前车 +${p.gapAhead.toFixed(1)}s` : '前车 --', gb = p.behind && !p.inPit && p.behind.pos > p.pos ? `后车 −${p.gapBehind.toFixed(1)}s` : '后车 --';
   setText('gap-front', ga); setText('gap-back', gb);
   drawMini();
   if (S.screen !== 'race') return;
