@@ -36,6 +36,8 @@ export class Race {
     this.draw = new DrawSystem(cfg, this.rng.draw);
     this.pointsPerLap = Math.round(this.g.draw.pointsPerLap / this.scale);
     this.skillCd = 0;
+    // 测试入口（仅无头/平衡测试用，正常游戏为 null）：{ TYR: 固定护胎值（磨损倍率只按它算，忽略零件/套装/技能的磨损修正）, s07: 'each'|'once'|'none'（每次 / 仅第一次预约进站时自动生效闪电进站） }
+    this.fixed = opts.fixed || null; this.fixedS07Used = 0;
     this.pit = { state: 'idle', choiceT: 0, chosen: null }; // idle/booked/locked/choose/inPit
     this.cam = { active: false, t: 0, dur: 0, type: null, cooldown: 0, flash: 0, trail: null };
     this.leaderFinished = false;
@@ -162,7 +164,14 @@ export class Race {
         return true;
       }
       case 'pit': {
-        if (this.pit.state === 'idle' && this.canPit() && !p.inPit) { this.pit.state = 'booked'; this.emit({ type: 'pitBooked' }); return true; }
+        if (this.pit.state === 'idle' && this.canPit() && !p.inPit) {
+          this.pit.state = 'booked'; this.emit({ type: 'pitBooked' });
+          const F = this.fixed;
+          if (F && (F.s07 === 'each' || (F.s07 === 'once' && !this.fixedS07Used)) && !this.buffHas(p, 'pitSaving')) {
+            const s07 = this.build.cardById.S07; if (s07) { this.useSkill(s07); this.fixedS07Used++; }
+          }
+          return true;
+        }
         if (this.pit.state === 'booked') { this.pit.state = 'idle'; this.emit({ type: 'pitCancel' }); return true; }
         return false;
       }
@@ -537,7 +546,7 @@ export class Race {
       if (c.finished) continue;
       // 磨损（按行驶距离连续累加）
       if (ds > 0) {
-        let wm = (c.isPlayer ? wearMulFromTYR(this.g.attributes, c.st.TYR) * this.build.mods.wearMul * this.buffMul(c, 'wearMul') : c.pers.wearMul);
+        let wm = (c.isPlayer ? (this.fixed && this.fixed.TYR != null ? wearMulFromTYR(this.g.attributes, this.fixed.TYR) : wearMulFromTYR(this.g.attributes, c.st.TYR) * this.build.mods.wearMul * this.buffMul(c, 'wearMul')) : c.pers.wearMul);
         if (c.pushing) wm *= c.pers.pushWearMul;
         c.wear += (ds / L) * (1 / this.life(c.compound)) * wm;
       }

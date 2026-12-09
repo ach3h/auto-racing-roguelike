@@ -34,6 +34,27 @@ BASE=http://localhost:8080/ python3 tools/selftest_browser.py  # Playwright 竖�
 python3 tools/sync_assets.py       # 按美术 manifest.json 同步资产（仅风格 A）、子集化像素字体、生成 config/assets.json
 ```
 
+固定构筑 / 策略测试入口（只给无头平衡测试用，正常游戏不受影响）：
+
+```bash
+node tools/headless.mjs 1000 --plan S8-S8-S9 --tyr 80 --s07 each [--per-seed seeds.json]
+```
+
+- `--plan`：玩家固定胎序与每段圈数（圈数之和 = 25，起步胎取第一段），在对应圈预约进站并选下一段胎种；
+- `--tyr`：护胎固定为该值，玩家磨损倍率只按 `max(0.5, 1 − 0.006 × (TYR − 50))` 算（忽略零件 / 套装 / S04 的磨损修正，自动玩家也不再用 S04/S08/自抽的 S07）；
+- `--s07 each|once|none`：每次 / 仅第一次 / 不在预约进站时自动生效一次闪电进站（−3 s）；
+- 输出多了 `meanFinishT`（玩家平均完赛时间，秒）与 `stopsDist`；`--per-seed` 写出每局 seed / 名次 / 完赛时间，便于同种子配对比较。
+
+### 策划验算脚本 `design_tools/`
+
+`design_tools/` = 策划的 `tools/`（v1.2：`spec_cfg.py`、`tire_calc.py`、`race_mc.py`、`README.md`）原样复制，**不要在这里改**，以策划目录为准，更新时整份覆盖。
+脚本在 import 时就从 `../docs/mvp_spec.md` §12.1 读参数（`--spec` 参数对 `tire_calc.py` 的模块级加载不生效），而规格文档不在本仓库里：
+本地需要把规格放到（或软链到）`docs/mvp_spec.md`（已 gitignore），例如在工作区结构下 `ln -s ../../docs/mvp_spec.md docs/mvp_spec.md`，然后：
+
+```bash
+cd design_tools && python3 tire_calc.py --wear-mul 0.82 --pit 7 && python3 race_mc.py -n 1500
+```
+
 ## 配置（全部数据驱动）
 
 | 文件 | 内容 |

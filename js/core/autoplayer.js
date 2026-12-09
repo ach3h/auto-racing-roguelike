@@ -7,6 +7,8 @@ export class AutoPlayer {
     const ap = race.impl.autoplayer;
     this.o = { ...ap, ...opts };
     this.pitLap = Math.max(2, Math.round(this.o.pitLap * race.scale));
+    // 测试入口：固定进站策略 plan = [['S',8],['S',8],['S',9]]（起步胎须由 Race opts.startTire 给同一胎种）
+    if (this.o.plan) { let acc = 0; this.planPits = this.o.plan.slice(0, -1).map(([, n], i) => ({ lap: Math.max(1, Math.round((acc += n) * race.scale)), tire: this.o.plan[i + 1][0] })); }
   }
   cardValue(card) {
     const r = this.r, b = r.build;
@@ -19,6 +21,7 @@ export class AutoPlayer {
   }
   score(b) {
     const s = b.mods.stats, w = this.r.g.attributes.paceWeights;
+    if (this.r.fixed && this.r.fixed.TYR != null) return w.TOP * s.TOP + w.COR * s.COR + w.ACC * s.ACC + 0.06 * s.ATK + 0.03 * s.DEF + (b.mods.segSpeedMul[0] - 1) * 60;
     return w.TOP * s.TOP + w.COR * s.COR + w.ACC * s.ACC + 0.08 * s.TYR + 0.06 * s.ATK + 0.03 * s.DEF + 4 * (1 - b.mods.wearMul) + (b.mods.segSpeedMul[0] - 1) * 60;
   }
   tick() {
@@ -39,6 +42,12 @@ export class AutoPlayer {
     // 技能
     if (r.skillCd <= 0 && b_hand(r).length) this.useSkills();
     // 进站：第 pitLap 圈预约，选硬胎
+    if (this.planPits) {
+      const nx = this.planPits[p.stops];
+      if (nx && r.pit.state === 'idle' && r.curLap() >= nx.lap && r.canPit() && !p.inPit) r.input({ type: 'pit' });
+      if (r.pit.state === 'choose') r.input({ type: 'tire', c: (nx || this.planPits[this.planPits.length - 1]).tire });
+      return;
+    }
     if (r.pit.state === 'idle' && p.stops === 0 && r.curLap() >= this.pitLap && r.canPit() && !p.inPit) r.input({ type: 'pit' });
     if (r.pit.state === 'choose') r.input({ type: 'tire', c: this.o.pitTire });
   }
@@ -50,10 +59,10 @@ export class AutoPlayer {
       const id = hand[i].id;
       let use = false;
       if (['S05', 'S09', 'S10', 'S01', 'S06', 'S03'].includes(id)) use = nearZone && p.gapAhead < 0.7 && !p.inPit;
-      else if (id === 'S08') use = p.wear > 0.55;
-      else if (id === 'S04') use = p.wear > 0.25 && p.wear < 0.7;
+      else if (id === 'S08') use = !r.fixed && p.wear > 0.55;
+      else if (id === 'S04') use = !r.fixed && p.wear > 0.25 && p.wear < 0.7;
       else if (id === 'S02') use = p.gapBehind < 0.5;
-      else if (id === 'S07') use = r.pit.state === 'booked' || r.pit.state === 'locked';
+      else if (id === 'S07') use = !r.fixed && (r.pit.state === 'booked' || r.pit.state === 'locked');
       if (use) { r.input({ type: 'skill', i }); return; }
     }
   }
@@ -79,10 +88,10 @@ export class TimedAutoPlayer extends AutoPlayer {
       let use = false;
       if (['S10', 'S05', 'S09'].includes(id)) use = aOk && tz <= 1.0 && p.gapAhead < g.triggerGapSec + 0.1;
       else if (['S01', 'S03', 'S06'].includes(id)) use = aOk && tz <= Math.min(0.5 * dur, 3) && tz > 0.3 && p.gapAhead < 1.5;
-      else if (id === 'S08') use = p.wear > 0.55;
-      else if (id === 'S04') use = p.wear > 0.25 && p.wear < 0.7;
+      else if (id === 'S08') use = !r.fixed && p.wear > 0.55;
+      else if (id === 'S04') use = !r.fixed && p.wear > 0.25 && p.wear < 0.7;
       else if (id === 'S02') use = p.gapBehind < 0.5;
-      else if (id === 'S07') use = r.pit.state === 'booked' || r.pit.state === 'locked';
+      else if (id === 'S07') use = !r.fixed && (r.pit.state === 'booked' || r.pit.state === 'locked');
       if (use) { r.input({ type: 'skill', i }); return; }
     }
   }
