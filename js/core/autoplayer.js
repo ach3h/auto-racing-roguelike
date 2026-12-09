@@ -62,7 +62,7 @@ export class AutoPlayer {
       else if (id === 'S08') use = !r.fixed && p.wear > 0.55;
       else if (id === 'S04') use = !r.fixed && p.wear > 0.25 && p.wear < 0.7;
       else if (id === 'S02') use = p.gapBehind < 0.5;
-      else if (id === 'S07') use = !r.fixed && (r.pit.state === 'booked' || r.pit.state === 'locked');
+      else if (id === 'S07') use = (r.pit.state === 'booked' || r.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
       if (use) { r.input({ type: 'skill', i }); return; }
     }
   }
@@ -91,7 +91,7 @@ export class TimedAutoPlayer extends AutoPlayer {
       else if (id === 'S08') use = !r.fixed && p.wear > 0.55;
       else if (id === 'S04') use = !r.fixed && p.wear > 0.25 && p.wear < 0.7;
       else if (id === 'S02') use = p.gapBehind < 0.5;
-      else if (id === 'S07') use = !r.fixed && (r.pit.state === 'booked' || r.pit.state === 'locked');
+      else if (id === 'S07') use = (r.pit.state === 'booked' || r.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
       if (use) { r.input({ type: 'skill', i }); return; }
     }
   }

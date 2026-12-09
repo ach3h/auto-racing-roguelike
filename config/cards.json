@@ -546,6 +546,7 @@
         "untilPit": true
       },
       "scalesWithLevel": false,
+      "oncePerRace": true,
       "cardText": [
         "下次进站",
         "−3秒"
@@ -554,7 +555,7 @@
         "type": "zoom",
         "on": "pit"
       },
-      "desc": "下一次进站损失 −3 秒（持续到进站为止）",
+      "desc": "下一次进站损失 −3 秒（持续到进站为止）。每局限一次：抽到后本局不再出现",
       "icon": null
     },
     {

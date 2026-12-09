@@ -37,6 +37,7 @@ export class DrawSystem {
     this.offer = null;
     this.stats = { draws: 0, timeouts: 0, skips: 0, spent: 0, picks: 0, offersSeen: 0, epicSeen: 0 };
     this.cards = cfg.cards.cards;
+    this.removed = new Set(); // §5.4 每局限一次的卡（oncePerRace，如 S07）抽到后移出本局卡池
   }
   nextCost() { return drawCost(this.d, this.drawsThisLap + 1); }
   onLapCross() { this.drawsThisLap = 0; }
@@ -63,7 +64,7 @@ export class DrawSystem {
     return chosen;
   }
   pickCard(type, rar, owned, exclude) {
-    const ex = new Set(exclude.map((c) => c.id));
+    const ex = new Set([...exclude.map((c) => c.id), ...this.removed]);
     const tryR = [rar, ...RARITIES.slice(0, RARITIES.indexOf(rar)).reverse(), ...RARITIES.slice(RARITIES.indexOf(rar) + 1)];
     for (const r of tryR) {
       const pool = this.cards.filter((c) => c.type === type && c.rarity === r && !ex.has(c.id));

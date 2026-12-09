@@ -143,6 +143,7 @@ export class Race {
         if (!D.offer) return false;
         const card = D.offer.cards[a.i]; if (!card) return false;
         const r = this.build.apply(card);
+        if (card.oncePerRace) D.removed.add(card.id); // 每局限一次：选进手牌后本局卡池不再出现
         if (r.refund) { D.points += r.refund; this.emit({ type: 'points', n: r.refund, why: '满级转积分' }); }
         D.offer = null; D.stats.picks++;
         this.emit({ type: 'pick', card: card.id, kind: r.kind, label: r.label });
@@ -167,8 +168,11 @@ export class Race {
         if (this.pit.state === 'idle' && this.canPit() && !p.inPit) {
           this.pit.state = 'booked'; this.emit({ type: 'pitBooked' });
           const F = this.fixed;
-          if (F && (F.s07 === 'each' || (F.s07 === 'once' && !this.fixedS07Used)) && !this.buffHas(p, 'pitSaving')) {
-            const s07 = this.build.cardById.S07; if (s07) { this.useSkill(s07); this.fixedS07Used++; }
+          // 测试入口注入闪电进站，视同"抽到"：同样受每局限一次约束（已抽到/已注入过就不再给；--s07 each 也最多一次）
+          const s07 = this.build.cardById.S07;
+          if (F && s07 && (F.s07 === 'each' || F.s07 === 'once') && !this.buffHas(p, 'pitSaving') && !(s07.oncePerRace && this.draw.removed.has('S07'))) {
+            if (s07.oncePerRace) this.draw.removed.add('S07');
+            this.useSkill(s07); this.fixedS07Used++;
           }
           return true;
         }
