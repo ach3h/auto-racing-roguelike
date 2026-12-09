@@ -108,13 +108,20 @@ try:
     if have('fonts/OFL.txt'): cp('fonts/OFL.txt')
 except Exception as e:
     print('font subset failed:', e)
+# 赛道成品图（风格 A）：与 track_baked 同原点同尺寸，直接替代程序烘焙；props JSON 给实时叠加（龙门架横梁等）
+track_out = {'image': None, 'props': None, 'sizePx': None}
+if have('track/track_art_A_1.2px.png'):
+    track_out['image'] = cp('track/track_art_A_1.2px.png')
+    track_out['sizePx'] = [int(v) for v in files['track/track_art_A_1.2px.png'].get('size', '0×0').split('×')] if files['track/track_art_A_1.2px.png'].get('size') else None
+if have('track/track_props_A_1.2px.json'):
+    track_out['props'] = cp('track/track_props_A_1.2px.json')
 out = {
   '_comment': '由 tools/sync_assets.py 依据 ../assets/manifest.json 生成；手改会被覆盖（自定义项放 config/assets.local.json 不存在时忽略）。null/缺省 = 程序化占位。',
   'pxPerUnit': 1.2, 'logical': {'w': 195, 'h': 422, 'scale': 2},
   'cars': cars,
   'liveryColors': {'player': '#f2f2f0', 'ai': ['#b9bfcc', '#ff8a1f', '#8a5cf6', '#2f4fa8', '#ff5fa2', '#3a3d46', '#2c6b3a', '#c9a227', '#8a1a2c']},
   'icons': icons, 'fx': fx, 'fonts': fonts, 'themes': themes,
-  'track': {'image': None},
+  'track': track_out,
 }
 json.dump(out, open(os.path.join(ROOT, 'config', 'assets.json'), 'w'), ensure_ascii=False, indent=1)
 shutil.copyfile(DEX, os.path.join(ROOT, 'assets', 'cars', 'dex45_slices.png'))

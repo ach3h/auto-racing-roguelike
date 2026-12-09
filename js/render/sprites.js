@@ -81,6 +81,8 @@ export async function loadArt(assets) {
   for (const k in C.stripe || {}) out.cars.stripe[k] = await opt(C.stripe[k]);
   for (const pos in C.attach || {}) for (const b in C.attach[pos]) out.cars.attach[pos][b] = await opt(C.attach[pos][b]);
   for (const k in assets.fx || {}) out.fx[k] = await loadImage(assets.fx[k]);
+  // 赛道成品图（缺图 → null → 程序烘焙）
+  out.track = { image: assets.track && assets.track.image ? await loadImage(assets.track.image) : null, props: null };
   for (const id in assets.themes || {}) {
     const T = assets.themes[id], t = { ui: {}, props: {}, tileset: null };
     for (const [k, N] of [['podium_p1_22x16x11', 11], ['podium_p2_22x16x7', 7], ['podium_p3_22x16x5', 5]])

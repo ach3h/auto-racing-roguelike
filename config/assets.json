@@ -725,6 +725,11 @@
   }
  },
  "track": {
-  "image": null
+  "image": "assets/track/track_art_A_1.2px.png",
+  "props": "assets/track/track_props_A_1.2px.json",
+  "sizePx": [
+   3414,
+   3721
+  ]
  }
 }

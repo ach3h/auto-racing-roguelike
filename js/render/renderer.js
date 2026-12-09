@@ -30,7 +30,7 @@ export class Renderer {
     this.race = race; this.trail = []; this.particles = []; this.cam.init = false; this.setOrder3 = []; this.setOrder2 = [];
     if (!this.track || this.track.track !== race.track) {
       const T = this.assets.themes.A || {};
-      this.track = new TrackArt(race.track, T.palette, this.art.themes.A, this.ppu);
+      this.track = new TrackArt(race.track, T.palette, this.art.themes.A, this.ppu, { image: this.art.track && this.art.track.image });
       this.track.track = race.track;
     }
   }
@@ -160,6 +160,12 @@ export class Renderer {
       const { sh, extra } = this.sheetFor(v.car); if (!sh) continue;
       drawStack(ctx, sh, v.sx, v.sy, v.q.h + c.rot, c.zoom, extra);
       if (v.car.wear >= 1 && Math.random() < 0.15) this.spawn('tiresmoke', v.q.x, v.q.y, 1);
+    }
+    // 起终点龙门架横梁：Sprite-Stack 实时叠在车辆上方（坐标取美术 track_props；底图只含两侧立柱）
+    const gsh = this.art.themes.A && this.art.themes.A.props.gantry, gl = (this.art.track && this.art.track.props && this.art.track.props.gantry) || [];
+    if (gsh) for (const g of gl) {
+      const [sx, sy] = this.worldToScreen(art.ox + g.x / this.ppu, art.oy + g.y / this.ppu);
+      if (sx > -60 && sx < W + 60 && sy > -60 && sy < H + 60) drawStack(ctx, gsh, sx, sy, g.rot + c.rot, c.zoom, null, true);
     }
     // 粒子（美术序列帧：火花 / 进站烟 / 磨穿烟）
     const FR = { spark: [FX.spark, 6], pitsmoke: [FX.pitsmoke, 8], tiresmoke: [FX.tiresmoke, 6] };

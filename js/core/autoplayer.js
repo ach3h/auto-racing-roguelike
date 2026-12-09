@@ -59,3 +59,31 @@ export class AutoPlayer {
   }
 }
 function b_hand(r) { return r.build.hand; }
+
+// 变体：掐时机放技能（其余策略同 AutoPlayer）。
+// 超车类技能在「进入超车区之前」释放，使增益覆盖区入口的超车判定（判定在入区时、距前车 < triggerGapSec 进行）：
+//  - 判定类（S10 黄金时刻 / S05 强行超车 / S09 连环超越）：距区入口 ≤ 1.0s 且前车在 0.6s 内才放；
+//  - 速度类（S01 氮气 / S03 尾流 / S06 出弯）：提前到 min(0.5×持续, 3s) 放，用于在入区前把差距缩进判定距离（前车 1.5s 内）；
+//  - 已在区内、前车在维修区、本区已判定失败时不放；其余技能（S02/S04/S07/S08）与基础版相同。
+export class TimedAutoPlayer extends AutoPlayer {
+  useSkills() {
+    const r = this.r, p = r.player, hand = r.build.hand, tr = r.track, g = r.g.overtake;
+    const pos = wrap(p.dist, r.L), v = Math.max(p.v, 0.5 * r.vRef);
+    let tz = Infinity, zi = -1;
+    if (!tr.zoneAt(p.dist)) tr.zones.forEach((z, i) => { const t = fwd(pos, z.from, r.L) / v; if (t < tz) { tz = t; zi = i; } });
+    const a = p.ahead, aOk = a && !a.inPit && !p.inPit && p.pos > 1;
+    const PRIO = ['S10', 'S05', 'S09', 'S01', 'S03', 'S06'];
+    const order = hand.map((c, i) => i).sort((x, y) => (PRIO.indexOf(hand[x].id) + 99) % 99 - (PRIO.indexOf(hand[y].id) + 99) % 99);
+    for (const i of order) {
+      const c = hand[i], id = c.id, dur = typeof c.duration === 'number' ? c.duration : 0;
+      let use = false;
+      if (['S10', 'S05', 'S09'].includes(id)) use = aOk && tz <= 1.0 && p.gapAhead < g.triggerGapSec + 0.1;
+      else if (['S01', 'S03', 'S06'].includes(id)) use = aOk && tz <= Math.min(0.5 * dur, 3) && tz > 0.3 && p.gapAhead < 1.5;
+      else if (id === 'S08') use = p.wear > 0.55;
+      else if (id === 'S04') use = p.wear > 0.25 && p.wear < 0.7;
+      else if (id === 'S02') use = p.gapBehind < 0.5;
+      else if (id === 'S07') use = r.pit.state === 'booked' || r.pit.state === 'locked';
+      if (use) { r.input({ type: 'skill', i }); return; }
+    }
+  }
+}

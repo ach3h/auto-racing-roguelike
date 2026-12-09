@@ -20,6 +20,10 @@ export class TrackArt {
     this.ox = b.x0 - this.pad; this.oy = b.y0 - this.pad;
     this.wU = b.x1 - b.x0 + 2 * this.pad; this.hU = b.y1 - b.y0 + 2 * this.pad;
     this.wPx = Math.ceil(this.wU * ppu); this.hPx = Math.ceil(this.hU * ppu);
+    // 美术成品图：同原点同尺寸时直接作为底图（含草地/路肩/装饰），程序自带树/看台/区标签不再绘制
+    const im = opts.image;
+    this.image = im && Math.abs(im.width - this.wPx) <= 2 && Math.abs(im.height - this.hPx) <= 2 ? im : null;
+    if (im && !this.image) console.warn('track image size mismatch', im.width, im.height, this.wPx, this.hPx);
     this.buildPaths();
     this.buildDecor();
   }
@@ -54,7 +58,8 @@ export class TrackArt {
     let c = this.cache.get(k);
     if (c) { this.cache.delete(k); this.cache.set(k, c); return c; }
     c = document.createElement('canvas'); c.width = c.height = this.TS;
-    this.paint(c.getContext('2d'), tx * this.TS, ty * this.TS, this.TS, this.TS);
+    if (this.image) { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = this.th.ground; x.fillRect(0, 0, this.TS, this.TS); x.drawImage(this.image, tx * this.TS, ty * this.TS, this.TS, this.TS, 0, 0, this.TS, this.TS); }
+    else this.paint(c.getContext('2d'), tx * this.TS, ty * this.TS, this.TS, this.TS);
     this.cache.set(k, c);
     if (this.cache.size > this.maxTiles) this.cache.delete(this.cache.keys().next().value);
     return c;

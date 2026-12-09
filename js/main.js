@@ -74,12 +74,13 @@ function injectArtCss(A) {
 // ---------- 启动 ----------
 async function boot() {
   CFG = await loadConfig(browserFetchJson);
-  // 平衡层：config/balance.json 覆盖 game.json（?balance=spec 关闭，纯规格 v1.0 数值）
-  if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
+  // 默认数值 = 规格 v1.1；?balance=spec 叠加 config/balance.json 恢复 v1.0 原值（对比用）
+  if (Q.get('balance') === 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
   injectArtCss(CFG.assets);
   try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
   await preloadAll(CFG.assets);
   ART = await loadArt(CFG.assets);
+  if (CFG.assets.track && CFG.assets.track.props) { try { ART.track.props = await browserFetchJson(CFG.assets.track.props); } catch (e) { ART.track.props = null; } }
   document.body.classList.add('ready'); $('btn-start').textContent = '开始比赛';
   for (const k in CFG.assets.icons) if (k.startsWith('ai_')) ICON_IMGS[k.slice(3)] = await loadImage(CFG.assets.icons[k]);
   TRACK = new Track(CFG.track);
@@ -453,7 +454,7 @@ function buildDebug() {
     const blob = new Blob([JSON.stringify(S.race.exportLog(), null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `race_${S.race.seed}.json`; a.click();
   };
-  window.__game = S; // 便于无头测试
+  window.__game = S; window.__R = R; // 便于无头测试
 }
 function updateDebug() {
   const r = S.race; if (!r || !$('dbg-info')) return;
@@ -463,7 +464,7 @@ function updateDebug() {
 
 // ---------- 导出赛道 PNG（给美术描画，?export=track）----------
 function exportTrack() {
-  const ta = new TrackArt(TRACK, CFG.assets.themes.A && CFG.assets.themes.A.palette, ART.themes.A, CFG.assets.pxPerUnit);
+  const ta = new TrackArt(TRACK, CFG.assets.themes.A && CFG.assets.themes.A.palette, ART.themes.A, CFG.assets.pxPerUnit); // 导出始终用程序烘焙（不叠成品图）
   window.__export = { full: ta.renderFull().toDataURL('image/png'), center: ta.renderCenterline().toDataURL('image/png'),
     meta: { pxPerUnit: CFG.assets.pxPerUnit, originWorld: [ta.ox, ta.oy], sizePx: [ta.wPx, ta.hPx], length: TRACK.L, width: TRACK.width,
       centerline: Array.from({ length: Math.ceil(TRACK.N / 2) }, (_, i) => { const k = i * 2; return [+((TRACK.X[k] - ta.ox) * ta.ppu).toFixed(1), +((TRACK.Y[k] - ta.oy) * ta.ppu).toFixed(1), ['straight', 'corner', 'exit'][TRACK.SEG[k]]]; }),

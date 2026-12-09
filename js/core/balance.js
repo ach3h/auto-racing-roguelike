@@ -1,4 +1,4 @@
-// 平衡覆盖层（config/balance.json）：浏览器与无头共用
+// 对比覆盖层（config/balance.json = v1.0 原值）：浏览器 ?balance=spec / 无头 --balance spec 时叠加
 export function applyBalance(cfg, ov) {
   if (!ov) return cfg;
   const walk = (dst, src) => { for (const k in src) { if (k.startsWith('_')) continue; if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && dst[k]) walk(dst[k], src[k]); else dst[k] = src[k]; } };

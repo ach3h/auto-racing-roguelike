@@ -4,22 +4,22 @@ import fs from 'fs';
 import os from 'os';
 import { Worker, isMainThread, parentPort, workerData } from 'worker_threads';
 import { Race } from '../js/core/race.js';
-import { AutoPlayer } from '../js/core/autoplayer.js';
+import { AutoPlayer, TimedAutoPlayer } from '../js/core/autoplayer.js';
 import { Track } from '../js/core/track.js';
 import { applyBalance } from '../js/core/balance.js';
 
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, import.meta.url)));
 function loadCfg(sets, balance) {
   const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl') };
-  if (balance !== 'spec') applyBalance(cfg, rd('balance'));
+  if (balance === 'spec') applyBalance(cfg, rd('balance')); // v1.0 对比
   for (const kv of sets) { const [k, v] = kv.split('='); const ks = k.split('.'); const root = ks.shift(); let o = cfg[root]; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = (() => { try { return JSON.parse(v); } catch (e) { return v; } })(); }
   return cfg;
 }
-function runRange(from, to, laps, sets, balance) {
+function runRange(from, to, laps, sets, balance, apKind) {
   const cfg = loadCfg(sets, balance), track = new Track(cfg.track), out = [];
   for (let s = from; s < to; s++) {
     const race = new Race(cfg, { seed: s, laps, track, startTire: cfg.impl.autoplayer.startTire });
-    const ap = new AutoPlayer(race);
+    const ap = apKind === 'timed' ? new TimedAutoPlayer(race) : new AutoPlayer(race);
     let guard = 0;
     while (race.phase !== 'done' && guard++ < 60 * 60 * 45) { ap.tick(); race.step(); race.events.length = 0; }
     const r = race.result; if (!r) continue;
@@ -31,7 +31,7 @@ function runRange(from, to, laps, sets, balance) {
   return out;
 }
 if (!isMainThread) {
-  parentPort.postMessage(runRange(workerData.from, workerData.to, workerData.laps, workerData.sets, workerData.balance));
+  parentPort.postMessage(runRange(workerData.from, workerData.to, workerData.laps, workerData.sets, workerData.balance, workerData.ap));
 } else {
   const args = process.argv.slice(2);
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -42,7 +42,7 @@ if (!isMainThread) {
   const t0 = Date.now();
   const per = Math.ceil(N / W);
   const parts = await Promise.all(Array.from({ length: W }, (_, w) => new Promise((res, rej) => {
-    const wk = new Worker(new URL(import.meta.url), { workerData: { from: 1 + w * per, to: 1 + Math.min(N, (w + 1) * per), laps, sets, balance: opt('--balance', 'tuned') } });
+    const wk = new Worker(new URL(import.meta.url), { workerData: { from: 1 + w * per, to: 1 + Math.min(N, (w + 1) * per), laps, sets, balance: opt('--balance', 'v1.1'), ap: opt('--ap', 'base') } });
     wk.on('message', res); wk.on('error', rej);
   })));
   const res = parts.flat();
@@ -53,7 +53,7 @@ if (!isMainThread) {
   for (const r of res) for (const a of r.ai) { (ai[a.name] ||= { pos: [], stops: [] }); ai[a.name].pos.push(a.pos); ai[a.name].stops.push(a.stops); }
   const lapIdx = [4, 8, 12, 16, 20, 23];
   const out = {
-    races: res.length, secs: (Date.now() - t0) / 1000, balance: opt('--balance', 'tuned'), sets,
+    races: res.length, secs: (Date.now() - t0) / 1000, balance: opt('--balance', 'v1.1'), ap: opt('--ap', 'base'), sets,
     meanPos: +mean(pos).toFixed(2), p1: +(dist[0] / res.length).toFixed(3), top3: +(pos.filter((p) => p <= 3).length / res.length).toFixed(3),
     dist, meanDraws: +mean(res.map((r) => r.draws)).toFixed(1), meanTimeouts: +mean(res.map((r) => r.timeouts)).toFixed(2),
     meanPasses: +mean(res.map((r) => r.passes)).toFixed(1), meanFails: +mean(res.map((r) => r.fails)).toFixed(1),
