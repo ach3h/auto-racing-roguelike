@@ -1,15 +1,12 @@
 {
   "_comment": "实现层常量（规格未写死的细节），调参也只改这里。见 README『实现取舍』。",
-  "passDurationSec": 1.0,
-  "passClearanceSec": 0.3,
-  "leaderPenaltySec": 0.1,
+  "passClearanceSec": 0.15,
   "penaltySpreadSec": 1.0,
-  "minGapSec": 0.2,
-  "laneChangeOffset": 16,
+  "minGapSec": 0.14,
   "bonusMaxProb": 0.95,
   "pitYieldWindowSec": [
-    -0.35,
-    0.12
+    -0.2,
+    0.15
   ],
   "aiMaxExtraStops": 0,
   "gamblerStrategies": [
@@ -67,5 +64,8 @@
     "pitTire": "H",
     "startTire": "M",
     "skillValuePace": 3
-  }
+  },
+  "gridLateralU": 14,
+  "sideBySideNoseU": 2,
+  "_v12": "v1.2：超车区参数/passDuration/passedPenalty/横向/缠斗/镜头均取 game.json（规格 §12.1）；此处仅保留实现细节"
 }

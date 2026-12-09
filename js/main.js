@@ -1,10 +1,10 @@
 // 入口：配置加载 → 资产 → 屏幕流程（标题 / 赛前 / 比赛 / 结算）→ 主循环（固定步长模拟，与渲染解耦）
-import { loadConfig, browserFetchJson } from './core/config.js';
+import { loadConfig, browserFetchJson, prepareConfig } from './core/config.js';
 import { Race, DT } from './core/race.js';
 import { Track, wrap, fwd } from './core/track.js';
 import { AutoPlayer } from './core/autoplayer.js';
 import { loadArt, loadImage, preloadAll } from './render/sprites.js';
-import { Renderer, PERS_COLORS, PERS_NAMES } from './render/renderer.js';
+import { Renderer, PERS_COLORS, PERS_NAMES, garageSkins } from './render/renderer.js';
 import { iconURL } from './ui/icons.js';
 import { Sfx } from './ui/audio.js';
 import { TrackArt } from './render/trackart.js';
@@ -74,8 +74,9 @@ function injectArtCss(A) {
 // ---------- 启动 ----------
 async function boot() {
   CFG = await loadConfig(browserFetchJson);
-  // 默认数值 = 规格 v1.1；?balance=spec 叠加 config/balance.json 恢复 v1.0 原值（对比用）
-  if (Q.get('balance') === 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
+  // 默认 = game.json（规格 v1.2 §12.1）+ config/balance.json 开发调参层；?balance=spec 不叠加 = 纯规格数值
+  if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
+  prepareConfig(CFG);
   injectArtCss(CFG.assets);
   try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
   await preloadAll(CFG.assets);
@@ -301,6 +302,17 @@ function updateHUD(now) {
   if (hudCache.st !== rows) { hudCache.st = rows; $('standings').innerHTML = rows; }
   const ga = p.ahead && !p.inPit && p.pos > 1 ? `前车 +${p.gapAhead.toFixed(1)}s` : '前车 --', gb = p.behind && !p.inPit && p.behind.pos > p.pos ? `后车 −${p.gapBehind.toFixed(1)}s` : '后车 --';
   setText('gap-front', ga); setText('gap-back', gb);
+  // 缠斗提示（右上，消失淡出 battle.fadeOutSec）；超车区提示（赛区右缘，判定点前 overtakeZoneHintSec 至出区）
+  $('duel').classList.toggle('off', !(S.screen === 'race' && r.phase === 'race' && p.battle && !p.inPit));
+  {
+    const tr = r.track, hintU = CFG.game.track.overtakeZoneHintSec * r.vRef, ps = ((p.dist % r.L) + r.L) % r.L;
+    let zh = null, inZ = false;
+    for (const z of tr.zones) { const d = fwd(ps, z.from, r.L), inside = fwd(z.from, ps, r.L) < fwd(z.from, z.to, r.L); if (inside || d < hintU) { zh = z; inZ = inside; break; } }
+    const show = !!zh && r.phase === 'race' && !p.inPit && S.screen === 'race';
+    $('zonehint').classList.toggle('hidden', !show);
+    if (show) { const k = { A: '尾流', B: '重刹', C: '走线' }[zh.id] || '', tag = CFG.assets.themes.A.ui['zone_tag_' + zh.id + '_26x14'];
+      const h = tag ? `<img src="${tag.src}" alt="${zh.id}"><br>${k}` : `<b>${zh.id}</b>区<br>${k}`; if (hudCache.zh !== h) { hudCache.zh = h; $('zonehint').innerHTML = h; } $('zonehint').classList.toggle('on', inZ); }
+  }
   drawMini();
   if (S.screen !== 'race') return;
   // 积分 / 抽签
@@ -464,11 +476,30 @@ function updateDebug() {
 
 // ---------- 导出赛道 PNG（给美术描画，?export=track）----------
 function exportTrack() {
-  const ta = new TrackArt(TRACK, CFG.assets.themes.A && CFG.assets.themes.A.palette, ART.themes.A, CFG.assets.pxPerUnit); // 导出始终用程序烘焙（不叠成品图）
-  window.__export = { full: ta.renderFull().toDataURL('image/png'), center: ta.renderCenterline().toDataURL('image/png'),
-    meta: { pxPerUnit: CFG.assets.pxPerUnit, originWorld: [ta.ox, ta.oy], sizePx: [ta.wPx, ta.hPx], length: TRACK.L, width: TRACK.width,
-      centerline: Array.from({ length: Math.ceil(TRACK.N / 2) }, (_, i) => { const k = i * 2; return [+((TRACK.X[k] - ta.ox) * ta.ppu).toFixed(1), +((TRACK.Y[k] - ta.oy) * ta.ppu).toFixed(1), ['straight', 'corner', 'exit'][TRACK.SEG[k]]]; }),
-      zones: TRACK.zones, pit: TRACK.pit } };
+  const race = new Race(CFG, { seed: 1, track: TRACK });
+  const grid = race.cars.map((c) => ({ s: c.dist, lat: c.lateral }));
+  const pal = CFG.assets.themes.A && CFG.assets.themes.A.palette, ppu = CFG.assets.pxPerUnit;
+  const hintU = CFG.game.track.overtakeZoneHintSec * race.vRef;
+  const ta = new TrackArt(TRACK, pal, ART.themes.A, ppu, { grid, hintU, garageSkins: garageSkins(race) }); // 导出始终为程序烘焙（不叠成品图）
+  const plain = new TrackArt(TRACK, pal, ART.themes.A, ppu, { grid, hintU, plain: true, garageSkins: garageSkins(race) });
+  const P = (x, y) => [+((x - ta.ox) * ppu).toFixed(1), +((y - ta.oy) * ppu).toFixed(1)];
+  const pose = (s, lat = 0) => { const q = TRACK.pose(s, lat); const [x, y] = P(q.x, q.y); return { s: +(((s % TRACK.L) + TRACK.L) % TRACK.L).toFixed(1), x, y, rot: +q.h.toFixed(4) }; };
+  const pathPx = (from, len, latFn, step = 16) => { const o = []; for (let d = 0; d <= len; d += step) { const q = TRACK.pose(from + d, latFn(from + d)); o.push(P(q.x, q.y)); } return o; };
+  const pit = TRACK.pit;
+  window.__export = { full: ta.renderFull().toDataURL('image/png'), plain: plain.renderFull().toDataURL('image/png'), center: ta.renderCenterline().toDataURL('image/png'),
+    meta: { geometryId: CFG.track.geometryId || null, pxPerUnit: ppu, originWorld: [ta.ox, ta.oy], sizePx: [ta.wPx, ta.hPx], length: TRACK.L, width: TRACK.width, widthPx: +(TRACK.width * ppu).toFixed(1),
+      carLengthU: CFG.track.carLength, carWidthU: TRACK.carWidth, widthU: { straight: TRACK.widthMax, cornerMin: +TRACK.widthMin.toFixed(1) }, widthCarWidths: { straight: +(TRACK.widthMax / TRACK.carWidth).toFixed(2), cornerMin: +(TRACK.widthMin / TRACK.carWidth).toFixed(2) }, widthPerSampleU: { step: 24, w: Array.from({ length: Math.floor(TRACK.L / 24) }, (_, i) => +TRACK.widthAt(i * 24).toFixed(1)) },
+      racingLine: { unit: 'world', note: 'lateral（世界单位，+ = 行进方向左侧）每 24 单位采样；外-内-外，由曲率自动生成', step: 24, lateral: Array.from({ length: Math.floor(TRACK.L / 24) }, (_, i) => +TRACK.racingLine(i * 24).toFixed(2)) },
+      note: '像素坐标以 track_baked_1.2px.png 左上角为原点；rot = 行进方向弧度 atan2(dy,dx)；s = 沿中心线距离（世界单位，0 = 起终点）；lateral > 0 = 行进方向左侧',
+      centerline: Array.from({ length: Math.ceil(TRACK.N / 2) }, (_, i) => { const k = i * 2; return [...P(TRACK.X[k], TRACK.Y[k]), ['straight', 'corner', 'exit'][TRACK.SEG[k]]]; }),
+      startLine: pose(0), gantry: [pose(0)],
+      grid: race.cars.map((c) => ({ slot: c.grid, ...pose(c.dist, c.lateral), lateralU: c.lateral })),
+      zones: TRACK.zones.map((z) => { const zp = CFG.game.overtake.zones.find((q) => q.id === z.id) || {}, hint = CFG.game.track.overtakeZoneHintSec * race.vRef;
+        return { id: z.id, name: z.name, type: zp.type, judge: pose(z.from), from: pose(z.from), to: pose(z.to), markingFrom: pose(z.from - hint), slipstreamFrom: z.slip != null ? pose(z.slip) : null, insideSide: z.inside > 0 ? 'left' : 'right', lengthU: +fwd(z.from, z.to, TRACK.L).toFixed(1) }; }),
+      pit: { entry: pose(pit.entry), exit: pose(pit.exit), box: pose(pit.box, pit.laneOffset), garages: Array.from({ length: pit.garages }, (_, k) => ({ n: k + 1, car: k, ...pose(pit.box + (k - 4) * pit.garageSpacing, pit.laneOffset + 24) })), laneOffsetU: pit.laneOffset, lengthU: +pit.len.toFixed(1), lanePx: pathPx(pit.entry, pit.len, (s) => TRACK.pitLateral(s)) },
+      standsSuggested: ta.env.stands.map((st) => ({ ...pose(st.s, 0), x: P(st.x, st.y)[0], y: P(st.x, st.y)[1], side: st.side > 0 ? 'left' : 'right' })),
+      environment: { runoff: ta.env.runoff.map((r) => ({ kind: r.kind, from: pose(r.from), to: pose(r.from + r.len), outside: r.out > 0 ? 'left' : 'right' })), boards: ta.env.boards.map((b) => ({ n: b.n, x: P(b.x, b.y)[0], y: P(b.x, b.y)[1] })), billboards: ta.env.billboards.map((b) => ({ text: b.t, x: P(b.x, b.y)[0], y: P(b.x, b.y)[1], rot: +b.h.toFixed(4) })) },
+      decorSuggested: ta.decorMeta() } };
   document.title = 'EXPORT_DONE';
 }
 

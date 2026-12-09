@@ -1,7 +1,7 @@
 // RaceSim（D3）+ PitSystem（D5）+ AIController（D6）+ EffectSystem（D9）+ CameraDirector 状态（D10）
 // 纯逻辑，无 DOM：浏览器与 Node 无头模式共用；固定步长 1/60s，同种子 + 同输入 ⇒ 结果一致（§3.4）
 import { makeStreams } from './rng.js';
-import { Track, wrap, fwd } from './track.js';
+import { Track, wrap, fwd, inRange } from './track.js';
 import { tireLoss, wearMulFromTYR } from './tires.js';
 import { Build } from './build.js';
 import { DrawSystem } from './draw.js';
@@ -58,11 +58,11 @@ export class Race {
       const isPlayer = gi === pg;
       const c = {
         idx: gi, grid: gi + 1, isPlayer,
-        dist: -20 - gi * gapU, v: 0, lateral: 0, latTarget: 0,
+        dist: -20 - gi * gapU, v: 0, lateral: (gi % 2 ? -1 : 1) * (this.impl.gridLateralU || 0), latTarget: (gi % 2 ? -1 : 1) * (this.impl.gridLateralU || 0),
         compound: 'M', wear: 0, lapStartWear: 0, lapsDone: 0, lapsOnTires: 0, noise: 0,
         lapStartT: 0, lapTimes: [], bestLap: null, finished: false, finishT: null,
         inPit: false, pitPhase: null, pitProg: 0, pitSpeed: 0, pitTimer: 0, pitNext: null, stops: 0,
-        passTarget: -1, passT: 0, passBoost: 0, slowT: 0, slowRate: 0, latHoldT: 0,
+        passTarget: -1, passT: 0, passBoost: 0, slowT: 0, slowRate: 0, latV: 0, pullSide: 0, pullT: 0, battle: false, abreast: 0,
         zoneState: {}, inZone: -1, buffs: [], pushing: false,
         stats: { passes: 0, fails: 0, passedBy: 0 }, tiresUsed: [],
         tLap: 60, ahead: null, gapAhead: 99, behind: null, gapBehind: 99, pos: gi + 1,
@@ -316,7 +316,62 @@ export class Race {
     for (const c of act) if (c.ahead && c.gapAhead < c.ahead.gapBehind) { c.ahead.gapBehind = c.gapAhead; c.ahead.behind = c; }
     // 激进型冲刺
     for (const c of this.cars) if (c.pers && c.pers.pushGapSec) c.pushing = this.onTrack(c) && c.gapAhead < c.pers.pushGapSec;
+    this.lateralSim(act);
   }
+  // D3b LateralSim（v1.2 §3.5，软约束、无碰撞）：横向目标 = 理想走线 / 探头 / 关门 / 并排间距；单位换算 1 车宽 = track.carWidth
+  lateralSim(act) {
+    const G = this.g.lateral, B = this.g.battle, tr = this.track, cw = tr.carWidth, L = this.L, cl = this.cfg.track.carLength;
+    const sep = G.sideBySideMinGap * cw;
+    // 横向边界：每点宽度 widthAt(s)/2 − 半车宽（软约束：车身不出白线）
+    let halfW = 0; const setW = (c) => { halfW = tr.widthAt(c.dist) / 2 - 0.55 * cw; };
+    const clamp = (x) => Math.max(-halfW, Math.min(halfW, x));
+    const dS = (a, b) => { let d = wrap(b.dist - a.dist, L); if (d > L / 2) d -= L; return d; }; // b 相对 a 的纵向位置
+    for (const c of this.cars) { c.battle = false; c.abreast = 0; }
+    // 1) 理想线 + 探头（后车 ≤ pullOutGapSec 时向下一超车区内侧探头；已在内侧被占则换另一侧）
+    for (const c of act) {
+      setW(c);
+      c.latTarget = tr.racingLine(c.dist);
+      const a = c.ahead;
+      if (a && !a.inPit && c.gapAhead <= G.pullOutGapSec || c.passT > 0) {
+        const tgt = c.passT > 0 ? this.cars[c.passTarget] : a;
+        if (!tgt) continue;
+        if (!c.pullSide || c.passT <= 0 && c.pullT <= 0) {
+          const nz = tr.nextZone(c.dist);
+          let side = nz ? nz.inside : 1;
+          if (Math.abs(clamp(tgt.lateral + side * sep) - tgt.lateral) < sep * 0.8) side = -side;
+          c.pullSide = side; c.pullT = 1.0;
+        }
+        c.latTarget = clamp(tgt.lateral + c.pullSide * sep);
+      } else { c.pullSide = 0; }
+    }
+    // 2) 关门：防守型 AI（blockGapSec 内）或玩家开着防守技能（S02 DEF 加成）→ 向后车探头一侧移 defenderCloseDoor
+    for (const c of act) {
+      setW(c);
+      const b = c.behind; if (!b || !b.pullSide || b.passT > 0) continue;
+      const blocker = (c.pers && c.pers.blockGapSec && c.gapBehind <= c.pers.blockGapSec) || (c.isPlayer && c.buffs.some((x) => x.id === 'S02') && c.gapBehind <= G.pullOutGapSec);
+      if (blocker) c.latTarget = clamp(c.latTarget + b.pullSide * G.defenderCloseDoor * cw);
+    }
+    // 3) 并排：纵向重叠（< 1 车长）的车横向间距 ≥ sideBySideMinGap；最多 maxAbreast 辆并排
+    for (const c of act) {
+      setW(c);
+      for (const o of act) {
+        if (o === c) continue;
+        const ds = dS(c, o); if (Math.abs(ds) >= cl) continue;
+        const dl = c.lateral - o.lateral;
+        if (Math.abs(dl) >= 0.5 * cw) c.abreast++;
+        if (Math.abs(dl) < sep) {
+          const side = dl !== 0 ? Math.sign(dl) : (c.idx < o.idx ? 1 : -1);
+          const want = o.lateral + side * sep;
+          c.latTarget = Math.abs(want) <= halfW ? (side > 0 ? Math.max(c.latTarget, want) : Math.min(c.latTarget, want)) : c.latTarget;
+        }
+      }
+      c.latTarget = clamp(c.latTarget);
+    }
+    // 4) 缠斗（仅表现，§3.5 battle）：前后车距 ≤ battle.gapSec 或并排
+    for (const c of act) c.battle = !!((c.ahead && c.gapAhead <= B.gapSec) || (c.behind && c.gapBehind <= B.gapSec) || c.abreast > 0);
+  }
+  // 是否与前车同一条线（横向重叠 > 0.5 车宽 → 乱流、尾流；横向重叠 → 跟车锁定）
+  sameLine(c, a, k = 1) { return Math.abs(c.lateral - a.lateral) < k * this.track.carWidth; }
   // 超车判定（§3.3）
   overtakes() {
     const O = this.g.overtake, tr = this.track;
@@ -334,12 +389,14 @@ export class Race {
       this.rollPass(c, a, z);
     }
   }
-  passProb(c, a) {
+  passProb(c, a, z = this.track.zoneAt(c.dist)) {
     const O = this.g.overtake;
     let def = a.st.DEF;
     if (a.pers && a.pers.blockGapSec && a.gapBehind <= a.pers.blockGapSec) def += a.pers.blockDefBonus;
     const delta = a.tEff - c.tEff;
-    let p = Math.max(O.minProb, Math.min(O.maxProb, O.baseProb + O.atkDefCoef * (c.st.ATK - def) + O.paceDeltaCoef * delta));
+    // v1.2 §3.3：p = clamp(base_z + kAD_z·(ATK−DEF) + kCOR_z·(COR_a−COR_d) + kΔ_z·Δ, min, max)，参数按区 id 取 overtake.zones
+    const zp = (z && O.zones.find((q) => q.id === z.id)) || O.zones[0];
+    let p = Math.max(O.minProb, Math.min(O.maxProb, zp.baseProb + zp.atkDefCoef * (c.st.ATK - def) + zp.corCoef * (c.st.COR - a.st.COR) + zp.paceDeltaCoef * delta));
     let skill = false;
     if (c.isPlayer) {
       const bonus = this.buffSum(c, 'overtakeBonus');
@@ -350,7 +407,7 @@ export class Race {
   }
   rollPass(c, a, z) {
     const O = this.g.overtake, I = this.impl;
-    const { p, skill } = this.passProb(c, a);
+    const { p, skill } = this.passProb(c, a, z);
     if (c.isPlayer) { // 强行超车：下一次判定后消耗
       const i = c.buffs.findIndex((b) => b.effects.some((e) => e.consumeOnRoll));
       if (i >= 0) c.buffs.splice(i, 1);
@@ -358,12 +415,11 @@ export class Race {
     const ok = this.rng.sim.float() < p;
     const gapU = c.gapAhead * this.vRef;
     if (ok) {
-      c.passTarget = a.idx; c.passT = I.passDurationSec;
-      c.passBoost = (gapU + I.passClearanceSec * this.vRef) / I.passDurationSec;
-      a.slowT = I.penaltySpreadSec; a.slowRate = (I.leaderPenaltySec * this.vRef) / I.penaltySpreadSec;
-      const side = a.lateral > 0 ? -1 : 1;
-      c.latTarget = side * I.laneChangeOffset; c.latHoldT = I.passDurationSec + 0.4;
-      a.latTarget = -side * I.laneChangeOffset * 0.4; a.latHoldT = I.passDurationSec;
+      // §3.3：passDurationSec 内完成（领先半车身以上后切回理想线），被超者 passedPenaltySec
+      c.passTarget = a.idx; c.passT = O.passDurationSec;
+      c.passBoost = (gapU + I.passClearanceSec * this.vRef) / O.passDurationSec;
+      a.slowT = I.penaltySpreadSec; a.slowRate = (O.passedPenaltySec * this.vRef) / I.penaltySpreadSec;
+      if (!c.pullSide) c.pullSide = a.lateral > 0 ? -1 : 1;
       c.stats.passes++; a.stats.passedBy++;
       if (c.isPlayer) {
         const m = this.build.mods;
@@ -424,8 +480,12 @@ export class Race {
             if (s && c.gapAhead < s.gap) { slip = Math.max(slip, s.mul); if (s.noDirtyAir) noDirty = true; }
           }
         }
+        // A 区尾流（§3.5）：主直道尾流段内正后方（横向重叠 > 0.5 车宽）且 ≤ slipstreamGapSec → ×slipstreamSpeedMul
+        const za = tr.slipZone;
+        if (za && c.ahead && c.gapAhead <= O.slipstreamGapSec && this.sameLine(c, c.ahead, 0.5) && inRange(c.dist, za.slip, za.from, L)) slip = Math.max(slip, O.slipstreamSpeedMul);
         v *= slip;
-        if (si === SEG.corner && c.gapAhead < O.dirtyAirGapSec && !noDirty) {
+        // 乱流只在横向重叠 > 0.5 车宽时生效（正后方），并排不吃乱流
+        if (si === SEG.corner && c.gapAhead < O.dirtyAirGapSec && !noDirty && this.sameLine(c, c.ahead, 0.5)) {
           const pen = (1 - O.dirtyAirCornerMul) * (c.isPlayer ? this.build.mods.dirtyAirMul : 1);
           v *= 1 - pen;
         }
@@ -435,7 +495,8 @@ export class Race {
         if (c.passT > 0) { v += c.passBoost; c.passT -= dt; }
         // 跟车锁定：追到 0.25s 内又没赢下判定 → 速度不超过前车
         if (c.ahead && !passing && c.passTarget !== c.ahead.idx) {
-          if (c.gapAhead < O.followLockGapSec) v = Math.min(v, c.ahead.v);
+          // 同一条线（横向重叠）：followLockGapSec 内速度不超过前车；横向错开：可开到并排，但没赢判定不能领先（硬约束见下）
+          if (this.sameLine(c, c.ahead) && c.gapAhead < O.followLockGapSec) v = Math.min(v, c.ahead.v);
         }
         if (c.passT <= 0) c.passTarget = -1;
         v = Math.max(0, v);
@@ -446,7 +507,7 @@ export class Race {
       if (!c.inPit && !c.finished && c.ahead && c.passTarget !== c.ahead.idx && newDist.has(c.ahead.idx)) {
         const aNew = newDist.get(c.ahead.idx);
         const gapNow = fwd(wrap(nd, L), wrap(aNew, L), L);
-        const minGap = I.minGapSec * this.vRef;
+        const minGap = this.sameLine(c, c.ahead) ? I.minGapSec * this.vRef : I.sideBySideNoseU;
         if (gapNow < minGap || gapNow > L - 200) {
           const back = (gapNow > L - 200 ? gapNow - L : gapNow) - minGap;
           nd += back; if (nd < prevDist) nd = prevDist; c.v = Math.max(0, (nd - prevDist) / dt);
@@ -460,10 +521,19 @@ export class Race {
       const prev = c._prev, nd = newDist.get(c.idx), ds = nd - prev;
       c.dist = nd;
       // 横向
-      if (c.latHoldT > 0) c.latHoldT -= dt; else c.latTarget = 0;
-      const lt = c.inPit || (c.pitPhase === 'merge') ? tr.pitLateral(c.dist) : c.latTarget;
-      const dl = lt - c.lateral, mx = (c.inPit ? 400 : 45) * dt;
-      c.lateral += Math.max(-mx, Math.min(mx, dl));
+      if (c.pullT > 0) c.pullT -= dt;
+      if (c.inPit || c.finished) {
+        const lt = c.inPit ? tr.pitLateral(c.dist) : c.latTarget;
+        const dl = lt - c.lateral, mx = 400 * dt; c.lateral += Math.max(-mx, Math.min(mx, dl)); c.latV = 0;
+      } else { // 横向动力学：速度 ≤ maxLateralSpeed、加速度 ≤ maxLateralAccel（车宽/秒）
+        const G = this.g.lateral, cw = tr.carWidth, vmax = G.maxLateralSpeed * cw, amax = G.maxLateralAccel * cw;
+        const err = c.latTarget - c.lateral;
+        const vStop = Math.sign(err) * Math.sqrt(2 * amax * Math.abs(err) * 0.8);
+        const want = Math.max(-vmax, Math.min(vmax, Math.abs(vStop) < Math.abs(err) * 6 ? vStop : err * 6));
+        const dv = Math.max(-amax * dt, Math.min(amax * dt, want - (c.latV || 0)));
+        c.latV = (c.latV || 0) + dv; c.lateral += c.latV * dt;
+        const hw = tr.widthAt(c.dist) / 2 - 0.5 * cw; if (Math.abs(c.lateral) > hw) { c.lateral = Math.sign(c.lateral) * hw; c.latV = 0; }
+      }
       if (c.finished) continue;
       // 磨损（按行驶距离连续累加）
       if (ds > 0) {
@@ -544,7 +614,7 @@ export class Race {
   pitTick(c, ds, dt) {
     const tr = this.track, P = this.g.pit;
     c.pitProg += ds;
-    if (c.pitPhase === 'lane' && c.pitProg >= tr.pit.boxDist) {
+    if (c.pitPhase === 'lane' && c.pitProg >= tr.pit.boxDist + ((c.idx % tr.pit.garages) - 4) * tr.pit.garageSpacing) { // 停到自己车队的车库前
       c.pitPhase = 'stop'; c.pitTimer = P.stationarySec;
       if (c.isPlayer && this.pit.state === 'choose') { this.pit.state = 'inPit'; c.pitNext = c.pitNext || c.compound; }
       this.emit({ type: 'pitStop', car: c.idx, player: c.isPlayer });

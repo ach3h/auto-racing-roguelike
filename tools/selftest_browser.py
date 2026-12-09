@@ -55,7 +55,7 @@ async def main():
         await pg4.goto(BASE+'?export=track'); await pg4.wait_for_function('document.title==="EXPORT_DONE"', timeout=30000)
         ex = await pg4.evaluate('window.__export')
         os.makedirs(os.environ.get('TRACK_OUT','track_export'), exist_ok=True)
-        for k, fn in [('full','track_baked_1.2px.png'),('center','track_centerline_1.2px.png')]:
+        for k, fn in [('full','track_baked_1.2px.png'),('plain','track_baked_plain_1.2px.png'),('center','track_centerline_1.2px.png')]:
             open(os.path.join(os.environ.get('TRACK_OUT','track_export'),fn),'wb').write(base64.b64decode(ex[k].split(',')[1]))
         json.dump(ex['meta'], open(os.path.join(os.environ.get('TRACK_OUT','track_export'),'track_centerline_1.2px.json'),'w'), ensure_ascii=False)
         print(json.dumps({'fps_mobile_10cars': round(fps,1), 'errors': errs, 'bad': bad}, ensure_ascii=False, indent=1))

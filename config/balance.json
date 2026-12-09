@@ -1,23 +1,12 @@
 {
-  "_comment": "v1.0 对比覆盖层：默认不启用（默认数值即规格 v1.1，见 game.json / sets.json）。浏览器 ?balance=spec、无头 --balance spec 时叠加，恢复 v1.0 原值用于对比。",
+  "_comment": "开发调参覆盖层（v1.2）：默认叠加在 game.json（= 规格 v1.2 §12.1 原文）之上；?balance=spec / --balance spec 时不叠加 = 纯规格数值。调过的值逐项列在 _changes。",
+  "_changes": [
+    "game.ai.growthPerLap: 2.5 → 2.6（基础自动玩家 1000 局：规格值 2.5 时前三 50.9% 略超验收上限 50%；超车区 baseProb 未改）"
+  ],
   "game": {
     "ai": {
-      "growthPerLap": 0.5
-    },
-    "build": {
-      "levelMul": [
-        1.0,
-        1.5,
-        2.0
-      ]
+      "growthPerLap": 2.6
     }
   },
-  "_setsPatch": [
-    {
-      "brand": "chiyan",
-      "tier": "2",
-      "key": "segSpeedMul",
-      "value": 1.04
-    }
-  ]
+  "_zones": {}
 }

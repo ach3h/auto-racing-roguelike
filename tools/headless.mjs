@@ -7,12 +7,15 @@ import { Race } from '../js/core/race.js';
 import { AutoPlayer, TimedAutoPlayer } from '../js/core/autoplayer.js';
 import { Track } from '../js/core/track.js';
 import { applyBalance } from '../js/core/balance.js';
+import { prepareConfig } from '../js/core/config.js';
 
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, import.meta.url)));
 function loadCfg(sets, balance) {
   const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl') };
-  if (balance === 'spec') applyBalance(cfg, rd('balance')); // v1.0 对比
-  for (const kv of sets) { const [k, v] = kv.split('='); const ks = k.split('.'); const root = ks.shift(); let o = cfg[root]; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = (() => { try { return JSON.parse(v); } catch (e) { return v; } })(); }
+  if (balance !== 'spec') applyBalance(cfg, rd('balance')); // 默认叠加开发调参层；--balance spec = 纯规格
+  for (const kv of sets) if (kv.startsWith('zone.')) { const [k, v] = kv.split('='); const [, id, f] = k.split('.'); cfg.game.overtake.zones.find((z) => z.id === id)[f] = +v; }
+  for (const kv of sets.filter((x) => !x.startsWith('zone.'))) { const [k, v] = kv.split('='); const ks = k.split('.'); const root = ks.shift(); let o = cfg[root]; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = (() => { try { return JSON.parse(v); } catch (e) { return v; } })(); }
+  prepareConfig(cfg);
   return cfg;
 }
 function runRange(from, to, laps, sets, balance, apKind) {
@@ -42,7 +45,7 @@ if (!isMainThread) {
   const t0 = Date.now();
   const per = Math.ceil(N / W);
   const parts = await Promise.all(Array.from({ length: W }, (_, w) => new Promise((res, rej) => {
-    const wk = new Worker(new URL(import.meta.url), { workerData: { from: 1 + w * per, to: 1 + Math.min(N, (w + 1) * per), laps, sets, balance: opt('--balance', 'v1.1'), ap: opt('--ap', 'base') } });
+    const wk = new Worker(new URL(import.meta.url), { workerData: { from: 1 + w * per, to: 1 + Math.min(N, (w + 1) * per), laps, sets, balance: opt('--balance', 'dev'), ap: opt('--ap', 'base') } });
     wk.on('message', res); wk.on('error', rej);
   })));
   const res = parts.flat();
@@ -53,7 +56,7 @@ if (!isMainThread) {
   for (const r of res) for (const a of r.ai) { (ai[a.name] ||= { pos: [], stops: [] }); ai[a.name].pos.push(a.pos); ai[a.name].stops.push(a.stops); }
   const lapIdx = [4, 8, 12, 16, 20, 23];
   const out = {
-    races: res.length, secs: (Date.now() - t0) / 1000, balance: opt('--balance', 'v1.1'), ap: opt('--ap', 'base'), sets,
+    races: res.length, secs: (Date.now() - t0) / 1000, balance: opt('--balance', 'dev'), ap: opt('--ap', 'base'), sets,
     meanPos: +mean(pos).toFixed(2), p1: +(dist[0] / res.length).toFixed(3), top3: +(pos.filter((p) => p <= 3).length / res.length).toFixed(3),
     dist, meanDraws: +mean(res.map((r) => r.draws)).toFixed(1), meanTimeouts: +mean(res.map((r) => r.timeouts)).toFixed(2),
     meanPasses: +mean(res.map((r) => r.passes)).toFixed(1), meanFails: +mean(res.map((r) => r.fails)).toFixed(1),

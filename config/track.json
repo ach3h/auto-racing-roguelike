@@ -1,207 +1,338 @@
 {
- "id": "morningstar",
- "name": "晨星环道",
- "points": [
-  {
-   "x": 250,
-   "y": 80,
-   "tag": "straight",
-   "label": "主直道·起终点"
+  "id": "morningstar",
+  "name": "晨星环道",
+  "points": [
+    {
+      "x": 250,
+      "y": 80,
+      "tag": "straight",
+      "label": "主直道·起终点"
+    },
+    {
+      "x": 480,
+      "y": 80,
+      "tag": "straight",
+      "label": ""
+    },
+    {
+      "x": 700,
+      "y": 80,
+      "tag": "corner",
+      "label": "T1 中速右弯"
+    },
+    {
+      "x": 790,
+      "y": 100,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 830,
+      "y": 160,
+      "tag": "exit",
+      "label": ""
+    },
+    {
+      "x": 838,
+      "y": 230,
+      "tag": "straight",
+      "label": "短直道"
+    },
+    {
+      "x": 838,
+      "y": 320,
+      "tag": "corner",
+      "label": "S弯 T2"
+    },
+    {
+      "x": 800,
+      "y": 380,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 775,
+      "y": 440,
+      "tag": "corner",
+      "label": "T3"
+    },
+    {
+      "x": 805,
+      "y": 500,
+      "tag": "exit",
+      "label": ""
+    },
+    {
+      "x": 845,
+      "y": 560,
+      "tag": "straight",
+      "label": "背直道"
+    },
+    {
+      "x": 852,
+      "y": 700,
+      "tag": "straight",
+      "label": ""
+    },
+    {
+      "x": 852,
+      "y": 840,
+      "tag": "corner",
+      "label": "T4 发夹弯"
+    },
+    {
+      "x": 830,
+      "y": 925,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 775,
+      "y": 945,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 735,
+      "y": 905,
+      "tag": "exit",
+      "label": ""
+    },
+    {
+      "x": 725,
+      "y": 840,
+      "tag": "straight",
+      "label": ""
+    },
+    {
+      "x": 718,
+      "y": 770,
+      "tag": "corner",
+      "label": "T5 左"
+    },
+    {
+      "x": 672,
+      "y": 730,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 612,
+      "y": 728,
+      "tag": "corner",
+      "label": "T6 右"
+    },
+    {
+      "x": 565,
+      "y": 695,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 522,
+      "y": 648,
+      "tag": "corner",
+      "label": "T7 左"
+    },
+    {
+      "x": 462,
+      "y": 636,
+      "tag": "exit",
+      "label": ""
+    },
+    {
+      "x": 360,
+      "y": 645,
+      "tag": "straight",
+      "label": "短直道"
+    },
+    {
+      "x": 250,
+      "y": 650,
+      "tag": "corner",
+      "label": "T8 末弯"
+    },
+    {
+      "x": 140,
+      "y": 610,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 85,
+      "y": 500,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 72,
+      "y": 340,
+      "tag": "straight",
+      "label": ""
+    },
+    {
+      "x": 88,
+      "y": 190,
+      "tag": "corner",
+      "label": ""
+    },
+    {
+      "x": 145,
+      "y": 100,
+      "tag": "exit",
+      "label": ""
+    }
+  ],
+  "sampleStep": 4,
+  "width": 56.8,
+  "segFactor": {
+    "straight": 1.18,
+    "corner": 0.8,
+    "exit": 0.97
   },
-  {
-   "x": 480,
-   "y": 80,
-   "tag": "straight",
-   "label": ""
+  "overtakeZones": [
+    {
+      "id": "A",
+      "name": "A 长直道尾流",
+      "judgePoint": 1,
+      "judgeOffset": 110,
+      "endPoint": 2,
+      "endOffset": 0,
+      "slipstreamFromPoint": 29,
+      "slipstreamFromOffset": 0
+    },
+    {
+      "id": "B",
+      "name": "B 发夹弯重刹",
+      "judgePoint": 12,
+      "judgeOffset": -70,
+      "endPoint": 13,
+      "endOffset": 0
+    },
+    {
+      "id": "C",
+      "name": "C 连续弯走线",
+      "judgePoint": 21,
+      "judgeOffset": -20,
+      "endPoint": 22,
+      "endOffset": 0
+    }
+  ],
+  "pit": {
+    "entryPoint": 28,
+    "entryOffset": 60,
+    "exitPoint": 5,
+    "exitOffset": 0,
+    "boxPoint": 0,
+    "boxOffset": 120,
+    "laneOffset": 58,
+    "rampLength": 130,
+    "side": "left",
+    "garages": 10,
+    "garageSpacing": 34
   },
-  {
-   "x": 700,
-   "y": 80,
-   "tag": "corner",
-   "label": "T1 重刹右弯"
+  "carLength": 30,
+  "pixelsPerUnit": 1.2,
+  "geometryId": "morningstar-v1.2",
+  "lengthFrom": "game.track.lengthUnits",
+  "carWidth": 14.2,
+  "racingLine": {
+    "auto": true,
+    "maxCarWidths": 1.3,
+    "curvGain": 200,
+    "lookU": 90,
+    "smoothU": 60
   },
-  {
-   "x": 790,
-   "y": 100,
-   "tag": "corner",
-   "label": ""
+  "environment": {
+    "_comment": "环境占位放置（v1.2 §8.3）；side +1 = 行进方向左侧（外侧/维修区侧），-1 = 右侧；side 0 = 两侧（维修区一侧放在车库后方）",
+    "stands": [
+      {
+        "fromPoint": 29,
+        "toPoint": 1,
+        "side": 0,
+        "name": "主直道看台"
+      },
+      {
+        "fromPoint": 12,
+        "toPoint": 15,
+        "side": 1,
+        "name": "T4 外侧看台"
+      },
+      {
+        "fromPoint": 17,
+        "toPoint": 22,
+        "side": 1,
+        "name": "T5–T7 外侧看台"
+      }
+    ],
+    "sand": [
+      {
+        "fromPoint": 2,
+        "toPoint": 4
+      },
+      {
+        "fromPoint": 12,
+        "toPoint": 15
+      }
+    ],
+    "paved": [
+      {
+        "fromPoint": 6,
+        "toPoint": 9
+      },
+      {
+        "fromPoint": 24,
+        "toPoint": 28
+      }
+    ],
+    "boards": [
+      {
+        "point": 2,
+        "distances": [
+          100,
+          50
+        ]
+      },
+      {
+        "point": 12,
+        "distances": [
+          100,
+          50
+        ]
+      }
+    ],
+    "tyreWalls": [
+      {
+        "fromPoint": 2,
+        "toPoint": 4
+      },
+      {
+        "fromPoint": 12,
+        "toPoint": 15
+      },
+      {
+        "fromPoint": 24,
+        "toPoint": 26
+      }
+    ],
+    "billboards": [
+      {
+        "point": 10,
+        "side": -1
+      },
+      {
+        "point": 16,
+        "side": -1
+      },
+      {
+        "point": 23,
+        "side": -1
+      },
+      {
+        "point": 5,
+        "side": 1
+      }
+    ]
   },
-  {
-   "x": 830,
-   "y": 160,
-   "tag": "exit",
-   "label": ""
-  },
-  {
-   "x": 838,
-   "y": 230,
-   "tag": "straight",
-   "label": "短直道"
-  },
-  {
-   "x": 838,
-   "y": 320,
-   "tag": "corner",
-   "label": "S弯 T2"
-  },
-  {
-   "x": 800,
-   "y": 380,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 775,
-   "y": 440,
-   "tag": "corner",
-   "label": "T3"
-  },
-  {
-   "x": 805,
-   "y": 500,
-   "tag": "exit",
-   "label": ""
-  },
-  {
-   "x": 845,
-   "y": 560,
-   "tag": "straight",
-   "label": "背直道"
-  },
-  {
-   "x": 852,
-   "y": 700,
-   "tag": "straight",
-   "label": ""
-  },
-  {
-   "x": 852,
-   "y": 840,
-   "tag": "corner",
-   "label": "T4 发夹弯"
-  },
-  {
-   "x": 830,
-   "y": 925,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 775,
-   "y": 945,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 735,
-   "y": 905,
-   "tag": "exit",
-   "label": ""
-  },
-  {
-   "x": 725,
-   "y": 840,
-   "tag": "straight",
-   "label": ""
-  },
-  {
-   "x": 680,
-   "y": 760,
-   "tag": "corner",
-   "label": "T5 高速左弯"
-  },
-  {
-   "x": 590,
-   "y": 690,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 470,
-   "y": 660,
-   "tag": "exit",
-   "label": ""
-  },
-  {
-   "x": 360,
-   "y": 655,
-   "tag": "straight",
-   "label": ""
-  },
-  {
-   "x": 260,
-   "y": 650,
-   "tag": "corner",
-   "label": "T6 末弯"
-  },
-  {
-   "x": 150,
-   "y": 610,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 85,
-   "y": 500,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 70,
-   "y": 340,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 85,
-   "y": 190,
-   "tag": "corner",
-   "label": ""
-  },
-  {
-   "x": 140,
-   "y": 100,
-   "tag": "exit",
-   "label": ""
-  }
- ],
- "targetLength": 9000,
- "sampleStep": 4,
- "width": 37,
- "segFactor": {
-  "straight": 1.18,
-  "corner": 0.8,
-  "exit": 0.97
- },
- "overtakeZones": [
-  {
-   "id": "A",
-   "name": "超车区A·DRS",
-   "fromPoint": 26,
-   "fromOffset": 77,
-   "toPoint": 2,
-   "toOffset": -166
-  },
-  {
-   "id": "B",
-   "name": "超车区B",
-   "fromPoint": 10,
-   "fromOffset": 38,
-   "toPoint": 12,
-   "toOffset": -77
-  }
- ],
- "pit": {
-  "entryPoint": 24,
-  "entryOffset": 130,
-  "exitPoint": 5,
-  "exitOffset": 0,
-  "boxPoint": 0,
-  "boxOffset": 170,
-  "laneOffset": 40,
-  "rampLength": 170,
-  "side": "left"
- },
- "carLength": 30,
- "pixelsPerUnit": 1.2
+  "_width": "v1.2：全程恒宽 56.8 单位 = 68.2px = 4.0 车宽（美术整图按此 widthPx 出图）"
 }

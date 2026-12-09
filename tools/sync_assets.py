@@ -51,9 +51,22 @@ icons = {k: v for k, v in icons.items() if v}
 fx = {}
 for n in ['nitro', 'chiyan', 'chain', 'gold']:
     fx['trail_' + n] = cp(f'fx/fx_trail_{n}_8x8x6.png'); fx['streak_' + n] = cp(f'fx/fx_streak_{n}_24x5.png')
-fx['speedlines'] = cp('fx/fx_speedlines_195x253x3.png'); fx['spark'] = cp('fx/fx_spark_16x16x6.png')
+fx['speedlines'] = cp('fx/fx_speedlines_195x253x3.png'); fx['speedlines_hi'] = cp('fx/fx_speedlines_hi_195x253x6.png'); fx['crowd_key'] = cp('fx/fx_crowd_stand_key_16x48x4.png'); fx['spark'] = cp('fx/fx_spark_16x16x6.png')
 fx['pitsmoke'] = cp('fx/fx_pitsmoke_16x16x8.png'); fx['tiresmoke'] = cp('fx/fx_tiresmoke_12x12x6.png'); fx['confetti'] = cp('fx/fx_confetti_4x4x24.png')
+# v1.2 环境 / 缠斗特效
+for k, rel in [('duel_spark_s', 'fx/fx_duel_spark_s_12x12x6.png'), ('duel_spark_l', 'fx/fx_duel_spark_l_20x20x8.png'), ('fight', 'fx/fx_fight_icon_16x16x2.png'),
+               ('kerbdust', 'fx/fx_kerbdust_14x14x6.png'), ('crowd', 'fx/fx_crowd_stand_16x48x4.png'), ('crowd_fence', 'fx/fx_crowd_fence_8x32x3.png'), ('pitcrew', 'fx/fx_pitcrew_36x46x10.png'), ('spark_big', 'fx/fx_spark_big_32x32x10.png')]:
+    fx[k] = cp(rel)
 fx = {k: v for k, v in fx.items() if v}
+# v1.2 宽赛道地面件（track/wide/*，几何无关，按文件名主干索引；烘焙 / 实时叠加用）
+wide = {}
+for rel in sorted(files):
+    if rel.startswith('track/wide/') and rel.endswith('.png'):
+        p = cp(rel)
+        if p:
+            b = os.path.basename(rel)[:-4]
+            k = b if b.startswith('road_') else re.sub(r'_\d+x\d+(x\d+)?$', '', b)
+            wide[k] = {'src': p, 'frames': files[rel].get('frames') or 1}
 themes = {}
 for sid, name in [('A', '晨星日间')]:  # 美术定稿：仅风格 A
     st = f'style{sid}'
@@ -74,7 +87,7 @@ for sid, name in [('A', '晨星日间')]:  # 美术定稿：仅风格 A
                      'hud/skill_slot', 'hud/skill_slot_empty', 'hud/skill_cooldown_32x32x8', 'hud/slot_cell_empty', 'hud/set_chip_off',
                      'buttons/btn_primary_on', 'buttons/btn_primary_off', 'buttons/btn_skip', 'buttons/btn_pit_idle', 'buttons/btn_pit_booked', 'buttons/btn_pit_lock', 'buttons/btn_pit_select',
                      'screens/screen_title_art', 'screens/screen_result_art', 'screens/podium_p1_22x16x11', 'screens/podium_p2_22x16x7', 'screens/podium_p3_22x16x5'] + \
-                    [f'hud/slot_cell_{b}' for b in BR] + [f'hud/set_chip_{b}' for b in BR] + [f'hud/pip_on_{b}' for b in BR] + ['hud/pip_off']:
+                    [f'hud/zone_tag_{z}_26x14' for z in 'ABC'] + [f'hud/slot_cell_{b}' for b in BR] + [f'hud/set_chip_{b}' for b in BR] + [f'hud/pip_on_{b}' for b in BR] + ['hud/pip_off']:
         rel = f'ui/{st}/{rel_name}.png'; p = cp(rel)
         if p: ui[rel_name.split('/')[-1]] = {'src': p, 'slice': sl(rel)}
     props = {}
@@ -86,7 +99,10 @@ for sid, name in [('A', '晨星日间')]:  # 美术定稿：仅风格 A
     tiles = None
     if have(f'track/tiles/{st}/tileset_16.png'):
         tiles = {'src': cp(f'track/tiles/{st}/tileset_16.png'), 'tile': 16, 'names': files[f'track/tiles/{st}/tileset_16.png'].get('tiles')}
-    themes[sid] = {'name': name, 'palette': pal, 'ui': {k: v for k, v in ui.items() if v}, 'props': props, 'tileset': tiles}
+    tiles_wide = None
+    if have(f'track/tiles/{st}/tileset_wide_16.png'):
+        tiles_wide = {'src': cp(f'track/tiles/{st}/tileset_wide_16.png'), 'tile': 16, 'names': files[f'track/tiles/{st}/tileset_wide_16.png'].get('tiles')}
+    themes[sid] = {'name': name, 'palette': pal, 'ui': {k: v for k, v in ui.items() if v}, 'props': props, 'tileset': tiles, 'tilesetWide': tiles_wide, 'wide': wide}
 # 字体子集
 fonts = {}
 try:
@@ -108,13 +124,26 @@ try:
     if have('fonts/OFL.txt'): cp('fonts/OFL.txt')
 except Exception as e:
     print('font subset failed:', e)
-# 赛道成品图（风格 A）：与 track_baked 同原点同尺寸，直接替代程序烘焙；props JSON 给实时叠加（龙门架横梁等）
-track_out = {'image': None, 'props': None, 'sizePx': None}
-if have('track/track_art_A_1.2px.png'):
-    track_out['image'] = cp('track/track_art_A_1.2px.png')
-    track_out['sizePx'] = [int(v) for v in files['track/track_art_A_1.2px.png'].get('size', '0×0').split('×')] if files['track/track_art_A_1.2px.png'].get('size') else None
-if have('track/track_props_A_1.2px.json'):
-    track_out['props'] = cp('track/track_props_A_1.2px.json')
+# 赛道成品图（风格 A）：必须与当前几何一致才接入（尺寸 = 开发导出 track_centerline_1.2px.json 的 sizePx，且 geometryId 一致或未标注）。
+# 不一致（例如按旧几何画的图）→ track.image = null，游戏回退程序烘焙。
+track_out = {'image': None, 'deco': None, 'props': None, 'sizePx': None, 'geometryId': None, 'skipped': None}
+_tdef = json.load(open(os.path.join(ROOT, 'config', 'track.json')))
+_gid = _tdef.get('geometryId')
+_meta_p = os.path.join(ART, 'track', 'track_centerline_1.2px.json')
+_meta = json.load(open(_meta_p)) if os.path.exists(_meta_p) else {}
+_expect = _meta.get('sizePx') if _meta.get('geometryId') == _gid else None
+track_out['geometryId'] = _gid
+_rel = 'track/track_art_A_1.2px.png'
+if have(_rel):
+    f = files[_rel]
+    sz = [int(v) for v in str(f.get('size', '0×0')).split('×')] if '×' in str(f.get('size', '')) else None
+    ok = _expect is not None and sz == _expect and f.get('geometryId', _gid) == _gid
+    if ok:
+        track_out['image'] = cp(_rel); track_out['sizePx'] = sz
+        if have('track/track_props_A_1.2px.json'): track_out['props'] = cp('track/track_props_A_1.2px.json')
+        if have('track/track_deco_A_1.2px.png'): track_out['deco'] = cp('track/track_deco_A_1.2px.png')  # 装饰层（成品图已含；仅备用：plain + deco 叠加）
+    else:
+        track_out['skipped'] = f'{_rel}: size {sz} / 期望 {_expect}（geometryId {_gid}）不一致，回退程序烘焙'
 out = {
   '_comment': '由 tools/sync_assets.py 依据 ../assets/manifest.json 生成；手改会被覆盖（自定义项放 config/assets.local.json 不存在时忽略）。null/缺省 = 程序化占位。',
   'pxPerUnit': 1.2, 'logical': {'w': 195, 'h': 422, 'scale': 2},
@@ -122,6 +151,8 @@ out = {
   'liveryColors': {'player': '#f2f2f0', 'ai': ['#b9bfcc', '#ff8a1f', '#8a5cf6', '#2f4fa8', '#ff5fa2', '#3a3d46', '#2c6b3a', '#c9a227', '#8a1a2c']},
   'icons': icons, 'fx': fx, 'fonts': fonts, 'themes': themes,
   'track': track_out,
+  # 观众换色表（美术 fx/crowd_palette.json 未列入 manifest → 内联数据，不复制文件，避免 404）
+  'crowdPalette': (lambda p: json.load(open(p)) if os.path.exists(p) else None)(os.path.join(ART, 'fx', 'crowd_palette.json')),
 }
 json.dump(out, open(os.path.join(ROOT, 'config', 'assets.json'), 'w'), ensure_ascii=False, indent=1)
 shutil.copyfile(DEX, os.path.join(ROOT, 'assets', 'cars', 'dex45_slices.png'))

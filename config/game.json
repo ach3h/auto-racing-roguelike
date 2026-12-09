@@ -1,12 +1,12 @@
 {
   "race": {
     "laps": 25,
-    "baseLapTime": 60.0,
+    "baseLapTime": 30.0,
     "carCount": 10,
     "playerGridPos": 10,
-    "gridGapSec": 0.3,
-    "noOvertakeAfterStartSec": 5,
-    "lapNoiseSigma": 0.25
+    "gridGapSec": 0.15,
+    "noOvertakeAfterStartSec": 2.5,
+    "lapNoiseSigma": 0.125
   },
   "debug": {
     "enabled": false,
@@ -19,23 +19,55 @@
   "attributes": {
     "base": 50,
     "paceWeights": { "TOP": 0.40, "COR": 0.35, "ACC": 0.25 },
-    "kPace": 0.05,
+    "kPace": 0.025,
     "segAttrFactor": 0.002,
     "tyrWearCoef": 0.006,
     "minWearMul": 0.5
   },
   "overtake": {
-    "zones": 2,
-    "triggerGapSec": 0.5,
-    "baseProb": 0.30,
-    "atkDefCoef": 0.015,
-    "paceDeltaCoef": 0.25,
+    "triggerGapSec": 0.3,
+    "zones": [
+      { "id": "A", "type": "slipstream",  "baseProb": 0.30, "atkDefCoef": 0.015, "corCoef": 0.0,  "paceDeltaCoef": 0.60 },
+      { "id": "B", "type": "lateBraking", "baseProb": 0.30, "atkDefCoef": 0.020, "corCoef": 0.0,  "paceDeltaCoef": 0.50 },
+      { "id": "C", "type": "lineBattle",  "baseProb": 0.25, "atkDefCoef": 0.010, "corCoef": 0.010, "paceDeltaCoef": 0.50 }
+    ],
     "minProb": 0.05,
     "maxProb": 0.90,
-    "failPenaltySec": 0.2,
-    "dirtyAirGapSec": 1.0,
+    "passDurationSec": 0.6,
+    "passedPenaltySec": 0.05,
+    "failPenaltySec": 0.1,
+    "slipstreamGapSec": 0.5,
+    "slipstreamSpeedMul": 1.03,
+    "dirtyAirGapSec": 0.5,
     "dirtyAirCornerMul": 0.985,
-    "followLockGapSec": 0.25
+    "followLockGapSec": 0.12
+  },
+  "lateral": {
+    "unit": "carWidth",
+    "trackWidthMin": 3.5,
+    "trackWidthStraight": 4.0,
+    "maxLateralSpeed": 1.5,
+    "maxLateralAccel": 4.0,
+    "sideBySideMinGap": 1.1,
+    "pullOutGapSec": 0.5,
+    "defenderCloseDoor": 0.5,
+    "maxAbreast": 3
+  },
+  "battle": {
+    "gapSec": 0.3,
+    "fadeOutSec": 0.5,
+    "sparkLateralGap": 1.3,
+    "sparksPerSec": [1, 2],
+    "wobblePx": 1,
+    "wobbleDeg": 2,
+    "wobbleHz": 8,
+    "crowdCheerSec": 0.5
+  },
+  "track": {
+    "lengthUnits": 6750,
+    "lengthUnitsRange": [6000, 6750],
+    "targetLapSec": 30,
+    "overtakeZoneHintSec": 1.5
   },
   "draw": {
     "startPoints": 10,
@@ -43,7 +75,7 @@
     "costLadder": [3, 5, 8, 12, 17, 23],
     "costIncrementAfterLadder": 7,
     "costIncrementGrowth": 1,
-    "timeoutSec": 6,
+    "timeoutSec": 5,
     "maxLv3DuplicateRefund": 3,
     "offerSlots": ["part", "skill", "any"],
     "anySlotPartChance": 0.6,
@@ -64,23 +96,24 @@
     "partSlots": ["ENG", "AERO", "BRK", "SUS", "GBX", "ECU"],
     "levelMul": [1.0, 1.25, 1.5],
     "skillHandSize": 3,
-    "skillGlobalCooldownSec": 2,
+    "skillGlobalCooldownSec": 1,
+    "skillDurationScaleV12": 0.7,
     "maxSkillDurationBonus": 0.45
   },
   "tires": {
-    "S": { "baseDelta": -0.9, "life": 7,  "linLoss": 0.9 },
-    "M": { "baseDelta":  0.0, "life": 12, "linLoss": 0.7 },
-    "H": { "baseDelta":  0.6, "life": 18, "linLoss": 0.6 },
+    "S": { "baseDelta": -0.45, "life": 7,  "linLoss": 0.45 },
+    "M": { "baseDelta":  0.0,  "life": 12, "linLoss": 0.35 },
+    "H": { "baseDelta":  0.3,  "life": 18, "linLoss": 0.3 },
     "cliffStart": 0.8,
-    "cliffK": 12.0,
-    "wornPenaltySec": 4.0,
+    "cliffK": 6.0,
+    "wornPenaltySec": 2.0,
     "defaultStart": "M"
   },
   "pit": {
-    "laneTimeSec": 16,
-    "stationarySec": 4,
-    "cancelLockDistance": 150,
-    "tireChoiceTimeoutSec": 4,
+    "laneTimeSec": 8,
+    "stationarySec": 2,
+    "cancelLockDistance": 100,
+    "tireChoiceTimeoutSec": 3,
     "disableOnFinalLap": true
   },
   "ai": {
@@ -88,10 +121,10 @@
     "noPitLastLaps": 2,
     "personalities": {
       "steady":     { "atk": 55, "def": 55, "wearMul": 0.9, "pitWearThreshold": 0.85 },
-      "aggressive": { "atk": 65, "def": 50, "wearMul": 1.2, "pitWearThreshold": 0.75, "pushGapSec": 1.0, "pushLapDelta": -0.2, "pushWearMul": 1.5 },
-      "defender":   { "atk": 50, "def": 70, "wearMul": 1.0, "pitWearThreshold": 0.85, "blockGapSec": 0.5, "blockDefBonus": 10 },
+      "aggressive": { "atk": 65, "def": 50, "wearMul": 1.2, "pitWearThreshold": 0.75, "pushGapSec": 0.5, "pushLapDelta": -0.1, "pushWearMul": 1.5 },
+      "defender":   { "atk": 50, "def": 70, "wearMul": 1.0, "pitWearThreshold": 0.85, "blockGapSec": 0.3, "blockDefBonus": 10, "closeDoorWidth": 0.5 },
       "balanced":   { "atk": 55, "def": 55, "wearMul": 1.0, "pitWearThreshold": 0.85, "pitLapJitter": 1 },
-      "gambler":    { "atk": 60, "def": 50, "wearMul": 1.0, "pitWearThreshold": 0.85, "noiseSigma": 0.4, "undercutChance": 0.3 }
+      "gambler":    { "atk": 60, "def": 50, "wearMul": 1.0, "pitWearThreshold": 0.85, "noiseSigma": 0.2, "undercutChance": 0.3 }
     },
     "grid": [
       { "name": "雷恩", "type": "steady",     "pace": 60, "strategy": [["M",12],["H",13]] },
@@ -106,10 +139,13 @@
     ]
   },
   "camera": {
+    "defaultZoom": 0.8,
+    "lookAheadRatio": 0.15,
+    "followSmoothSec": 0.2,
     "maxDurationSec": 1.5,
     "zoomInSec": 0.25, "holdSec": 0.9, "zoomOutSec": 0.35,
     "zoomScale": 1.6,
-    "cooldownSec": 4,
+    "cooldownSec": 3,
     "disableAboveSimSpeed": 2
   },
   "result": {

@@ -149,10 +149,20 @@
   "trail_gold": "assets/fx/fx_trail_gold_8x8x6.png",
   "streak_gold": "assets/fx/fx_streak_gold_24x5.png",
   "speedlines": "assets/fx/fx_speedlines_195x253x3.png",
+  "speedlines_hi": "assets/fx/fx_speedlines_hi_195x253x6.png",
+  "crowd_key": "assets/fx/fx_crowd_stand_key_16x48x4.png",
   "spark": "assets/fx/fx_spark_16x16x6.png",
   "pitsmoke": "assets/fx/fx_pitsmoke_16x16x8.png",
   "tiresmoke": "assets/fx/fx_tiresmoke_12x12x6.png",
-  "confetti": "assets/fx/fx_confetti_4x4x24.png"
+  "confetti": "assets/fx/fx_confetti_4x4x24.png",
+  "duel_spark_s": "assets/fx/fx_duel_spark_s_12x12x6.png",
+  "duel_spark_l": "assets/fx/fx_duel_spark_l_20x20x8.png",
+  "fight": "assets/fx/fx_fight_icon_16x16x2.png",
+  "kerbdust": "assets/fx/fx_kerbdust_14x14x6.png",
+  "crowd": "assets/fx/fx_crowd_stand_16x48x4.png",
+  "crowd_fence": "assets/fx/fx_crowd_fence_8x32x3.png",
+  "pitcrew": "assets/fx/fx_pitcrew_36x46x10.png",
+  "spark_big": "assets/fx/fx_spark_big_32x32x10.png"
  },
  "fonts": {
   "pixel12": "assets/fonts/fusion-pixel-12px-zh_hans.subset.woff",
@@ -558,6 +568,18 @@
      "src": "assets/ui/styleA/screens/podium_p3_22x16x5.png",
      "slice": null
     },
+    "zone_tag_A_26x14": {
+     "src": "assets/ui/styleA/hud/zone_tag_A_26x14.png",
+     "slice": null
+    },
+    "zone_tag_B_26x14": {
+     "src": "assets/ui/styleA/hud/zone_tag_B_26x14.png",
+     "slice": null
+    },
+    "zone_tag_C_26x14": {
+     "src": "assets/ui/styleA/hud/zone_tag_C_26x14.png",
+     "slice": null
+    },
     "slot_cell_chiyan": {
      "src": "assets/ui/styleA/hud/slot_cell_chiyan.png",
      "slice": [
@@ -658,6 +680,12 @@
      "sliceH": 15,
      "count": 3
     },
+    "zonesign_C": {
+     "src": "assets/props/styleA/prop_zonesign_C_20x12x8.png",
+     "sliceW": 20,
+     "sliceH": 12,
+     "count": 8
+    },
     "garage": {
      "src": "assets/props/styleA/prop_garage_14x24x6.png",
      "sliceW": 14,
@@ -682,6 +710,24 @@
      "sliceH": 13,
      "count": 9
     },
+    "zonesign_B": {
+     "src": "assets/props/styleA/prop_zonesign_B_20x12x8.png",
+     "sliceW": 20,
+     "sliceH": 12,
+     "count": 8
+    },
+    "zonesign_A": {
+     "src": "assets/props/styleA/prop_zonesign_A_20x12x8.png",
+     "sliceW": 20,
+     "sliceH": 12,
+     "count": 8
+    },
+    "tirewall": {
+     "src": "assets/props/styleA/prop_tirewall_6x16x4.png",
+     "sliceW": 6,
+     "sliceH": 16,
+     "count": 4
+    },
     "gantry": {
      "src": "assets/props/styleA/prop_gantry_56x5x14.png",
      "sliceW": 56,
@@ -693,6 +739,18 @@
      "sliceW": 7,
      "sliceH": 7,
      "count": 14
+    },
+    "bush": {
+     "src": "assets/props/styleA/prop_bush_9x9x5.png",
+     "sliceW": 9,
+     "sliceH": 9,
+     "count": 5
+    },
+    "garage2": {
+     "src": "assets/props/styleA/prop_garage2_18x28x8.png",
+     "sliceW": 18,
+     "sliceH": 28,
+     "count": 8
     },
     "stand": {
      "src": "assets/props/styleA/prop_stand_15x62x10.png",
@@ -721,15 +779,343 @@
      "grid_slot",
      "pit_wall"
     ]
+   },
+   "tilesetWide": {
+    "src": "assets/track/tiles/styleA/tileset_wide_16.png",
+    "tile": 16,
+    "names": [
+     "asphalt_a",
+     "asphalt_b",
+     "asphalt_rubber",
+     "runoff_gravel",
+     "runoff_sand",
+     "runoff_paved",
+     "grass_mown",
+     "pit_lane",
+     "pit_hatch",
+     "pit_apron",
+     "tire_wall_top",
+     "kerb_block",
+     "grass_a",
+     "grass_b"
+    ]
+   },
+   "wide": {
+    "adboard_cangqiong": {
+     "src": "assets/track/wide/adboard_cangqiong_32x8x1.png",
+     "frames": 1
+    },
+    "adboard_chiyan": {
+     "src": "assets/track/wide/adboard_chiyan_32x8x1.png",
+     "frames": 1
+    },
+    "adboard_panshi": {
+     "src": "assets/track/wide/adboard_panshi_32x8x1.png",
+     "frames": 1
+    },
+    "adboard_volt": {
+     "src": "assets/track/wide/adboard_volt_32x8x1.png",
+     "frames": 1
+    },
+    "brake_board_100": {
+     "src": "assets/track/wide/brake_board_100_28x16.png",
+     "frames": 1
+    },
+    "brake_board_50": {
+     "src": "assets/track/wide/brake_board_50_28x16.png",
+     "frames": 1
+    },
+    "gantry_beam": {
+     "src": "assets/track/wide/gantry_beam_112x10x1.png",
+     "frames": 1
+    },
+    "gantry_legs": {
+     "src": "assets/track/wide/gantry_legs_112x10x1.png",
+     "frames": 1
+    },
+    "gantry_lights": {
+     "src": "assets/track/wide/gantry_lights_48x10x7.png",
+     "frames": 7
+    },
+    "gantry_screen": {
+     "src": "assets/track/wide/gantry_screen_56x16x1.png",
+     "frames": 1
+    },
+    "garage_ai01": {
+     "src": "assets/track/wide/garage_ai01_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai02": {
+     "src": "assets/track/wide/garage_ai02_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai03": {
+     "src": "assets/track/wide/garage_ai03_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai04": {
+     "src": "assets/track/wide/garage_ai04_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai05": {
+     "src": "assets/track/wide/garage_ai05_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai06": {
+     "src": "assets/track/wide/garage_ai06_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai07": {
+     "src": "assets/track/wide/garage_ai07_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai08": {
+     "src": "assets/track/wide/garage_ai08_18x28x1.png",
+     "frames": 1
+    },
+    "garage_ai09": {
+     "src": "assets/track/wide/garage_ai09_18x28x1.png",
+     "frames": 1
+    },
+    "garage_key": {
+     "src": "assets/track/wide/garage_key_18x28x1.png",
+     "frames": 1
+    },
+    "garage_player": {
+     "src": "assets/track/wide/garage_player_18x28x1.png",
+     "frames": 1
+    },
+    "grass_edge": {
+     "src": "assets/track/wide/grass_edge_8x16.png",
+     "frames": 1
+    },
+    "grid_slot": {
+     "src": "assets/track/wide/grid_slot_22x42.png",
+     "frames": 1
+    },
+    "kerb_curve": {
+     "src": "assets/track/wide/kerb_curve_12x20.png",
+     "frames": 1
+    },
+    "kerb_end": {
+     "src": "assets/track/wide/kerb_end_12x12.png",
+     "frames": 1
+    },
+    "kerb_straight": {
+     "src": "assets/track/wide/kerb_straight_9x20.png",
+     "frames": 1
+    },
+    "pit_arrow": {
+     "src": "assets/track/wide/pit_arrow_28x24x1.png",
+     "frames": 1
+    },
+    "pit_box": {
+     "src": "assets/track/wide/pit_box_24x40x1.png",
+     "frames": 1
+    },
+    "pit_lane": {
+     "src": "assets/track/wide/pit_lane_28x32.png",
+     "frames": 1
+    },
+    "pit_line_white": {
+     "src": "assets/track/wide/pit_line_white_2x32.png",
+     "frames": 1
+    },
+    "road_section_62x32": {
+     "src": "assets/track/wide/road_section_62x32.png",
+     "frames": 1
+    },
+    "road_section_72x32": {
+     "src": "assets/track/wide/road_section_72x32.png",
+     "frames": 1
+    },
+    "road_transition_72to62x48": {
+     "src": "assets/track/wide/road_transition_72to62x48.png",
+     "frames": 1
+    },
+    "stand_base": {
+     "src": "assets/track/wide/stand_base_28x48x1.png",
+     "frames": 1
+    },
+    "startline": {
+     "src": "assets/track/wide/startline_72x8.png",
+     "frames": 1
+    },
+    "tirewall_flat": {
+     "src": "assets/track/wide/tirewall_flat_6x16x1.png",
+     "frames": 1
+    },
+    "zone_A_slip": {
+     "src": "assets/track/wide/zone_A_slip_72x40.png",
+     "frames": 1
+    },
+    "zone_B_brake": {
+     "src": "assets/track/wide/zone_B_brake_72x32.png",
+     "frames": 1
+    },
+    "zone_B_ladder": {
+     "src": "assets/track/wide/zone_B_ladder_72x56.png",
+     "frames": 1
+    },
+    "zone_C_line": {
+     "src": "assets/track/wide/zone_C_line_72x64.png",
+     "frames": 1
+    },
+    "zone_gate_A": {
+     "src": "assets/track/wide/zone_gate_A_72x8.png",
+     "frames": 1
+    },
+    "zone_gate_B": {
+     "src": "assets/track/wide/zone_gate_B_72x8.png",
+     "frames": 1
+    },
+    "zone_gate_C": {
+     "src": "assets/track/wide/zone_gate_C_72x8.png",
+     "frames": 1
+    },
+    "zone_letter_A": {
+     "src": "assets/track/wide/zone_letter_A_24x24.png",
+     "frames": 1
+    },
+    "zone_letter_B": {
+     "src": "assets/track/wide/zone_letter_B_24x24.png",
+     "frames": 1
+    },
+    "zone_letter_C": {
+     "src": "assets/track/wide/zone_letter_C_24x24.png",
+     "frames": 1
+    },
+    "zonesign_A_flat": {
+     "src": "assets/track/wide/zonesign_A_flat_20x12x1.png",
+     "frames": 1
+    },
+    "zonesign_B_flat": {
+     "src": "assets/track/wide/zonesign_B_flat_20x12x1.png",
+     "frames": 1
+    },
+    "zonesign_C_flat": {
+     "src": "assets/track/wide/zonesign_C_flat_20x12x1.png",
+     "frames": 1
+    }
    }
   }
  },
  "track": {
   "image": "assets/track/track_art_A_1.2px.png",
+  "deco": "assets/track/track_deco_A_1.2px.png",
   "props": "assets/track/track_props_A_1.2px.json",
   "sizePx": [
-   3414,
-   3721
+   2658,
+   2891
+  ],
+  "geometryId": "morningstar-v1.2",
+  "skipped": null
+ },
+ "crowdPalette": {
+  "note": "观众换色：key 图里衣服像素是下面 keys 之一，按索引替换为 liveries 里对应车的主色（player, ai01…ai09）；头色固定 (254,200,160)。",
+  "keys": [
+   [
+    255,
+    0,
+    255
+   ],
+   [
+    0,
+    255,
+    255
+   ],
+   [
+    255,
+    255,
+    0
+   ],
+   [
+    0,
+    255,
+    0
+   ],
+   [
+    255,
+    128,
+    0
+   ],
+   [
+    128,
+    0,
+    255
+   ],
+   [
+    255,
+    0,
+    128
+   ],
+   [
+    0,
+    128,
+    255
+   ],
+   [
+    128,
+    255,
+    0
+   ],
+   [
+    255,
+    255,
+    255
+   ]
+  ],
+  "liveries": [
+   {
+    "id": "player",
+    "main": "#F7F5EE",
+    "acc": "#FFC21A"
+   },
+   {
+    "id": "ai01",
+    "main": "#A9B0BC",
+    "acc": "#E9ECEF"
+   },
+   {
+    "id": "ai02",
+    "main": "#FF7A1A",
+    "acc": "#FFE0B0"
+   },
+   {
+    "id": "ai03",
+    "main": "#9B59E8",
+    "acc": "#E4D0FF"
+   },
+   {
+    "id": "ai04",
+    "main": "#2F55D4",
+    "acc": "#DCE4FF"
+   },
+   {
+    "id": "ai05",
+    "main": "#FF6FAE",
+    "acc": "#FFF0F6"
+   },
+   {
+    "id": "ai06",
+    "main": "#4A4F5C",
+    "acc": "#FF4D4D"
+   },
+   {
+    "id": "ai07",
+    "main": "#1F6B4F",
+    "acc": "#D8F2E6"
+   },
+   {
+    "id": "ai08",
+    "main": "#1D1D22",
+    "acc": "#FFC21A"
+   },
+   {
+    "id": "ai09",
+    "main": "#A8325F",
+    "acc": "#FFC4D9"
+   }
   ]
  }
 }

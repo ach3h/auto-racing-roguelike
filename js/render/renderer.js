@@ -10,12 +10,15 @@ const ICONS = { // 7×7 AI 性格车顶标（占位；有美术 icon_ai_*_9x9 �
   balanced: ['...#...', '..###..', '.#####.', '#######', '.#####.', '..###..', '...#...'],
   gambler: ['#######', '#.#.#.#', '#######', '#.#.#.#', '#######', '#.#.#.#', '#######'],
 };
+// 车库涂装：第 k 个车库 = 第 k 辆车（与 sheetFor 的车身涂装一致）
+export const garageSkins = (race) => race.cars.map((c) => (c.isPlayer ? 'garage_player' : 'garage_ai0' + ((c.idx % 9) + 1)));
 export const PERS_COLORS = { steady: '#7ad3ff', aggressive: '#ff6a3d', defender: '#b0b8c8', balanced: '#a6f06a', gambler: '#ff5fd0' };
 export const PERS_NAMES = { steady: '稳健', aggressive: '激进', defender: '防守', balanced: '均衡', gambler: '赌徒' };
 const MAX_ROT_SPEED = Math.PI; // 跟拍旋转角速度上限 180°/s（§10）
 const ROT_BACK_SEC = 0.35;    // 特写结束 0.35s 内转回默认朝向
 
 export class Renderer {
+  static _cid = 0;
   constructor(canvas, cfg, art, icons) {
     this.cv = canvas; this.ctx = canvas.getContext('2d');
     this.cfg = cfg; this.assets = cfg.assets; this.ppu = cfg.assets.pxPerUnit;
@@ -30,8 +33,10 @@ export class Renderer {
     this.race = race; this.trail = []; this.particles = []; this.cam.init = false; this.setOrder3 = []; this.setOrder2 = [];
     if (!this.track || this.track.track !== race.track) {
       const T = this.assets.themes.A || {};
-      this.track = new TrackArt(race.track, T.palette, this.art.themes.A, this.ppu, { image: this.art.track && this.art.track.image });
+      this.track = new TrackArt(race.track, T.palette, this.art.themes.A, this.ppu, { image: this.art.track && this.art.track.image, grid: race.cars.map((c) => ({ s: c.dist, lat: c.lateral })), hintU: this.cfg.game.track.overtakeZoneHintSec * race.vRef, garageSkins: garageSkins(race) });
       this.track.track = race.track;
+      this.props = (this.art.track && this.art.track.image && this.art.track.props) || null;
+      this.buildCrowdStrips();
     }
   }
   resize(w, h) { this.cv.width = w; this.cv.height = h; this.ctx.imageSmoothingEnabled = false; }
@@ -62,14 +67,15 @@ export class Renderer {
   }
   updateCamera(dt) {
     const r = this.race, p = r.player, tr = r.track;
-    const q = tr.pose(p.dist, p.lateral);
-    const lead = 30; // 略偏前方
-    const tx = q.x + Math.cos(q.h) * lead, ty = q.y + Math.sin(q.h) * lead;
+    const q = tr.pose(p.dist, p.lateral), CC = this.cfg.game.camera;
+    // v1.2 §10：默认 defaultZoom 0.8（特写倍率相对默认）；前视 = 画面高度 × lookAheadRatio（世界单位）；跟随平滑 followSmoothSec
     const cz = r.camZoom();
-    this.cam.zoom = cz === 1 ? 1 : cz.zoom;
+    this.cam.zoom = (CC.defaultZoom || 1) * (cz === 1 ? 1 : cz.zoom);
+    const lead = (CC.lookAheadRatio || 0) * this.cv.height / (this.ppu * this.cam.zoom);
+    const tx = q.x + Math.cos(q.h) * lead, ty = q.y + Math.sin(q.h) * lead;
     if (!this.cam.init) { this.cam.x = tx; this.cam.y = ty; this.cam.init = true; }
     const sp = Math.max(1, this.race.simSpeed || 1);
-    const a = sp >= 4 ? 1 : 1 - Math.exp(-dt * sp * 8); // 镜头平滑按模拟时间；高倍速直接锁定
+    const a = sp >= 4 ? 1 : 1 - Math.exp(-dt * sp / (CC.followSmoothSec || 0.125)); // 镜头平滑按模拟时间；高倍速直接锁定
     this.cam.x += (tx - this.cam.x) * a; this.cam.y += (ty - this.cam.y) * a;
     const follow = r.cam.active && r.cam.type === 'follow';
     if (follow) {
@@ -86,16 +92,17 @@ export class Renderer {
   }
   spawn(kind, x, y, n) {
     for (let i = 0; i < n; i++) {
-      const spd = kind === 'spark' ? 90 : 25;
-      this.particles.push({ kind, x, y, vx: (Math.random() - 0.5) * spd, vy: (Math.random() - 0.5) * spd, t: 0, max: kind === 'spark' ? 0.4 : kind === 'pitsmoke' ? 1.0 : 0.7 });
+      const spd = kind === 'spark' ? 90 : kind.startsWith('duel') ? 12 : 25;
+      this.particles.push({ kind, x, y, vx: (Math.random() - 0.5) * spd, vy: (Math.random() - 0.5) * spd, t: 0, max: kind === 'spark' ? 0.4 : kind === 'pitsmoke' ? 1.0 : kind === 'duelS' ? 0.4 : kind === 'duelL' ? 0.55 : kind === 'kerbdust' ? 0.5 : 0.7 });
     }
   }
   handleEvents(evs) {
     const r = this.race;
     for (const e of evs) {
-      if (e.type === 'pass') { const c = r.cars[e.by]; const q = r.track.pose(c.dist, c.lateral); this.spawn('spark', q.x, q.y, e.npc ? 2 : 6); if (!e.npc) this.flashT = 1 / 60; }
+      if (e.type === 'pass') { const c = r.cars[e.by]; const q = r.track.pose(c.dist, c.lateral); this.spawn('spark', q.x, q.y, e.npc ? 2 : 6); if (!e.npc) this.flashT = 1 / 60; this.cheerAt(((c.dist % r.L) + r.L) % r.L); }
       if (e.type === 'pitStop') { const c = r.cars[e.car]; const q = r.track.pose(c.dist, c.lateral); this.spawn('pitsmoke', q.x, q.y, 6); }
       if (e.type === 'fx' && e.kind === 'flash') this.flashT = 0.1;
+      if (e.type === 'lap' || e.type === 'finish' || e.type === 'go') this.cheerAt(0); // 过线 / 发车：主直道看台欢呼
     }
   }
   // 拖尾配色来源（§10）：技能氮气=nitro 青白、赤焰套装氮气=chiyan 橙红、连环超越=chain 品红、黄金时刻=gold
@@ -107,6 +114,114 @@ export class Renderer {
     if (p.buffs.some((b) => b.id === 'S01')) return 'nitro';
     return ids.length && 0;
   }
+  // ---- 观众（美术整图模式）：按 props.standModules 把同一看台的模块预拼成整段条带 × 4 帧（帧 3 = 欢呼），按 crowd_palette 换色 ----
+  buildCrowdStrips() {
+    this.strips = [];
+    const P = this.props, key = this.art.fx.crowd_key, base = this.art.fx.crowd, pal = this.assets.crowdPalette;
+    if (!P || !P.standModules || !(key || base)) return;
+    let src = base;
+    if (key && pal) { // 换色一次 → offscreen
+      const cv = document.createElement('canvas'); cv.width = key.width; cv.height = key.height;
+      const x = cv.getContext('2d'); x.drawImage(key, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
+      const rep = pal.keys.map((k, i) => { const h = (pal.liveries[i] || pal.liveries[0]).main; return [k, [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]]; });
+      for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; for (const [k, c] of rep) if (a[i] === k[0] && a[i + 1] === k[1] && a[i + 2] === k[2]) { a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; break; } }
+      x.putImageData(d, 0, 0); src = cv;
+    }
+    const groups = {};
+    for (const m of P.standModules) (groups[m.stand] = groups[m.stand] || []).push(m);
+    for (const g of Object.values(groups)) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const m of g) { x0 = Math.min(x0, m.x - 30); y0 = Math.min(y0, m.y - 30); x1 = Math.max(x1, m.x + 30); y1 = Math.max(y1, m.y + 30); }
+      x0 = Math.floor(x0); y0 = Math.floor(y0);
+      const frames = [0, 1, 2, 3].map((f) => {
+        const cv = document.createElement('canvas'); cv.width = Math.ceil(x1 - x0); cv.height = Math.ceil(y1 - y0);
+        const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+        g.forEach((m, j) => {
+          const fr = f === 3 ? 3 : (f + j) % 3; // 模块间相位错开
+          const th = m.heading * Math.PI / 180 - Math.PI / 2 + (m.side === 'right' ? Math.PI : 0); // 贴图 +y = 行进方向；右侧整体转 180°
+          x.setTransform(Math.cos(th), Math.sin(th), -Math.sin(th), Math.cos(th), Math.round(m.x - x0), Math.round(m.y - y0));
+          x.drawImage(src, fr * 16, 0, 16, 48, -14, -24, 16, 48);
+        });
+        return cv;
+      });
+      this.strips.push({ x0, y0, x1, y1, frames, mods: g, cheer: 0 });
+    }
+  }
+  drawCrowdStrips(ctx, px, py, rad) {
+    const t = this.race.t;
+    this.strips.forEach((st, i) => {
+      if (st.x1 < px - rad || st.x0 > px + rad || st.y1 < py - rad || st.y0 > py + rad) return;
+      const f = st.cheer > 0 ? 3 : (Math.floor(t * 4) + i) % 3;
+      ctx.drawImage(st.frames[f], st.x0, st.y0);
+    });
+  }
+  tickCheer(dt) { if (this.strips) for (const st of this.strips) if (st.cheer > 0) st.cheer -= dt; }
+  // ---- 每车 64 角度预渲染缓存（默认镜头时 1 次 drawImage / 车；含影子 + 1px 深色描边）----
+  carSprite(sh, extra, ang, zoom) {
+    const id = (o) => (o._cid || (o._cid = ++Renderer._cid));
+    const key = id(sh) + '|' + (extra ? extra.map(id).join(',') : '') + '|' + zoom.toFixed(3);
+    this.carCache = this.carCache || new Map();
+    let set = this.carCache.get(key); if (!set) { set = new Array(64); this.carCache.set(key, set); }
+    let k = Math.round(((ang % (2 * Math.PI)) + 2 * Math.PI) / (2 * Math.PI) * 64) % 64;
+    if (set[k]) return set[k];
+    const S = 56, cxy = S / 2, a = k * 2 * Math.PI / 64;
+    const body = document.createElement('canvas'); body.width = body.height = S;
+    const bx = body.getContext('2d'); bx.imageSmoothingEnabled = false;
+    drawStack(bx, sh, cxy, cxy + 4, a, zoom, extra, true);
+    const sil = document.createElement('canvas'); sil.width = sil.height = S;
+    const sx = sil.getContext('2d'); sx.drawImage(body, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#141826'; sx.fillRect(0, 0, S, S);
+    const out = document.createElement('canvas'); out.width = out.height = S;
+    const o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+    if (sh.shadow) { const sc = sh.scale * zoom, rot = a - Math.PI / 2; o.globalAlpha = 0.35; o.setTransform(Math.cos(rot) * sc, Math.sin(rot) * sc, -Math.sin(rot) * sc, Math.cos(rot) * sc, cxy + 2 * zoom, cxy + 4 + 2 * zoom); o.drawImage(sh.shadow, -sh.W / 2, -sh.L / 2); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; }
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) o.drawImage(sil, dx, dy);
+    o.drawImage(body, 0, 0);
+    set[k] = { cv: out, ox: cxy, oy: cxy + 4 };
+    return set[k];
+  }
+  // ⚔ 像素图标（9×9）
+  drawSwords(x, y) {
+    const fi = this.art.fx.fight;
+    if (fi) { const f = Math.floor(this.race.t * 4) % 2; this.ctx.drawImage(fi, f * 16, 0, 16, 16, x - 8, y - 8, 16, 16); return; }
+    const ctx = this.ctx, P = ['#.......#', '.#.....#.', '..#...#..', '...#.#...', '....#....', '...#.#...', '.##...##.', '.#.....#.', '#.......#'];
+    ctx.fillStyle = '#1d2b53'; ctx.fillRect(x - 6, y - 6, 13, 13); ctx.fillStyle = '#ffd23a'; ctx.fillRect(x - 5, y - 5, 11, 11);
+    ctx.fillStyle = '#1d2b53'; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if (P[j][i] === '#') ctx.fillRect(x - 4 + i, y - 4 + j, 1, 1);
+  }
+  // 看台观众（v1.2 §8.3 占位）：每块看台 3 排像素小人，按 10 车涂装色随机穿衣，3 帧循环；附近 2 车身内超车 → 欢呼 crowdCheerSec
+  drawCrowd(dt, W, H) {
+    const ctx = this.ctx, r = this.race, c = this.cam, stands = this.track.env.stands, img = this.art.fx.crowd;
+    if (!this.cheer) this.cheer = new Float32Array(stands.length);
+    for (let i = 0; i < stands.length; i++) if (this.cheer[i] > 0) this.cheer[i] -= dt;
+    const COLS = ['#E0483A', '#3FC9E0', '#A8784A', '#C6F03C', '#7AD3FF', '#FF6A3D', '#F6F2E8', '#A6F06A', '#FF5FD0', '#FFD23A'];
+    const z = c.zoom, rad = 40 * z;
+    for (let i = 0; i < stands.length; i++) {
+      const st = stands[i], [sx, sy] = this.worldToScreen(st.x, st.y);
+      if (sx < -rad || sx > W + rad || sy < -rad || sy > H + rad) continue;
+      const cheer = this.cheer[i] > 0, a = st.h + c.rot + Math.PI / 2, fl = st.side > 0 ? -1 : 1, ca = Math.cos(a), sa = Math.sin(a);
+      // 观众区 = 看台底座左 16px（x=-14..2），图上方 = 行进方向；左侧看台水平翻转
+      ctx.setTransform(ca * z * fl, sa * z * fl, -sa * z, ca * z, sx, sy);
+      if (img) {
+        const f = cheer ? 3 : (Math.floor(r.t * 4) + i) % 3; // 0–2 循环（4fps，相位错开），3 = 欢呼
+        ctx.drawImage(img, f * 16, 0, 16, 48, -14, -24, 16, 48);
+      } else {
+        const fr = Math.floor(r.t * 4) % 3;
+        for (let row = 0; row < 4; row++) for (let k = 0; k < 11; k++) {
+          const hsh = (i * 131 + row * 17 + k * 7) % 97, bob = cheer ? ((k + fr) % 2 ? -1 : 0) : ((hsh + fr) % 3 === 0 ? -1 : 0);
+          ctx.fillStyle = COLS[hsh % 10]; ctx.fillRect(-13 + row * 4 + bob, -22 + k * 4, 2, 2);
+        }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  cheerAt(s) { // 超车 / 过线发生在看台附近（2 车身内）→ 该看台欢呼（帧 3）
+    if (this.strips && this.strips.length) {
+      const q = this.race.track.pose(s), ppu = this.ppu, X = (q.x - this.track.ox) * ppu, Y = (q.y - this.track.oy) * ppu, R = (2 * this.cfg.track.carLength + this.race.track.width) * ppu;
+      for (const st of this.strips) if (st.mods.some((m) => (m.x - X) ** 2 + (m.y - Y) ** 2 < R * R)) st.cheer = Math.max(st.cheer, this.cfg.game.battle.crowdCheerSec * 2);
+      return;
+    }
+    const st = this.track.env.stands, cl = this.cfg.track.carLength, BT = this.cfg.game.battle;
+    if (!this.cheer) this.cheer = new Float32Array(st.length);
+    for (let i = 0; i < st.length; i++) { let d = Math.abs(st[i].s - s) % this.race.L; d = Math.min(d, this.race.L - d); if (d < 29 + 2 * cl) this.cheer[i] = BT.crowdCheerSec; }
+  }
   drawFrameSprite(img, frames, frame, x, y, scale = 1) {
     if (!img) return false;
     const fw = img.width / frames, fh = img.height;
@@ -114,9 +229,9 @@ export class Renderer {
     return true;
   }
   render(dt) {
-    const ctx = this.ctx, r = this.race, W = this.cv.width, H = this.cv.height, FX = this.art.fx;
+    const ctx = this.ctx, r = this.race, W = this.cv.width, H = this.cv.height, FX = this.art.fx, BT = this.cfg.game.battle;
     this.trackFps(dt);
-    this.cx = W / 2; this.cy = Math.round(H * 0.6);
+    this.cx = W / 2; this.cy = Math.round(H * 0.5);
     this.updateCamera(dt);
     this.updateSetOrder();
     const art = this.track;
@@ -127,12 +242,20 @@ export class Renderer {
     ctx.translate(-Math.round((c.x - art.ox) * this.ppu), -Math.round((c.y - art.oy) * this.ppu));
     const rad = Math.hypot(W, H) / 2 / c.zoom + 4;
     const px = (c.x - art.ox) * this.ppu, py = (c.y - art.oy) * this.ppu, TS = art.TS;
-    for (let ty = Math.floor((py - rad) / TS); ty <= Math.floor((py + rad) / TS); ty++)
-      for (let tx = Math.floor((px - rad) / TS); tx <= Math.floor((px + rad) / TS); tx++) {
-        if (tx < 0 || ty < 0 || tx * TS > art.wPx || ty * TS > art.hPx) continue;
-        ctx.drawImage(art.getTile(tx, ty), tx * TS, ty * TS);
-      }
+    if (art.image) { // 美术整图（含全部装饰）：裁剪到视口 1 次 drawImage
+      const x0 = Math.max(0, Math.floor(px - rad)), y0 = Math.max(0, Math.floor(py - rad)), x1 = Math.min(art.image.width, Math.ceil(px + rad)), y1 = Math.min(art.image.height, Math.ceil(py + rad));
+      if (x1 > x0 && y1 > y0) ctx.drawImage(art.image, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      this.drawCrowdStrips(ctx, px, py, rad);
+    } else {
+      for (let ty = Math.floor((py - rad) / TS); ty <= Math.floor((py + rad) / TS); ty++)
+        for (let tx = Math.floor((px - rad) / TS); tx <= Math.floor((px + rad) / TS); tx++) {
+          if (tx < 0 || ty < 0 || tx * TS > art.wPx || ty * TS > art.hPx) continue;
+          ctx.drawImage(art.getTile(tx, ty), tx * TS, ty * TS);
+        }
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!art.image) this.drawCrowd(dt, W, H);
+    this.tickCheer(dt);
     // 拖尾（玩家，按来源配色）
     const p = r.player, pq = r.track.pose(p.dist, p.lateral);
     const tk = this.trailKind(p);
@@ -158,22 +281,89 @@ export class Renderer {
     vis.sort((a, b) => a.sy - b.sy);
     for (const v of vis) {
       const { sh, extra } = this.sheetFor(v.car); if (!sh) continue;
-      drawStack(ctx, sh, v.sx, v.sy, v.q.h + c.rot, c.zoom, extra);
+      // 缠斗（v1.2 battle，纯视觉，不影响模拟确定性）：车身 ±wobblePx / ±wobbleDeg @ wobbleHz；朝向随横向速度偏转
+      let jx = 0, jy = 0, rot = v.car.v > 1 ? -Math.atan2(v.car.latV || 0, v.car.v) : 0;
+      if (v.car.battle && r.phase === 'race' && !v.car.inPit) {
+        const w = Math.sin(2 * Math.PI * BT.wobbleHz * r.t + v.car.idx * 1.7);
+        jx = Math.round(w * BT.wobblePx); jy = Math.round(Math.cos(2 * Math.PI * BT.wobbleHz * r.t + v.car.idx) * BT.wobblePx * 0.5);
+        rot += w * BT.wobbleDeg * Math.PI / 180;
+      }
+      if (!r.cam.active) { const cs = this.carSprite(sh, extra, v.q.h + c.rot + rot, c.zoom); ctx.drawImage(cs.cv, Math.round(v.sx + jx - cs.ox), Math.round(v.sy + jy - cs.oy)); }
+      else drawStack(ctx, sh, v.sx + jx, v.sy + jy, v.q.h + c.rot + rot, c.zoom, extra); // 特写缩放时直接绘制
+      // 压路肩烟尘（弯道、贴近白线）
+      if (FX.kerbdust && !v.car.inPit && r.phase === 'race' && r.track.segAt(v.car.dist) === 1 && Math.abs(v.car.lateral) > r.track.widthAt(v.car.dist) / 2 - 0.8 * r.track.carWidth && Math.random() < dt * 3) this.spawn('kerbdust', v.q.x - Math.cos(v.q.h) * 14, v.q.y - Math.sin(v.q.h) * 14, 1);
       if (v.car.wear >= 1 && Math.random() < 0.15) this.spawn('tiresmoke', v.q.x, v.q.y, 1);
     }
-    // 起终点龙门架横梁：Sprite-Stack 实时叠在车辆上方（坐标取美术 track_props；底图只含两侧立柱）
-    const gsh = this.art.themes.A && this.art.themes.A.props.gantry, gl = (this.art.track && this.art.track.props && this.art.track.props.gantry) || [];
-    if (gsh) for (const g of gl) {
-      const [sx, sy] = this.worldToScreen(art.ox + g.x / this.ppu, art.oy + g.y / this.ppu);
-      if (sx > -60 && sx < W + 60 && sy > -60 && sy < H + 60) drawStack(ctx, gsh, sx, sy, g.rot + c.rot, c.zoom, null, true);
+    // 并排火花：纵向重叠且横向间距 < sparkLateralGap 车宽 → 每对 1–2 次/秒；玩家缠斗对象之间画 ⚔
+    if (r.phase === 'race') {
+      const cw = r.track.carWidth, cl = this.cfg.track.carLength, [s0, s1] = BT.sparksPerSec;
+      for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+        const A = vis[i].car, Bc = vis[j].car; if (A.inPit || Bc.inPit || A.finished || Bc.finished) continue;
+        let ds = Math.abs(A.dist - Bc.dist) % r.L; ds = Math.min(ds, r.L - ds);
+        if (ds < cl && Math.abs(A.lateral - Bc.lateral) < BT.sparkLateralGap * cw && Math.random() < dt * (s0 + Math.random() * (s1 - s0))) {
+          this.spawn(FX.duel_spark_s ? (Math.random() < 0.3 ? 'duelL' : 'duelS') : 'spark', (vis[i].q.x + vis[j].q.x) / 2, (vis[i].q.y + vis[j].q.y) / 2, FX.duel_spark_s ? 1 : 3);
+        }
+      }
+      if (p.battle && !p.inPit) {
+        const o = (p.ahead && p.gapAhead <= BT.gapSec) ? p.ahead : (p.behind && p.gapBehind <= BT.gapSec) ? p.behind : null;
+        if (o) { const qo = r.track.pose(o.dist, o.lateral), [mx, my] = this.worldToScreen((pq.x + qo.x) / 2, (pq.y + qo.y) / 2); this.drawSwords(Math.round(mx), Math.round(my - 26)); }
+      }
+    }
+    // 维修区技师换胎（美术 fx_pitcrew 10 帧 @5fps，叠在车上方；缺图画 3 个像素小人）
+    for (const v of vis) if (v.car.inPit && v.car.pitPhase === 'stop') {
+      const PC = FX.pitcrew, h = v.q.h + c.rot;
+      if (PC) { // 10 帧 @5fps = 2 s，位置 = props.pit.garages[车].pitBox（缺省 = 车位置）
+        const st = this.cfg.game.pit.stationarySec, f = Math.max(0, Math.min(9, Math.floor((st - Math.max(0, v.car.pitTimer)) * 5)));
+        const gb = this.props && this.props.pit && this.props.pit.garages && this.props.pit.garages[v.car.idx], B = gb && gb.pitBox;
+        let px0 = v.sx, py0 = v.sy, a = h - Math.PI / 2;
+        if (B) { [px0, py0] = this.worldToScreen(this.track.ox + B.x / this.ppu, this.track.oy + B.y / this.ppu); a = B.heading * Math.PI / 180 + c.rot - Math.PI / 2; }
+        ctx.setTransform(Math.cos(a) * c.zoom, Math.sin(a) * c.zoom, -Math.sin(a) * c.zoom, Math.cos(a) * c.zoom, px0, py0);
+        ctx.drawImage(PC, f * 36, 0, 36, 46, -18, -23, 36, 46); ctx.setTransform(1, 0, 0, 1, 0, 0); continue;
+      }
+      const fr = Math.floor(r.t * 6) % 2;
+      for (const [dx, dy] of [[-8, -7], [8, -7], [0, 8]]) {
+        const x = v.sx + (dx * Math.cos(h) - dy * Math.sin(h)) * c.zoom, y = v.sy + (dx * Math.sin(h) + dy * Math.cos(h)) * c.zoom;
+        ctx.fillStyle = '#1d2b53'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1 - fr, 3, 3); ctx.fillStyle = '#ffd23a'; ctx.fillRect(Math.round(x), Math.round(y) - 2 - fr, 1, 1);
+      }
+    }
+    // 起终点门架（A14）：横梁画在车上方、屏幕上移 18px；大屏上移 22px（圈数文字代码叠加）；五灯 7 帧（0 灭、1–5 亮、6 全绿）
+    {
+      // 位置 / 朝向 / 抬高量优先取美术 track_props_A.gantry（像素坐标），否则取 s=0
+      const G = this.props && this.props.gantry, ppu = this.ppu;
+      const g0 = G ? { x: this.track.ox + G.x / ppu, y: this.track.oy + G.y / ppu, h: G.heading * Math.PI / 180 } : r.track.pose(0);
+      const LB = G ? G.beamLiftPx : 18, LL = G ? G.lightsLiftPx : 18, LS = G ? G.screenLiftPx : 22 + 13;
+      const [gx, gy] = this.worldToScreen(g0.x, g0.y), WD = (this.art.themes.A && this.art.themes.A.wide) || {};
+      if (gx > -120 && gx < W + 120 && gy > -120 && gy < H + 120) {
+        const a = g0.h + c.rot - Math.PI / 2, z = c.zoom, ca = Math.cos(a), sa = Math.sin(a); // 贴图 +y = 行进方向
+        const sl = this.cfg.impl.startLights, lit = r.phase === 'lights' ? Math.min(sl.count, Math.floor(r.lightsT / sl.intervalSec)) : (r.raceT < 1.0 ? 6 : 0);
+        const beam = WD.gantry_beam && WD.gantry_beam.img, scr = WD.gantry_screen && WD.gantry_screen.img, lights = WD.gantry_lights && WD.gantry_lights.img;
+        if (beam) {
+          ctx.globalAlpha = 0.25; ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx + 3, gy + 3); ctx.fillStyle = '#02025a'; ctx.fillRect(-beam.width / 2, -beam.height / 2, beam.width, beam.height); ctx.globalAlpha = 1;
+          ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx, gy - LB * z); ctx.drawImage(beam, -beam.width / 2, -beam.height / 2);
+          if (lights) { const fw = lights.width / 7; ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx, gy - LL * z); ctx.drawImage(lights, lit * fw, 0, fw, lights.height, -fw / 2, -lights.height / 2, fw, lights.height); }
+          if (scr) {
+            ctx.setTransform(z, 0, 0, z, gx, gy - LS * z); ctx.drawImage(scr, -scr.width / 2, -scr.height / 2); // 大屏保持正向，文字可读
+            ctx.fillStyle = '#ffd23a'; ctx.font = '8px FP12, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const L = r.order && r.order[0]; ctx.fillText(`LAP ${Math.min(r.laps, (L ? L.lapsDone : 0) + 1)}/${r.laps}  P1 ${L ? L.name : ''}`, 0, 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          }
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+        } else {
+          const half = (r.track.widthAt(0) / 2 + 10) * this.ppu * z, lift = 12 * z, a0 = g0.h + c.rot, ux = -Math.sin(a0), uy = Math.cos(a0);
+          for (const sd of [-1, 1]) { ctx.fillStyle = '#8A2A22'; ctx.fillRect(Math.round(gx + ux * half * sd) - 1, Math.round(gy + uy * half * sd - lift), 3, Math.round(lift)); }
+          ctx.save(); ctx.translate(gx, gy - lift); ctx.rotate(a0); ctx.fillStyle = '#E8493B'; ctx.fillRect(-2 * z, -half, 4 * z, half * 2);
+          for (let k = 0; k < 5; k++) { ctx.fillStyle = k < lit && lit < 6 ? '#ff2a2a' : lit === 6 ? '#2aff5a' : '#2a2a2a'; ctx.fillRect(-1.5 * z, (k - 2) * 5 * z - 1.5 * z, 3 * z, 3 * z); }
+          ctx.restore();
+        }
+      }
     }
     // 粒子（美术序列帧：火花 / 进站烟 / 磨穿烟）
-    const FR = { spark: [FX.spark, 6], pitsmoke: [FX.pitsmoke, 8], tiresmoke: [FX.tiresmoke, 6] };
+    const FR = { kerbdust: [FX.kerbdust, 6], spark: [FX.spark, 6], pitsmoke: [FX.pitsmoke, 8], tiresmoke: [FX.tiresmoke, 6], duelS: [FX.duel_spark_s, 6], duelL: [FX.duel_spark_l, 8] };
+    const fxScale = c.zoom / (this.cfg.game.camera.defaultZoom || 1); // §9.8：默认 0.8 镜头时特效按 1/zoom 放大 = 屏幕 1:1
     for (const pt of this.particles) {
       pt.t += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
       const [sx, sy] = this.worldToScreen(pt.x, pt.y); const [img, n] = FR[pt.kind];
       const f = Math.min(n - 1, (pt.t / pt.max) * n);
-      if (!this.drawFrameSprite(img, n, f, sx, sy, c.zoom)) { ctx.fillStyle = pt.kind === 'spark' ? '#ffd23a' : 'rgba(220,220,220,.7)'; ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2); }
+      if (!this.drawFrameSprite(img, n, f, sx, sy, fxScale)) { ctx.fillStyle = pt.kind === 'spark' ? '#ffd23a' : 'rgba(220,220,220,.7)'; ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2); }
     }
     this.particles = this.particles.filter((pt) => pt.t < pt.max);
     // 车顶标记：AI 性格图标（特写时隐藏，§9.4）/ 玩家箭头 / 调试信息
@@ -203,6 +393,10 @@ export class Renderer {
     if (r.cam.active) {
       const k = (r.camZoom().k || 0);
       if (FX.speedlines) { ctx.globalAlpha = k; const fw = FX.speedlines.width / 3; ctx.drawImage(FX.speedlines, (Math.floor(r.t * 12) % 3) * fw, 0, fw, FX.speedlines.height, 0, 0, W, H); ctx.globalAlpha = 1; }
+    }
+    // 加强速度线（屏幕空间，6 帧）：氮气 / 极速技能时
+    if (FX.speedlines_hi && !r.cam.active && p.buffs.some((b) => b.id === 'NITRO' || b.id === 'S01' || b.id === 'S10')) {
+      const fw = FX.speedlines_hi.width / 6; ctx.globalAlpha = 0.85; ctx.drawImage(FX.speedlines_hi, (Math.floor(r.t * 12) % 6) * fw, 0, fw, FX.speedlines_hi.height, 0, 0, W, H); ctx.globalAlpha = 1;
     }
     // 超车瞬间白色闪光 1 帧（代码 fillRect）
     if (this.flashT > 0 || r.cam.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(0, 0, W, H); this.flashT -= dt; }

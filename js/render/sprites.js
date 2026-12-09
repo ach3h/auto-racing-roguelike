@@ -90,6 +90,9 @@ export async function loadArt(assets) {
     for (const k in T.props || {}) { const p = T.props[k]; const im = await loadImage(p.src); if (im) t.props[k] = { img: im, W: p.sliceW, L: p.sliceH, N: p.count, spacing: 1, scale: 1, shadow: null }; }
     for (const k in t.props) t.props[k].shadow = silhouette(t.props[k]);
     if (T.tileset) { const im = await loadImage(T.tileset.src); if (im) t.tileset = { img: im, tile: T.tileset.tile, names: T.tileset.names }; }
+    if (T.tilesetWide) { const im = await loadImage(T.tilesetWide.src); if (im) t.tilesetWide = { img: im, tile: T.tilesetWide.tile, names: T.tilesetWide.names }; }
+    t.wide = {}; // v1.2 宽赛道地面件 / 门架 / 车库 / 看台底座等（缺图 → 程序占位）
+    for (const k in T.wide || {}) { const im = await loadImage(T.wide[k].src); if (im) t.wide[k] = { img: im, frames: T.wide[k].frames || 1 }; }
     out.themes[id] = t;
   }
   return out;

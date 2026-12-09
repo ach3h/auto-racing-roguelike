@@ -3,8 +3,11 @@ import fs from 'fs';
 import { Race } from '../js/core/race.js';
 import { AutoPlayer, TimedAutoPlayer } from '../js/core/autoplayer.js';
 import { Track } from '../js/core/track.js';
+import { applyBalance } from '../js/core/balance.js';
+import { prepareConfig } from '../js/core/config.js';
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, import.meta.url)));
 const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl') };
+applyBalance(cfg, rd('balance')); prepareConfig(cfg);
 const track = new Track(cfg.track);
 const run = (seed, replay, speed, AP = AutoPlayer) => {
   const r = new Race(cfg, { seed, track, startTire: 'M', simSpeed: speed });

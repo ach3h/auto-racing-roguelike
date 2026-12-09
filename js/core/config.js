@@ -9,3 +9,8 @@ export async function loadConfig(fetchJson, base = 'config/') {
 export function browserFetchJson(url) {
   return fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 }
+// 派生配置：赛道长度取 game.track.lengthUnits（v1.2 §12.1）
+export function prepareConfig(cfg) {
+  if (cfg.game.track && cfg.game.track.lengthUnits) cfg.track.targetLength = cfg.game.track.lengthUnits;
+  return cfg;
+}

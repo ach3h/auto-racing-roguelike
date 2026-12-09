@@ -76,17 +76,42 @@ export class Track {
     SEG_TYPES.forEach((t, ti) => { acc += segLen[ti] / sf[t]; });
     const norm = acc / this.L;
     this.segFactor = SEG_TYPES.map((t) => sf[t] * norm);
-    // 3) 超车区 / 维修区
+    // 3) 超车区（v1.2：判定点 judge = 区起点，end = 区终点；尾流段 slip → judge）/ 维修区
     const S = (pt, off) => wrap(this.ctrlS[pt] + (off || 0), this.L);
-    this.zones = (def.overtakeZones || []).map((z, i) => ({ idx: i, id: z.id, name: z.name, from: S(z.fromPoint, z.fromOffset), to: S(z.toPoint, z.toOffset) }));
+    this.zones = (def.overtakeZones || []).map((z, i) => {
+      const from = z.judgePoint != null ? S(z.judgePoint, z.judgeOffset) : S(z.fromPoint, z.fromOffset);
+      const to = z.endPoint != null ? S(z.endPoint, z.endOffset) : S(z.toPoint, z.toOffset);
+      const slip = z.slipstreamFromPoint != null ? S(z.slipstreamFromPoint, z.slipstreamFromOffset) : null;
+      // 内侧（用于探头选边）：判定点后 300 单位内曲率最大处的转向方向，+1 = 左
+      let cmax = 0; for (let d = 0; d < 300; d += this.step) { const k = this.CURV[this.idx(from + d)]; if (Math.abs(k) > Math.abs(cmax)) cmax = k; }
+      return { idx: i, id: z.id, name: z.name, from, to, slip, inside: cmax >= 0 ? -1 : 1 /* 曲率>0 = 右转 → 内侧在右（lateral<0）*/ };
+    });
     const p = def.pit;
     this.pit = {
       entry: S(p.entryPoint, p.entryOffset), exit: S(p.exitPoint, p.exitOffset), box: S(p.boxPoint, p.boxOffset),
-      laneOffset: p.laneOffset, ramp: p.rampLength,
+      laneOffset: p.laneOffset, ramp: p.rampLength, garages: p.garages || 10, garageSpacing: p.garageSpacing || 34,
     };
     this.pit.len = fwd(this.pit.entry, this.pit.exit, this.L);
     this.pit.boxDist = fwd(this.pit.entry, this.pit.box, this.L);
+    this.S = S;
     this.width = def.width || 64;
+    this.carWidth = def.carWidth || 14.2;
+    // 每点宽度（v1.2：直道宽、弯道窄，过渡 transitionU 平滑）
+    const WU = def.widthU || { straight: this.width, corner: this.width, transitionU: 40 };
+    const wr = new Float32Array(N); for (let i = 0; i < N; i++) wr[i] = this.SEG[i] === 1 ? WU.corner : WU.straight;
+    const tw = Math.max(1, Math.round((WU.transitionU || 40) / this.step));
+    this.WID = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let a = 0; for (let j = -tw; j <= tw; j++) a += wr[(i + j + N) % N]; this.WID[i] = a / (2 * tw + 1); }
+    this.widthMin = Math.min(...this.WID); this.widthMax = Math.max(...this.WID);
+    // 4) 理想走线 RL（单位：世界单位，+ = 左）：外-内-外，由曲率自动生成（track.json racingLine.auto）
+    const rl = def.racingLine || {}, RLmax = (rl.maxCarWidths || 1.3) * this.carWidth, K = rl.curvGain || 200, look = rl.lookU || 90;
+    const Cs = new Float32Array(N), sw = Math.max(1, Math.round((rl.smoothU || 60) / this.step));
+    for (let i = 0; i < N; i++) { let a = 0; for (let j = -sw; j <= sw; j++) a += this.CURV[(i + j + N) % N]; Cs[i] = a / (2 * sw + 1); }
+    const f = (i) => Math.tanh(K * Cs[(i + N) % N]), lk = Math.round(look / this.step);
+    const rlr = new Float32Array(N);
+    for (let i = 0; i < N; i++) rlr[i] = Math.max(-1, Math.min(1, 2 * f(i) - f(i + lk) - f(i - lk)));
+    this.RL = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let a = 0; for (let j = -sw; j <= sw; j++) a += rlr[(i + j + N) % N]; this.RL[i] = -(a / (2 * sw + 1)) * Math.min(RLmax, this.WID[i] / 2 - 0.75 * this.carWidth); } // 曲率>0 右转 → 弯心在右（lateral<0）
     // 包围盒
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (let i = 0; i < N; i++) { x0 = Math.min(x0, this.X[i]); y0 = Math.min(y0, this.Y[i]); x1 = Math.max(x1, this.X[i]); y1 = Math.max(y1, this.Y[i]); }
@@ -94,6 +119,11 @@ export class Track {
   }
   idx(s) { return Math.floor(wrap(s, this.L) / this.step) % this.N; }
   segAt(s) { return this.SEG[this.idx(s)]; }
+  racingLine(s) { return this.RL[this.idx(s)]; }
+  widthAt(s) { return this.WID[this.idx(s)]; }
+  // 下一个超车区（判定点在前方最近）
+  nextZone(s) { let best = null, bd = 1e9; for (const z of this.zones) { const d = fwd(wrap(s, this.L), z.from, this.L); if (d < bd) { bd = d; best = z; } } return best; }
+  get slipZone() { return this.zones.find((z) => z.slip != null) || null; }
   zoneAt(s) { for (const z of this.zones) if (inRange(s, z.from, z.to, this.L)) return z; return null; }
   // 位置 + 朝向（lateral>0 = 行进方向左侧）
   pose(s, lateral = 0) {
