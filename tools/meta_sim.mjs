@@ -1,5 +1,5 @@
 // v2.0 局外成长 · 无头赛季模拟（平衡检查：L4 → L1 爬升速度）+ MetaCore 单元检查
-// 用法：node tools/meta_sim.mjs [--days 56] [--players 4] [--per-day 2] [--procs 8] [--same-seed] [--json out.json]
+// 用法：node tools/meta_sim.mjs [--strategy econ|greedy] [--days 56] [--players 4] [--per-day 2] [--procs 8] [--same-seed] [--json out.json]
 //  · 第 2 场默认换种子（P-03 乐观口径）；--same-seed = 第 2 场沿用同种子（悲观口径）
 //  · 每个模拟玩家起始周错开（--weekshift 基数，玩家 pl 偏移 (pl*5)%52 周）→ 主题周序列各不相同
 //  · --procs N：多进程并行，结束后汇总（第 30 / 90 天联赛分布、逆袭周满分率）
@@ -34,6 +34,70 @@ function spend(mc) {
   if (s.wallet.scoutTickets > 0) mc.scout({ ticket: true }); else if (!s.scout.locked && s.wallet.cash > 4500) mc.scout();
   for (let k = 0; k < 4 && s.wallet.cash > 3000; k++) mc.train(act.id, 4);
 }
+// 策略 econ（默认）：尽量对齐策划名次池模型 tools/meta_econ.py（econ_v2 用 optional='none'、lock=1）的花钱节奏：
+//  升级（留出临近升级的费用）> 填技能槽（按 SKILLS 顺序买最便宜的 N → R → SR，+600 余量）/ 升已装备最低级（+1000 余量）> 每周最多 12 次训练（+1500 余量）
+//  > 挖掘（累计次数 ≤ 0.3 × 累计奖金 / 1500 + 3，只要比现有最好高一档的候选；钱不够就锁定攒钱，攒钱期间不买技能 / 训练 / 挖掘）
+//  > 拥有 A 级后：买齐技能、升满、扩建席位（+3000 余量）。不买赛前准备 / 维修团队。
+const ECON_SKILLS = ['PS01', 'PS02', 'PS03', 'PS04', 'PS06', 'PS08', 'PS05', 'PS07', 'PS09', 'PS10', 'PS11', 'PS12', 'ES01', 'ES02', 'ES03', 'ES04'];
+const GRI = { D: 0, C: 1, B: 2, A: 3 };
+function proj(mc, r) { const d = mc.def(r.id), cap = mc.levelCap(r); return d.init.reduce((a, v, i) => a + Math.min(100, v + d.perLevel[i] * (cap - 1)), 0); }
+function equipBest(mc) {
+  const act = mc.active(), open = mc.slotsOpen(act), own = Object.entries(mc.s.skills).sort((a, b) => b[1].lv - a[1].lv).map((x) => x[0]).slice(0, open);
+  const sl = mc.s.team.skillSlots[act.id] || [null, null];
+  for (let i = 0; i < open; i++) if (sl[i] !== own[i]) { mc.equip(act.id, i, null); }
+  for (let i = 0; i < open; i++) if (own[i]) mc.equip(act.id, i, own[i]);
+}
+function spendEcon(mc, st, day) {
+  const s = mc.s, M = mc.M;
+  const reserve = () => { const a = mc.active(); return a.lv < mc.levelCap(a) && a.xp >= 0.6 * mc.xpNeed(a.lv) ? mc.levelFee(a.lv) : 0; };
+  const free = () => s.wallet.cash - reserve();
+  const pick = () => {
+    const cur = mc.active(), atCap = cur.lv >= mc.levelCap(cur) && s.wallet.breakthroughTickets === 0;
+    let best = cur; for (const r of s.team.roster) if (r.lv < mc.levelCap(r) && proj(mc, r) > proj(mc, best)) best = r;
+    if (best !== cur && (atCap || proj(mc, best) > proj(mc, cur) * 1.08)) { mc.setActive(best.id); equipBest(mc); }
+  };
+  for (let k = 0; k < 60; k++) {
+    let moved = false; const a = mc.active();
+    if (mc.levelUp(a.id).ok) { moved = true; if (mc.slotsOpen(a) > 0) equipBest(mc); if (a.lv === M.drivers.revealLevel) pick(); }
+    if (a.lv >= mc.levelCap(a) && s.wallet.breakthroughTickets > 0 && mc.levelCap(a) < 50 && mc.useBreakthrough(a.id).ok) moved = true;
+    if (a.lv >= mc.levelCap(a)) pick();
+    const saving = !!s.scout.locked, open = mc.slotsOpen(mc.active()), nOwn = Object.keys(s.skills).length;
+    if (open > nOwn && nOwn < 16 && !saving) {
+      const id = ECON_SKILLS.find((x) => !s.skills[x] && free() >= mc.skillUpCost(x) + (nOwn ? 600 : 0));
+      if (id && mc.buySkill(id).ok) { equipBest(mc); moved = true; }
+    } else if (!saving) {
+      const eq = (s.team.skillSlots[mc.active().id] || []).filter((x) => x && s.skills[x].lv < 5).sort((x, y) => s.skills[x].lv - s.skills[y].lv || mc.skillUpCost(x) - mc.skillUpCost(y));
+      if (eq.length && free() >= mc.skillUpCost(eq[0]) + 1000 && mc.buySkill(eq[0]).ok) moved = true;
+    }
+    const act = mc.active(), wk = act.train.weekKey === mc.week() ? act.train.weekCount : 0;
+    if (!saving && mc.trainUsed(act) < mc.trainCap(act) - 1e-6 && free() >= M.train.price + 1500 && wk < M.train.fullPerWeek + (M.train.halfUntil - M.train.fullPerWeek) + 4) {
+      const stv = mc.stats(act); let si = 0; for (let i = 1; i < 5; i++) if (stv[i] < stv[si]) si = i;
+      if (mc.train(act.id, si).ok) moved = true;
+    }
+    const bestG = Math.max(...s.team.roster.map((r) => GRI[mc.def(r.id).grade])), wantG = Math.min(3, bestG + 1), lk = s.scout.locked;
+    if (lk) {
+      const fee = M.scout.signFee[mc.def(lk.id).grade];
+      if (free() >= fee) {
+        if (s.team.roster.length >= s.team.seats) { const w = s.team.roster.filter((r) => r.id !== s.team.active).sort((x, y) => proj(mc, x) - proj(mc, y))[0]; if (w) mc.release(w.id); }
+        if (s.team.roster.length < s.team.seats && mc.sign(lk.slot).ok) { moved = true; pick(); }
+      }
+    } else if (bestG < 3 && day >= 2 && st.scouts <= 0.3 * (st.earned / M.scout.price) + 3 && (s.wallet.scoutTickets > 0 || free() >= M.scout.price)) {
+      if (mc.scout({ ticket: s.wallet.scoutTickets > 0 }).ok) {
+        st.scouts++; moved = true;
+        let bi = -1; for (let i = 0; i < 3; i++) { const c = mc.candidateAt(i); if (c && GRI[mc.def(c.id).grade] >= wantG && (bi < 0 || GRI[mc.def(c.id).grade] > GRI[mc.def(mc.candidateAt(bi).id).grade])) bi = i; }
+        if (bi >= 0) { const fee = M.scout.signFee[mc.def(mc.candidateAt(bi).id).grade]; if (free() >= fee && s.team.roster.length < s.team.seats) { if (mc.sign(bi).ok) pick(); } else mc.lock(bi); }
+      }
+    }
+    if (bestG >= 3 && !saving) {
+      const rest = ECON_SKILLS.filter((x) => !s.skills[x]).sort((x, y) => mc.skillUpCost(x) - mc.skillUpCost(y));
+      if (rest.length) { if (free() >= mc.skillUpCost(rest[0]) + 3000 && mc.buySkill(rest[0]).ok) moved = true; }
+      else { const up = Object.keys(s.skills).filter((x) => mc.skillUpCost(x) != null).sort((x, y) => mc.skillUpCost(x) - mc.skillUpCost(y)); if (up.length && free() >= mc.skillUpCost(up[0]) + 3000 && mc.buySkill(up[0]).ok) moved = true; }
+      if (mc.seatPrice() != null && free() >= mc.seatPrice() + 3000 && mc.expandSeat().ok) moved = true;
+    }
+    if (!moved) break;
+  }
+}
+const STRAT = opt('--strategy', 'econ');
 const out = [];
 function summarize(all) {
   const N = all.length, at = (w) => { const c = {}; for (const t of all) { const x = t[w - 1]; if (x) c[x.tierAfter] = (c[x.tierAfter] || 0) + 1; } return Object.fromEntries(['L4', 'L3', 'L2', 'L1'].map((k) => [k, +(100 * (c[k] || 0) / N).toFixed(1)])); };
@@ -52,7 +116,7 @@ if (PROCS > 1 && !a.includes('--child')) {
 } else {
 for (let pl = PL0; pl < PL0 + P; pl++) {
   let clock = T0 + ((pl * 5) % 52 + +opt('--weekshift', 0)) * 7 * 86400000; let mc = new MetaCore({ meta: M, drivers: D, game: CFG.game, cards: CFG.cards, save: null, now: () => clock });
-  mc.s.uid = 'sim' + pl; const trace = [];
+  mc.s.uid = 'sim' + pl; const trace = []; const st = { earned: 0, scouts: 0 };
   let wkTheme = null, wkTier = null;
   for (let day = 0; day < DAYS; day++) {
     mc.rollDay(); if (day % 7 === 0) { wkTheme = mc.theme().id; wkTier = mc.s.league.tier; }
@@ -60,9 +124,9 @@ for (let pl = PL0; pl < PL0 + P; pl++) {
       const st = mc.startAttempt({ adToken: 'sim' }); if (!st.ok) { console.error(st.err); break; }
       st.token.seed = (st.token.seed + pl * 7919 + (!SAME && n >= 1 ? 104729 * n : 0)) % 2147483647; // 每个玩家不同种子；第 2 场默认换种子（真实玩家同日同种子，见 P-03）
       const r = runMetaRace(CFG, M, st.token, { track });
-      mc.submitAttempt(r);
+      const sr = mc.submitAttempt(r); if (sr.ok) st.earned += sr.prize || 0;
     }
-    spend(mc);
+    if (STRAT === 'greedy') spend(mc); else spendEcon(mc, st, day);
     clock += 86400000; const settle = mc.rollDay() && mc.s.pendingSettle; if (settle) { mc.s.pendingSettle = null; }
     if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
   }
