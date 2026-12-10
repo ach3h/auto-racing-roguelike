@@ -136,11 +136,30 @@ button:disabled { opacity: .45; cursor: default; }
 .pr-tire { margin: 6px 0; } #prTires button { margin: 0 3px; }
 #prTires button.sel { background: var(--main); color: #fff; }
 .pr-hint { color: var(--muted); margin: 6px 0 10px; }
-#tutorial { position: absolute; inset: 0; z-index: 20; }
-#tut-mask { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
-#tut-box { position: absolute; left: 20px; right: 20px; top: 300px; background: var(--bg); border: 3px solid var(--main); padding: 12px; color: var(--ink); line-height: 18px; }
-#tut-next { float: right; margin-top: 6px; }
-.tut-hl { position: relative; z-index: 21; outline: 3px dashed #ffd23a; outline-offset: 2px; }
+/* 新手教程（js/ui/tutorial.js）：聚光灯高亮目标 + 说明卡（上/下，不与目标重叠）；浮层 z-index 高于所有游戏按钮和全屏页 */
+#tutorial { position: absolute; inset: 0; z-index: 40; }
+#tut-mask { position: absolute; inset: 0; background: transparent; }
+#tutorial.nospot #tut-mask { background: rgba(6, 8, 20, 0.74); }
+#tut-spot { position: absolute; border: 3px dashed #ffd23a; box-shadow: 0 0 0 2000px rgba(6, 8, 20, 0.74); pointer-events: none; transition: left .15s, top .15s, width .15s, height .15s; animation: tutBlink 0.8s steps(2) infinite; }
+@keyframes tutBlink { 50% { border-color: #fff6c0; } }
+#tut-box { position: absolute; left: 12px; right: 12px; background: var(--bg); border: 3px solid var(--line); box-shadow: 4px 4px 0 #000; padding: 8px 12px 10px; color: var(--ink); line-height: 18px; }
+#tut-box::after { content: ""; position: absolute; left: var(--ax, 40px); width: 14px; height: 14px; background: var(--bg); border: 3px solid var(--line); transform: rotate(45deg); display: none; }
+#tut-box[data-dir="down"]::after { display: block; bottom: -10px; border-left: 0; border-top: 0; }
+#tut-box[data-dir="up"]::after { display: block; top: -10px; border-right: 0; border-bottom: 0; }
+#tut-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px dotted var(--muted); padding-bottom: 4px; margin-bottom: 4px; }
+#tut-title { font-size: 16px; color: var(--main); text-shadow: 1px 1px 0 var(--line); } #tut-step { color: var(--muted); font-size: 12px; }
+#tut-text p, #tut-text2 p { margin: 2px 0; }
+#tut-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; margin: 4px 0; }
+#tut-flow span { background: var(--panel); border: 2px solid var(--line); padding: 1px 4px 1px 22px; position: relative; line-height: 16px; font-size: 12px; }
+#tut-flow b { position: absolute; left: 0; top: 0; bottom: 0; width: 17px; background: var(--main); color: #fff; font-weight: normal; text-align: center; line-height: 18px; }
+#tut-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+#tut-dots { display: flex; gap: 3px; } #tut-dots i { width: 8px; height: 8px; border: 1px solid var(--line); background: var(--panel); } #tut-dots i.done { background: var(--muted); } #tut-dots i.on { background: var(--main); }
+#tut-btns { display: flex; gap: 6px; } #tut-btns button { min-width: 56px; height: 30px; padding: 0 8px; }
+#tut-next { background: var(--main); color: #fff; } #tut-next.last { background: var(--good); }
+#tut-skip { background: transparent; box-shadow: none; border-color: transparent; color: var(--muted); text-decoration: underline; }
+/* 教程期间：起步面板默认收起，只有「起步」那一步才显示（避免它盖住下面要讲解的零件 / 技能 / 进站） */
+body.tut-on #launchPanel { display: none !important; }
+body.tut-on.tut-launch #launchPanel:not(.hidden) { display: block !important; }
 #screen-result { flex-direction: column; }
 #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .res-box { position: relative; max-height: 820px; overflow: auto; }
@@ -283,3 +302,4 @@ body.v13logo #title-stage .subtitle { margin: 0; color: #fff1d8; font-size: 12px
 body.v13logo #best-record { top: 711px; height: auto; line-height: 17px; }
 body.v13logo #best-record span { display: block; height: 17px; }
 body.v13logo #title-stage .credits { top: 820px; line-height: 10px; }
+#pitWarn, #gaps, #lights, #mini, #floaters, #zonehint { pointer-events: none; } /* 纯展示层不吃点击 */

@@ -9,6 +9,7 @@ import { iconURL } from './ui/icons.js';
 import { Sfx } from './ui/audio.js';
 import { TrackArt } from './render/trackart.js';
 import { applyBalance } from './core/balance.js';
+import { Tutorial, tutorialVars } from './ui/tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -29,6 +30,7 @@ function layout() {
   $('race').style.height = raceH + 'px';
   const wc = $('world'); wc.style.height = raceH + 'px';
   if (R) R.resize(195, raceH / 2); // 逻辑画布 195×N，CSS ×2 整数放大
+  if (TUT && TUT.active) TUT.place();
 }
 
 // ---------- 美术 UI 注入（9-slice → CSS border-image）----------
@@ -95,6 +97,7 @@ async function boot() {
   if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
   try { prepareConfig(CFG); } catch (e) { showConfigError(e); throw e; }
   for (const w of CFG._validation.warnings) console.warn('[config] ' + w);
+  try { CFG.tutorial = await browserFetchJson('config/tutorial.json'); } catch (e) { CFG.tutorial = null; console.warn('[config] tutorial.json 加载失败，教程关闭'); }
   injectArtCss(CFG.assets);
   injectV13Css(CFG.assets.v13ui);
   try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
@@ -150,23 +153,26 @@ function tireIcon(t) { const u = CFG.assets.icons['tire_' + t]; return u ? `<img
 function startRace() {
   S.screen = 'race'; show(null);
   newRace({ seed: S.seed, startTire: S.startTire });
-  if (!localStorage.getItem('ar.tut') && !S.autoOn && Q.get('tut') !== '0') runTutorial(); else S.tutorial = false;
+  if (tutorialDue() && !S.autoOn && Q.get('tut') !== '0') runTutorial(false); else S.tutorial = false;
   sfx.setOn(sfx.on);
 }
-const TUT = [
-  ['btn-draw', '① 点「抽签」花积分抽三选一，比赛不会暂停；6 秒内不选会作废且积分不退。同一圈越抽越贵，过线重置。'],
-  ['hand', '② 技能牌放在这里，点一下释放。快进超车区（地面黄色箭头）前放超车类技能最划算。'],
-  ['btn-pit', '③ 点「进站」预约下次经过维修区时换胎，可以取消；磨损超过 80% 会掉速，磨穿每圈 +4 秒。'],
-];
-function runTutorial() {
-  S.tutorial = true; let i = 0;
-  const step = () => {
-    document.querySelectorAll('.tut-hl').forEach((e) => e.classList.remove('tut-hl'));
-    if (i >= TUT.length) { $('tutorial').classList.add('hidden'); S.tutorial = false; localStorage.setItem('ar.tut', '1'); return; }
-    $('tutorial').classList.remove('hidden'); $(TUT[i][0]).classList.add('tut-hl'); $('tut-text').textContent = TUT[i][1];
-    $('tut-next').textContent = i === TUT.length - 1 ? '开始！' : '下一步'; i++;
-  };
-  $('tut-next').onclick = step; step();
+// ---------- 新手教程（js/ui/tutorial.js + config/tutorial.json）----------
+let TUT = null;
+const tutSeen = () => localStorage.getItem('ar.tut') === String(CFG.tutorial ? CFG.tutorial.version : 0);
+const tutorialDue = () => !!CFG.tutorial && !tutSeen();
+// fromTitle = true：标题页「教程」按钮，进入一场只用来演示的发车画面，看完 / 跳过回标题
+function runTutorial(fromTitle) {
+  if (!CFG.tutorial) { S.tutorial = false; return; }
+  if (!TUT) TUT = new Tutorial({ data: CFG.tutorial, vars: tutorialVars(CFG), root: $('tutorial'), app: $('app'),
+    onClose: (completed, ft) => {
+      S.tutorial = false; try { localStorage.setItem('ar.tut', String(CFG.tutorial.version)); } catch (e) {}
+      if (ft) showTitle();
+    } });
+  S.tutorial = true; TUT.start(fromTitle);
+}
+function openTutorialFromTitle() {
+  S.screen = 'race'; show(null); newRace({ seed: 7 }); S.auto = null; S.demo = false; S.paused = false;
+  runTutorial(true);
 }
 function showResult() {
   const r = S.race, res = r.result;
@@ -213,7 +219,7 @@ function bindUI() {
   tap($('prTires'), (e) => { const b = e.target.closest('button'); if (b) { S.startTire = b.dataset.t; renderTireChoice(); } });
   tap($('btn-again'), () => startPrerace());
   tap($('btn-home'), () => showTitle());
-  tap($('btn-tut'), () => { localStorage.removeItem('ar.tut'); $('btn-tut').textContent = '下局显示教程'; });
+  tap($('btn-tut'), () => openTutorialFromTitle());
   tap($('btn-draw'), () => act({ type: 'draw' }));
   tap($('btn-skip'), () => act({ type: 'skip' }));
   tap($('cards'), (e) => { const c = e.target.closest('.card'); if (c) act({ type: 'pick', i: +c.dataset.i }); });
@@ -466,7 +472,7 @@ function updateHUD(now) {
   setText('tireLeft', w >= 0.8 ? '已进入衰退期' : `约剩 ${left.toFixed(1)} 圈`);
   // 进站键
   const ps = r.pit.state, can = r.canPit();
-  const pitTxt = { idle: can ? '进 站' : '最后一圈', booked: '下圈进站 · 点击取消', locked: '已锁定 · 即将进站', choose: '请选胎', inPit: p.pitPhase === 'stop' ? (isFinite(p.pitTimer) ? `换胎中 ${Math.max(0, p.pitTimer).toFixed(1)}s` : '换胎！') : '维修通道' }[ps];
+  const pitTxt = { idle: can || r.phase !== 'race' ? '进 站' : '最后一圈', booked: '下圈进站 · 点击取消', locked: '已锁定 · 即将进站', choose: '请选胎', inPit: p.pitPhase === 'stop' ? (isFinite(p.pitTimer) ? `换胎中 ${Math.max(0, p.pitTimer).toFixed(1)}s` : '换胎！') : '维修通道' }[ps];
   setText('btn-pit', pitTxt); $('btn-pit').className = 'pit-' + ps + (ps === 'idle' && w >= 0.8 ? ' breathe' : '');
   $('btn-pit').disabled = ps === 'idle' && (!can || p.inPit);
 }

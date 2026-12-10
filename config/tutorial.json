@@ -1,0 +1,41 @@
+{
+  "_说明": "新手教程文案与目标元素（纯数据，改字不用改代码）。target = CSS 选择器（高亮真实 UI），scene=launch 时临时显示起步面板；{xxx} 取自 game.json（见 js/ui/tutorial.js 的 tutorialVars）。每步 lines 1–2 句，每句尽量不超过 24 字。",
+  "version": 2,
+  "buttons": { "next": "下一步", "prev": "上一步", "skip": "跳过", "done": "开始比赛！", "doneFromTitle": "返回标题", "close": "跳过教程" },
+  "steps": [
+    {
+      "id": "goal", "title": "目标", "target": "#standings", "icon": "🏁",
+      "lines": ["{laps} 圈后，名次越高越好。你从第 {gridPos} 位发车。", "车会自己开，你只负责：起步、抽卡、放技能、进站。"]
+    },
+    {
+      "id": "launch", "title": "起步", "target": "#btn-launch", "scene": "launch", "icon": "🚦",
+      "lines": ["灯全部变绿后立刻点「起步」：{perfectSec} 秒内是完美起步，加速 {perfectDur} 秒。", "绿灯前点 = 抢跑，要多等 {jumpHold} 秒。"]
+    },
+    {
+      "id": "points", "title": "积分与抽卡", "target": "#pointsRow", "icon": "🎴",
+      "lines": ["每跑完一圈得 {lapBase} 积分，每 {lapEvery} 圈多 {lapStep} 分。", "点「抽签」花积分三选一，{drawTimeout} 秒内要选，同圈越抽越贵。"]
+    },
+    {
+      "id": "parts", "title": "零件卡", "target": "#buildPanel", "icon": "🔧",
+      "lines": ["零件装进 6 个槽位，永久提升车速、过弯、磨损等属性。", "同品牌凑 2 / 3 件有套装加成；重复抽到会升级。"]
+    },
+    {
+      "id": "skills", "title": "技能卡", "target": "#hand", "icon": "⚡",
+      "lines": ["技能最多存 {handSize} 张，点一下释放，每张只能用一次。", "放完有 {skillCd} 秒冷却，持续时间很短，要掐准时机。"]
+    },
+    {
+      "id": "zones", "title": "超车区", "target": "#mini", "icon": "🎯",
+      "lines": ["每圈有 A / B / C 三个超车区（小地图上的亮段）。", "进区前 1 秒会预告；超车类技能放在区内最划算。"]
+    },
+    {
+      "id": "pit", "title": "进站换胎", "target": "#btn-pit", "icon": "🛞",
+      "lines": ["点「进站」预约，到站口前出现「即将进站 3·2·1」。"],
+      "flow": ["即将进站 3·2·1", "{tireChoiceSec} 秒内选 软/中/硬", "点「换胎！」", "绿区 / 金区更快出站"],
+      "after": ["金区点中立刻出站，绿区约 {pitHit} 秒，没点中 {pitMiss} 秒。"]
+    },
+    {
+      "id": "tyre", "title": "轮胎磨损", "target": "#tireCol", "icon": "⭕",
+      "lines": ["轮胎磨损超过 {cliffPct}% 会明显变慢，磨穿每圈多花 {wornPenalty} 秒。", "软胎快但耐久低，硬胎稳但慢；磨损条变红就该进站了。"]
+    }
+  ]
+}
