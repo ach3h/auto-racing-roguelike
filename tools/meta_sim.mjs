@@ -1,5 +1,5 @@
 // v2.0 局外成长 · 无头赛季模拟（平衡检查：L4 → L1 爬升速度）+ MetaCore 单元检查
-// 用法：node tools/meta_sim.mjs [--strategy econ|greedy] [--days 56] [--players 4] [--per-day 2] [--procs 8] [--same-seed] [--json out.json]
+// 用法：node tools/meta_sim.mjs [--progress] [--strategy econ|greedy] [--days 56] [--players 4] [--per-day 2] [--procs 8] [--same-seed] [--json out.json]
 //  · 第 2 场默认换种子（P-03 乐观口径）；--same-seed = 第 2 场沿用同种子（悲观口径）
 //  · 每个模拟玩家起始周错开（--weekshift 基数，玩家 pl 偏移 (pl*5)%52 周）→ 主题周序列各不相同
 //  · --procs N：多进程并行，结束后汇总（第 30 / 90 天联赛分布、逆袭周满分率）
@@ -128,6 +128,7 @@ for (let pl = PL0; pl < PL0 + P; pl++) {
     }
     if (STRAT === 'greedy') spend(mc); else spendEcon(mc, st, day);
     clock += 86400000; const settle = mc.rollDay() && mc.s.pendingSettle; if (settle) { mc.s.pendingSettle = null; }
+    if ((day + 1) % 7 === 0 && a.includes('--progress')) console.error(`[进度] 玩家 ${pl}（${pl - PL0 + 1}/${P}）第 ${day + 1}/${DAYS} 天 ${new Date().toISOString().slice(11, 19)}Z`);
     if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
   }
   out.push(trace); console.log(`玩家 ${pl}：` + trace.map((t) => `W${t.week} ${t.tier}(${t.pts}${t.moved > 0 ? '↑' : t.moved < 0 ? '↓' : ''}) ${t.drv} Lv${t.lv} f${t.f}`).join(' | '));
