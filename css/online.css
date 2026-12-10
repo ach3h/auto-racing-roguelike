@@ -3,7 +3,7 @@
 body.online .ol-only { display: block; }
 .olspr { background-repeat: no-repeat; image-rendering: pixelated; }
 /* ---- 菜单（A18）：三颗 115×24 大键 + 昵称条 ---- */
-body.olmenu .art #title-stage, body.olmenu #title-stage { background-image: var(--ol-title) !important; }
+body.olmenu .art #title-stage, body.olmenu #title-stage { background-image: url(../assets/ui/online/screen_title_online_art.png) !important; /* 原 var(--ol-title) 从未赋值 → 计算为 none，菜单底图丢失成奶油底 */ }
 body.olmenu #btn-start, body.olmenu .ol-menu { left: 80px; width: 230px; height: 48px; font-size: 0; color: transparent; text-shadow: none; background-color: transparent; border: 0; padding: 0; }
 body.olmenu #btn-start { top: 524px; } body.olmenu #btn-create { top: 582px; } body.olmenu #btn-join { top: 640px; }
 body.olmenu .ol-menu.hidden { display: block; }
@@ -121,3 +121,18 @@ body.olbar #standings, body.olbar #gaps { transform: translateY(28px); }
 #ol-modal .tip { position: absolute; left: 0; right: 0; top: 106px; text-align: center; font: 10px/12px "FP10", "FP12", sans-serif; color: #5b6380; }
 #ol-modal button { position: absolute; left: 56px; top: 140px; width: 230px; height: 48px; border: 0; padding: 0; background-color: transparent; font-size: 0; cursor: pointer; }
 #ol-toast { position: absolute; left: 50%; top: 380px; transform: translateX(-50%); z-index: 40; background: rgba(29,43,83,.92); color: #FFF1D8; font: 12px/28px "FP12", sans-serif; padding: 0 14px; white-space: nowrap; pointer-events: none; }
+
+/* ---- 启动画面（body 未 .booted：main.js 在 showTitle 之后加）：直接用最终主菜单的底图 / Logo / 副标语 / 三键位置，加载完只淡入新出现的内容 ---- */
+body:not(.booted) #title-stage { background-image: url(../assets/ui/online/screen_title_online_art.png) !important; }
+body:not(.booted) #logoArt { display: block; position: absolute; left: 4px; top: 128px; width: 380px; height: 84px; background: url(../assets/ui/logo/logo_A_x2_380x84.png) no-repeat 0 0 / 380px 84px; image-rendering: pixelated; z-index: 2; }
+body:not(.booted) #taglinePlate { display: block; position: absolute; left: 74px; top: 224px; width: 242px; height: 28px; background: url(../assets/ui/logo/title_tagline_plate_121x14.png) no-repeat 0 0 / 242px 28px; image-rendering: pixelated; }
+body:not(.booted) #title-stage .logo { left: 0; top: 232px; width: 390px; font-size: 12px; line-height: 12px; }
+body:not(.booted) #title-stage .logo .lt { display: none; }
+body:not(.booted) #title-stage .subtitle { margin: 0; color: #fff1d8; font-size: 12px; line-height: 12px; text-shadow: none; }
+body:not(.booted) #btn-start { left: 80px; top: 524px; width: 230px; height: 48px; padding: 0; border: 0; box-shadow: none; opacity: 1; font-size: 0; color: transparent; text-shadow: none;
+  background: url(../assets/ui/online/btn_menu_solo_115x24x3.png) no-repeat -460px 0 / 690px 48px; image-rendering: pixelated; }
+body:not(.booted) #btn-sound2, body:not(.booted) #btn-tut, body:not(.booted) #best-record, body:not(.booted) #nickChip { visibility: hidden; }
+body:not(.booted) #title-stage .credits { top: 813px; }
+body:not(.booted) #title-stage::after { content: "加载中…"; position: absolute; z-index: 3; left: 0; right: 0; top: 600px; text-align: center; color: #fff1d8; text-shadow: 1px 1px 0 #000; font: 12px/12px "FP12", sans-serif; }
+body.booted #btn-create, body.booted #btn-join, body.booted #btn-sound2, body.booted #btn-tut, body.booted #best-record, body.booted #nickChip { animation: bootIn .25s ease-out both; }
+@keyframes bootIn { from { opacity: 0; } to { opacity: 1; } }

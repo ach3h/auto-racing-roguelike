@@ -117,6 +117,7 @@ async function boot() {
   if (Q.get('online') !== '0') { try { OL = new Online({ CFG, R, ART, S, sfx, show, showTitle, startNetRace, endNetRace, handleEvents: (ev) => { R.handleEvents(ev); onEvents(ev); }, imgFloat, banner, fmt }); await OL.init(); window.__online = OL; } catch (e) { console.error('[online] 初始化失败', e); OL = null; } }
   if (DEBUG) buildDebug();
   showTitle();
+  document.body.classList.add('booted'); // 启动画面（css/online.css）→ 最终菜单：只淡入新出现的内容
   if (Q.get('autostart') === '1') { startPrerace(); startRace(); }
   requestAnimationFrame(loop);
 }

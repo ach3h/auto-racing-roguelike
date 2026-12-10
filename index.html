@@ -8,6 +8,13 @@
 <title>圈速狂飙 · Lap Rush</title>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/online.css">
+<!-- 启动画面与加载完成后的主菜单同底图 / 同 Logo / 同字体：首屏前预载，避免加载中 → 加载完的跳变 -->
+<link rel="preload" href="assets/ui/online/screen_title_online_art.png" as="image">
+<link rel="preload" href="assets/ui/logo/logo_A_x2_380x84.png" as="image">
+<link rel="preload" href="assets/ui/logo/title_tagline_plate_121x14.png" as="image">
+<link rel="preload" href="assets/ui/online/btn_menu_solo_115x24x3.png" as="image">
+<link rel="preload" href="assets/fonts/fusion-pixel-12px-zh_hans.subset.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/fusion-pixel-10px-zh_hans.subset.woff" as="font" type="font/woff" crossorigin>
 </head>
 <body>
 <div id="stage">
@@ -160,6 +167,11 @@
     <div id="debug" class="hidden"></div>
   </div>
 </div>
+<script>/* 首帧就按最终比例排版（与 js/main.js layout() 同公式），模块加载完后不再缩放跳变 */
+(function () { var a = document.getElementById('app'); if (!a) return; var vw = innerWidth, vh = innerHeight;
+  var H = Math.round(Math.max(693, Math.min(910, (vh / vw) * 390)) / 2) * 2, k = Math.min(vw / 390, vh / H);
+  a.style.height = H + 'px'; a.style.transform = 'scale(' + k + ')'; a.style.setProperty('--stage-k', Math.min(1, H / 844).toFixed(4));
+  var r = document.getElementById('race'); if (r) r.style.height = (H - 338) + 'px'; })();</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
