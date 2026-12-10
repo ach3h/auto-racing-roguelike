@@ -795,8 +795,13 @@ export class Race {
   pitWarn() {
     const p = this.player, st = this.pit.state;
     if ((st !== 'booked' && st !== 'locked') || p.inPit || p.finished || this.phase !== 'race') return null;
-    const d = fwd(wrap(p.dist, this.L), this.track.pit.entry, this.L), v = Math.max(1, p.v || this.vRef), t = d / v;
-    return t <= (this.impl.pitWarnSec ?? 1.5) ? t : null;
+    const W = this.impl.pitWarnSec ?? 1.5, L = this.L, tr = this.track, d = fwd(wrap(p.dist, L), tr.pit.entry, L);
+    if (d > Math.max(p.v, this.vRef) * W * 2) return null;
+    // 按赛段速度曲线积分到进站口的时间（弯道慢 / 直道快，避免用瞬时车速估算在出弯加速时偏早）；只用于 UI，不影响模拟
+    const base = (L / p.tLap) * (p.speedMulBuff || 1), sm = this.build && this.build.mods.segSpeedMul, STEP = 5;
+    let t = 0;
+    for (let x = 0; x < d; x += STEP) { const si = tr.segAt(p.dist + x); const v = Math.max(1, base * p.segMul[si] * (sm ? sm[si] : 1)); t += Math.min(STEP, d - x) / v; if (t > W) return null; }
+    return t;
   }
   // 技能手牌禁用：停在车位换胎期间（§6.3.1）
   skillsLocked() { const p = this.player, MG = this.g.pit.miniGame; return !!(MG && MG.enabled && p.inPit && p.pitPhase === 'stop'); }

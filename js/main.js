@@ -360,17 +360,23 @@ function updateHUD(now) {
   } else $('launchPanel').classList.add('hidden');
   // 即将进站（§6.3：已预约 / 锁定、距入口约 1.5 s 车程）：顶部「即将进站 3·2·1」横幅 + 进站键闪烁。
   // 共 1.5 s：数字 0.5 s 一个，0.12 s 滑入，1.38 s 起 0.12 s 收起；「1」结束 = 进入维修通道 → 卡区换成 2 s 选胎
+  // 倒计时按固定 1.5 s 时间轴走（赛道模拟时间，不随车速估算抖动）：0.5 s 一个数字，0.12 s 滑入，1.38 s 起 0.12 s 收起，1.50 s 完全移出
   const pw = r.pitWarn ? r.pitWarn() : null, pwEl = $('pitWarn'), PWS = CFG.impl.pitWarnSec || 1.5, OUTS = 0.12;
-  if (S.screen === 'race' && pw != null && !S.demo) {
-    if (pwEl.classList.contains('hidden')) { pwEl.classList.remove('hidden', 'out'); void pwEl.offsetWidth; }
-    if (pw <= OUTS && !pwEl.classList.contains('out')) pwEl.classList.add('out'); // 最后 0.12 s 收起，到进站口时完全移出
-    const n = Math.max(1, Math.min(3, Math.ceil(pw / (PWS / 3) - 1e-6)));
-    setText('pitWarnN', String(n));
-    if (S.pwN !== n) { S.pwN = n; const ne = $('pitWarnNum'); if (V.num_pit) ne.style.backgroundPosition = `${-(3 - n) * V.num_pit.w * 2}px 0`;
-      ne.classList.add('pop'); clearTimeout(S.popT); S.popT = setTimeout(() => ne.classList.remove('pop'), 40); } // 闪白帧约 0.04 s
-  } else if (!pwEl.classList.contains('hidden')) {
-    S.pwN = null; if (!pwEl.classList.contains('out')) pwEl.classList.add('out');
-    if (!S.pwT) S.pwT = setTimeout(() => { S.pwT = null; if (pwEl.classList.contains('out')) pwEl.classList.add('hidden'); }, 130);
+  if (S.screen === 'race' && pw != null && !S.demo && S.pwT0 == null) { S.pwT0 = r.t - Math.max(0, PWS - pw); S.pwN = null; clearTimeout(S.pwT); S.pwT = null; pwEl.classList.remove('hidden', 'out'); void pwEl.offsetWidth; }
+  if (S.pwT0 != null) {
+    const el = r.t - S.pwT0;
+    if (S.screen !== 'race' || el >= PWS || (pw == null && el < PWS - OUTS) || el < 0) { // 到点 / 提前进站 / 取消预约 → 收起
+      if (!pwEl.classList.contains('out')) pwEl.classList.add('out');
+      if (el >= PWS || S.screen !== 'race') pwEl.classList.add('hidden');
+      else if (!S.pwT) S.pwT = setTimeout(() => { S.pwT = null; pwEl.classList.add('hidden'); }, 130);
+      if (pw == null) S.pwT0 = null;
+    } else {
+      if (el >= PWS - OUTS && !pwEl.classList.contains('out')) pwEl.classList.add('out');
+      const n = Math.max(1, 3 - Math.floor(el / (PWS / 3)));
+      setText('pitWarnN', String(n));
+      if (S.pwN !== n) { S.pwN = n; const ne = $('pitWarnNum'); if (V.num_pit) ne.style.backgroundPosition = `${-(3 - n) * V.num_pit.w * 2}px 0`;
+        ne.classList.add('pop'); clearTimeout(S.popT); S.popT = setTimeout(() => ne.classList.remove('pop'), 40); } // 闪白帧约 0.04 s，不缩放
+    }
   }
   $('btn-pit').classList.toggle('flash', pw != null);
   // 换胎面板（§6.3.1，A17）：选胎结束后（通道后段）先显示「准备」状态（空条 + 呼吸按钮），停稳后绿区出现、指针开始走；出站后淡出。
