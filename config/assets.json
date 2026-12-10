@@ -674,12 +674,6 @@
     }
    },
    "props": {
-    "barrier": {
-     "src": "assets/props/styleA/prop_barrier_3x15x3.png",
-     "sliceW": 3,
-     "sliceH": 15,
-     "count": 3
-    },
     "zonesign_C": {
      "src": "assets/props/styleA/prop_zonesign_C_20x12x8.png",
      "sliceW": 20,
@@ -692,14 +686,50 @@
      "sliceH": 24,
      "count": 6
     },
-    "tree2": {
-     "src": "assets/props/styleA/prop_tree2_13x13x9.png",
+    "zonesign_B": {
+     "src": "assets/props/styleA/prop_zonesign_B_20x12x8.png",
+     "sliceW": 20,
+     "sliceH": 12,
+     "count": 8
+    },
+    "gantry": {
+     "src": "assets/props/styleA/prop_gantry_56x5x14.png",
+     "sliceW": 56,
+     "sliceH": 5,
+     "count": 14
+    },
+    "zonesign_A": {
+     "src": "assets/props/styleA/prop_zonesign_A_20x12x8.png",
+     "sliceW": 20,
+     "sliceH": 12,
+     "count": 8
+    },
+    "lamp": {
+     "src": "assets/props/styleA/prop_lamp_7x7x14.png",
+     "sliceW": 7,
+     "sliceH": 7,
+     "count": 14
+    },
+    "stand": {
+     "src": "assets/props/styleA/prop_stand_15x62x10.png",
+     "sliceW": 15,
+     "sliceH": 62,
+     "count": 10
+    },
+    "tree3": {
+     "src": "assets/props/styleA/prop_tree3_13x13x9.png",
      "sliceW": 13,
      "sliceH": 13,
      "count": 9
     },
-    "tree3": {
-     "src": "assets/props/styleA/prop_tree3_13x13x9.png",
+    "bush": {
+     "src": "assets/props/styleA/prop_bush_9x9x5.png",
+     "sliceW": 9,
+     "sliceH": 9,
+     "count": 5
+    },
+    "tree2": {
+     "src": "assets/props/styleA/prop_tree2_13x13x9.png",
      "sliceW": 13,
      "sliceH": 13,
      "count": 9
@@ -710,53 +740,23 @@
      "sliceH": 13,
      "count": 9
     },
-    "zonesign_B": {
-     "src": "assets/props/styleA/prop_zonesign_B_20x12x8.png",
-     "sliceW": 20,
-     "sliceH": 12,
-     "count": 8
-    },
-    "zonesign_A": {
-     "src": "assets/props/styleA/prop_zonesign_A_20x12x8.png",
-     "sliceW": 20,
-     "sliceH": 12,
-     "count": 8
-    },
     "tirewall": {
      "src": "assets/props/styleA/prop_tirewall_6x16x4.png",
      "sliceW": 6,
      "sliceH": 16,
      "count": 4
     },
-    "gantry": {
-     "src": "assets/props/styleA/prop_gantry_56x5x14.png",
-     "sliceW": 56,
-     "sliceH": 5,
-     "count": 14
-    },
-    "lamp": {
-     "src": "assets/props/styleA/prop_lamp_7x7x14.png",
-     "sliceW": 7,
-     "sliceH": 7,
-     "count": 14
-    },
-    "bush": {
-     "src": "assets/props/styleA/prop_bush_9x9x5.png",
-     "sliceW": 9,
-     "sliceH": 9,
-     "count": 5
+    "barrier": {
+     "src": "assets/props/styleA/prop_barrier_3x15x3.png",
+     "sliceW": 3,
+     "sliceH": 15,
+     "count": 3
     },
     "garage2": {
      "src": "assets/props/styleA/prop_garage2_18x28x8.png",
      "sliceW": 18,
      "sliceH": 28,
      "count": 8
-    },
-    "stand": {
-     "src": "assets/props/styleA/prop_stand_15x62x10.png",
-     "sliceW": 15,
-     "sliceH": 62,
-     "count": 10
     }
    },
    "tileset": {
@@ -1001,15 +1001,12 @@
   }
  },
  "track": {
-  "image": "assets/track/track_art_A_1.2px.png",
-  "deco": "assets/track/track_deco_A_1.2px.png",
-  "props": "assets/track/track_props_A_1.2px.json",
-  "sizePx": [
-   2658,
-   2891
-  ],
-  "geometryId": "morningstar-v1.2",
-  "skipped": null
+  "image": null,
+  "deco": null,
+  "props": null,
+  "sizePx": null,
+  "geometryId": "morningstar-v1.3",
+  "skipped": "track/track_art_A_1.2px.png: size [2658, 2891] / 期望 [1633, 1753]（geometryId morningstar-v1.3）不一致，回退程序烘焙"
  },
  "crowdPalette": {
   "note": "观众换色：key 图里衣服像素是下面 keys 之一，按索引替换为 liveries 里对应车的主色（player, ai01…ai09）；头色固定 (254,200,160)。",

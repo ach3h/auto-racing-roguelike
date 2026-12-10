@@ -4,13 +4,17 @@
 import argparse, itertools
 import spec_cfg
 
-CFG = spec_cfg.load()
-T = CFG['tires']
-C = {k: T[k] for k in ('S', 'M', 'H')}   # 供 race_mc.py 使用
+_DEFAULT = {}
+
+def default_tires():
+    """默认规格的 tires 配置。延迟到第一次用到时才读（v1.3 修复：以前 import 时就读默认规格，--spec 对 import 阶段无效）"""
+    if 'tires' not in _DEFAULT:
+        _DEFAULT['tires'] = spec_cfg.load()['tires']
+    return _DEFAULT['tires']
 
 def loss(c, w, tires=None):
     """§6.2 单圈轮胎损失（相对基准圈时，秒），w = 圈初磨损（1.0 = 寿命用尽）"""
-    t = tires or T
+    t = tires or default_tires()
     d = t[c]
     wc = min(w, 1.0)
     x = d['baseDelta'] + d['linLoss'] * wc
@@ -21,7 +25,7 @@ def loss(c, w, tires=None):
     return x
 
 def stint(c, n, wear_mul=1.0, tires=None):
-    t = tires or T
+    t = tires or default_tires()
     return sum(loss(c, i * wear_mul / t[c]['life'], t) for i in range(n))   # 圈初磨损
 
 def strat_time(seq, pit, wear_mul=1.0, tires=None):
@@ -61,7 +65,7 @@ def main():
     ap.add_argument('--top', type=int, default=12, help='列出前几名策略')
     ap.add_argument('--table', action='store_true', help='打印 §6.2 逐圈轮胎损失表')
     a = ap.parse_args()
-    cfg = spec_cfg.load(a.spec) if a.spec else CFG
+    cfg = spec_cfg.load(a.spec)
     tires = cfg['tires']
     laps = a.laps or cfg['race']['laps']
     pit = a.pit if a.pit is not None else spec_cfg.pit_loss(cfg)
@@ -81,7 +85,7 @@ def main():
         stops = len(c) - 1
         print(f'  {t:+7.2f}s  (+{t - best:4.2f})  {stops} 停  {fmt(c, p)}')
     print('\n§6.4 对照（固定圈数分配）：')
-    for seq in ([('S', 7), ('H', 18)], [('M', 12), ('M', 13)], [('M', 12), ('H', 13)], [('S', 7), ('M', 11), ('S', 7)], [('H', 25)]):
+    for seq in ([('S', 7), ('H', 18)], [('M', 12), ('M', 13)], [('M', 12), ('H', 13)], [('S', 7), ('M', 11), ('S', 7)], [('S', 8), ('S', 8), ('S', 9)], [('H', 25)]):
         if sum(n for _, n in seq) != laps: continue
         print(f"  {fmt([c for c,_ in seq], [n for _,n in seq]):<22} {strat_time(seq, pit, a.wear_mul, tires):+7.2f}s")
 

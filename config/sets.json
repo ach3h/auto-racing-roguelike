@@ -14,7 +14,7 @@
           ]
         },
         "3": {
-          "text": "超车成功+2分 并氮气1秒",
+          "text": "超车成功+2分 并氮气0.7秒",
           "effects": [
             {
               "key": "onPassPoints",
@@ -22,7 +22,7 @@
             },
             {
               "key": "onPassNitro",
-              "value": 1.0,
+              "value": 0.7,
               "mul": 1.12
             }
           ]
@@ -45,11 +45,11 @@
           ]
         },
         "3": {
-          "text": "跟车<0.5秒自动尾流+6%",
+          "text": "跟车<0.25秒自动尾流+6%",
           "effects": [
             {
               "key": "slipstream",
-              "gap": 0.5,
+              "gap": 0.25,
               "value": 1.06,
               "noDirtyAir": true
             }

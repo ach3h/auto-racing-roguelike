@@ -24,7 +24,28 @@ def build_params(a, cfg):
         zones=zones, pmin=ov['minProb'], pmax=ov['maxProb'], trigger=ov['triggerGapSec'],
         passed_pen=ov['passedPenaltySec'], fail_pen=ov['failPenaltySec'], lock_gap=ov['followLockGapSec'],
         tires=cfg['tires'], pers=cfg['ai']['personalities'], grid=cfg['ai']['grid'],
-        cap=a.build_cap, rate=a.build_rate, start=a.build_start, luck=a.luck, atk_bonus=a.atk_bonus)
+        cap=a.build_cap, rate=a.build_rate, start=a.build_start, luck=a.luck, atk_bonus=a.atk_bonus,
+        launch=launch_gain(a, cfg), launch_cfg=cfg.get('launch'))
+
+def launch_gain(a, cfg):
+    """玩家起步相对"普通起步"的时间增益（秒，正 = 更快）。none = 0；good / perfect 按 §2.4 倍率 × 持续时间 × 加速折扣（--launch-eff）；jump = −(抢跑 hold − 基础延迟)"""
+    L = cfg.get('launch')
+    if not L or a.launch == 'none': return 0.0
+    eff = a.launch_eff
+    if a.launch == 'perfect': return (L['perfect']['speedMul'] - 1) * L['perfect']['durationSec'] * eff
+    if a.launch == 'good':    return (L['good']['speedMul'] - 1) * L['good']['durationSec'] * eff
+    if a.launch == 'jump':    return -(L['jumpStart']['holdSec'] - L['playerBaseDelaySec'])
+    raise SystemExit('--launch 只能是 none/good/perfect/jump')
+
+def ai_launch_offset(rnd, car, L):
+    """AI 起步相对基础延迟（0.30 s）的时间偏移（秒，正 = 更慢）。每车固定消耗 3 次随机数，保证不同 --launch 模式下随机流一致"""
+    u1, u2, j = rnd.random(), rnd.random(), rnd.random()
+    lo, hi = L['ai']['reactionRangeSec']
+    r1, r2 = lo + (hi - lo) * u1, lo + (hi - lo) * u2
+    r = min(r1, r2) if car['type'] == 'aggressive' else r1
+    if car['type'] == 'aggressive' and j < L['ai']['aggressiveJumpStartChance']:
+        r = L['ai']['jumpStartHoldSec']
+    return r - L['playerBaseDelaySec']
 
 def tire_rule(remaining):  # §7.3 进站后选胎
     return 'S' if remaining <= 8 else 'M' if remaining <= 13 else 'H'
@@ -47,6 +68,11 @@ def run(P, skill, strat, seed):
                          wm=pe['wearMul'], sigma=pe.get('noiseSigma', P['sigma']), strat=[tuple(x) for x in s], t=i * P['grid_gap']))
     cars.append(dict(name='P', ai=False, type='player', pe={}, base=P['attr_base'], atk=P['attr_base'], dfn=P['attr_base'],
                      wm=1.0, sigma=P['sigma'], strat=list(strat), t=len(P['grid']) * P['grid_gap']))
+    L = P['launch_cfg']
+    for c in cars:
+        c['launch_off'] = 0.0
+        if L and L.get('enabled'):
+            c['launch_off'] = ai_launch_offset(rnd, c, L) if c['ai'] else -P['launch']
     for c in cars:
         c.update(stint=0, comp=c['strat'][0][0], wear=0.0, lapin=0, stops=0)
     for lap in range(laps):
@@ -65,6 +91,7 @@ def run(P, skill, strat, seed):
             if 'pushGapSec' in pe and idx > 0 and c['t'] - order[idx - 1]['t'] < pe['pushGapSec']:   # 激进型冲刺
                 lt += pe['pushLapDelta']; wm *= pe['pushWearMul']
             tl[c['name']] = lt
+            if lap == 0: lt += c['launch_off']   # §2.4 起步差异只加在第 1 圈完赛时间上（目标圈时 tl 不含）
             # 进站决定（过线时：本圈跑完是否进站）
             remaining = laps - (lap + 1)
             planned = c['stint'] < len(c['strat']) - 1 and c['lapin'] >= c['strat'][c['stint']][1] - 1
@@ -104,8 +131,9 @@ def run(P, skill, strat, seed):
                     new[f['name']] = max(new[f['name']], new[l['name']] + P['lock_gap'])
                     break
         for c in cars: c['t'] = new[c['name']]
+        if lap == 0: lap1 = [x['name'] for x in sorted(cars, key=lambda x: x['t'])].index('P') + 1
     order = sorted(cars, key=lambda c: c['t'])
-    return [c['name'] for c in order].index('P') + 1
+    return [c['name'] for c in order].index('P') + 1, lap1
 
 def parse_strat(s):  # "M12-H13"
     out = []
@@ -130,23 +158,26 @@ def main():
     ap.add_argument('--build-cap', type=float, default=999.0, help='[模型假设] 有效 Pace 加成上限（默认不封顶）')
     ap.add_argument('--luck', type=float, default=0.10, help='[模型假设] 每局构筑运气的相对标准差（0.10 = ±10%%）')
     ap.add_argument('--atk-bonus', type=float, default=15.0, help='[模型假设] 质量 1.0 时玩家 ATK 加成')
+    ap.add_argument('--launch', default='none', help='[§2.4] 玩家起步：none（普通起步）/ good / perfect / jump（抢跑）；AI 的起步随机偏移始终开启')
+    ap.add_argument('--launch-eff', type=float, default=1.0, help='[§2.4] 起步加速折扣：1.0 = 车一松手就是满速（增益上限）；0.5 ≈ 从静止线性加速时的下限')
     ap.add_argument('--seed', type=int, default=0, help='种子起点')
     a = ap.parse_args()
     cfg = spec_cfg.load(a.spec)
     P = build_params(a, cfg)
     zs = '  '.join(f"{z['id']}:{z['baseProb']:.2f}" for z in P['zones'])
     print(f"规格 {cfg['_specVersion']}  圈数 {P['laps']}  基准圈时 {P['base']}s  kPace {P['k_pace']}  噪声 σ {P['sigma']}s  进站 {P['pit']}s  "
-          f"AI 成长 {P['growth']}/圈  超车区 baseProb {zs}  发车间隔 {P['grid_gap']}s  每档 {a.n} 局")
+          f"起步 {a.launch}（增益 {P['launch']:+.3f}s）  AI 成长 {P['growth']}/圈  超车区 baseProb {zs}  发车间隔 {P['grid_gap']}s  每档 {a.n} 局")
     cap = '' if P['cap'] >= 999 else f", 上限 {P['cap']}"
     print(f"玩家模型：有效 Pace 加成 = 质量×({P['start']} + {P['rate']}×圈{cap})，ATK +{P['atk_bonus']}×质量，每局运气 σ {P['luck']:.0%}（1.0 ≈ D13 基础自动玩家）\n")
-    print(f"{'构筑质量':<6} {'策略':<14} {'平均名次':>6} {'前三':>6} {'P1':>6}")
+    print(f"{'构筑质量':<6} {'策略':<14} {'平均名次':>6} {'前三':>6} {'P1':>6} {'第1圈后名次':>8}")
     for skill in [float(x) for x in a.tiers.split(',')]:
         for st in a.strats.split(','):
             strat = parse_strat(st)
             assert sum(n for _, n in strat) == P['laps'], f'策略 {st} 圈数之和不等于 {P["laps"]}'
-            r = [run(P, skill, strat, a.seed + s) for s in range(a.n)]
+            rr = [run(P, skill, strat, a.seed + s) for s in range(a.n)]
+            r = [x[0] for x in rr]; l1 = [x[1] for x in rr]
             label = '→'.join(f'{NAME[c]}{n}' for c, n in strat)
-            print(f"{skill:<10.1f} {label:<14} {statistics.mean(r):>8.2f} {sum(x <= 3 for x in r) / len(r):>7.1%} {sum(x == 1 for x in r) / len(r):>6.1%}")
+            print(f"{skill:<10.1f} {label:<14} {statistics.mean(r):>8.2f} {sum(x <= 3 for x in r) / len(r):>7.1%} {sum(x == 1 for x in r) / len(r):>6.1%} {statistics.mean(l1):>9.2f}")
 
 if __name__ == '__main__':
     main()

@@ -157,3 +157,8 @@ out = {
 json.dump(out, open(os.path.join(ROOT, 'config', 'assets.json'), 'w'), ensure_ascii=False, indent=1)
 shutil.copyfile(DEX, os.path.join(ROOT, 'assets', 'cars', 'dex45_slices.png'))
 print(f'copied {len(copied)} files; fonts: {fonts}')
+if track_out['skipped']: print('赛道成品图未接入：', track_out['skipped'])
+# 卡池 / 套装校验（与浏览器加载时同一套规则）；有错误时同步脚本以非 0 退出
+import subprocess, sys
+_v = subprocess.run(['node', os.path.join(ROOT, 'tools', 'validate_config.mjs')])
+if _v.returncode: sys.exit('config 校验失败（见上方错误），请修正 config/cards.json / sets.json')

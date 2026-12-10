@@ -53,11 +53,10 @@
       "DEF": "防守"
     },
     "trails": {
-      "S01": "nitro",
-      "S10": "gold",
-      "S09": "chain",
-      "chiyanSet": "chiyan"
-    }
+      "chiyanSet": "chiyan",
+      "_comment": "技能卡的拖尾写在卡自己的 trail 字段（nitro / chain / gold）"
+    },
+    "_v13": "v1.3：技能持续按 §5.4 新秒数直接写入（不再乘 skillDurationScaleV13）；S07 −1.5 s；P13 冷却 −0.2 s"
   },
   "cards": [
     {
@@ -313,13 +312,13 @@
       "effects": [
         {
           "key": "skillCooldownDelta",
-          "value": -1
+          "value": -0.2
         }
       ],
       "scalesWithLevel": true,
       "cardText": [
         "极速+5 加速+6",
-        "技能冷却−1s"
+        "冷却−0.2秒"
       ],
       "icon": null
     },
@@ -386,18 +385,20 @@
           "value": 1.12
         }
       ],
-      "duration": 3,
+      "duration": 2,
       "scalesWithLevel": false,
       "cardText": [
-        "3秒",
+        "2秒",
         "速度+12%"
       ],
       "camera": {
         "type": "follow",
         "trail": "#3cf0ff"
       },
-      "desc": "3 秒内速度 +12%",
-      "icon": null
+      "desc": "2 秒内速度 +12%",
+      "icon": null,
+      "glyph": "BOLT",
+      "trail": "nitro"
     },
     {
       "id": "S02",
@@ -412,15 +413,16 @@
           "value": 30
         }
       ],
-      "duration": 7,
+      "duration": 5,
       "scalesWithLevel": false,
       "cardText": [
-        "7秒",
+        "5秒",
         "防守+30"
       ],
       "camera": null,
-      "desc": "7 秒内 DEF +30",
-      "icon": null
+      "desc": "5 秒内 DEF +30",
+      "icon": null,
+      "glyph": "AERO"
     },
     {
       "id": "S03",
@@ -431,20 +433,21 @@
       "effects": [
         {
           "key": "slipstream",
-          "gap": 0.5,
+          "gap": 0.25,
           "value": 1.08,
           "noDirtyAir": true
         }
       ],
-      "duration": 5.5,
+      "duration": 4,
       "scalesWithLevel": false,
       "cardText": [
         "跟车时",
         "速度+8%"
       ],
       "camera": null,
-      "desc": "5.5 秒内，距前车 < 0.5 s 时速度 +8% 且无乱流",
-      "icon": null
+      "desc": "4 秒内，距前车 < 0.25 s 时速度 +8% 且无乱流",
+      "icon": null,
+      "glyph": "BOLT"
     },
     {
       "id": "S04",
@@ -459,7 +462,7 @@
         },
         {
           "key": "lapTimeDelta",
-          "value": 0.2
+          "value": 0.1
         }
       ],
       "duration": {
@@ -471,8 +474,9 @@
         "磨损−60%"
       ],
       "camera": null,
-      "desc": "接下来 1 整圈磨损 −60%，圈时 +0.2s",
-      "icon": null
+      "desc": "接下来 1 整圈磨损 −60%，圈时 +0.1s",
+      "icon": null,
+      "glyph": "SUS"
     },
     {
       "id": "S05",
@@ -487,7 +491,7 @@
           "consumeOnRoll": true
         }
       ],
-      "duration": 5.5,
+      "duration": 4,
       "scalesWithLevel": false,
       "cardText": [
         "下次超车",
@@ -497,8 +501,9 @@
         "type": "zoom",
         "on": "specialPass"
       },
-      "desc": "5.5 秒内下一次超车判定 p +0.40",
-      "icon": null
+      "desc": "4 秒内下一次超车判定 p +0.40",
+      "icon": null,
+      "glyph": "SKILL"
     },
     {
       "id": "S06",
@@ -518,17 +523,18 @@
           "value": 15
         }
       ],
-      "duration": 8.5,
+      "duration": 6,
       "scalesWithLevel": false,
       "cardText": [
-        "8.5秒",
+        "6秒",
         "出弯猛"
       ],
       "camera": {
         "type": "zoom"
       },
-      "desc": "8.5 秒内 ACC +40，COR +15",
-      "icon": null
+      "desc": "6 秒内 ACC +40，COR +15",
+      "icon": null,
+      "glyph": "GBX"
     },
     {
       "id": "S07",
@@ -539,7 +545,7 @@
       "effects": [
         {
           "key": "pitSaving",
-          "value": 3
+          "value": 1.5
         }
       ],
       "duration": {
@@ -549,14 +555,15 @@
       "oncePerRace": true,
       "cardText": [
         "下次进站",
-        "−3秒"
+        "−1.5秒"
       ],
       "camera": {
         "type": "zoom",
         "on": "pit"
       },
-      "desc": "下一次进站损失 −3 秒（持续到进站为止）。每局限一次：抽到后本局不再出现",
-      "icon": null
+      "desc": "下一次进站损失 −1.5 秒（持续到进站为止）。每局限一次：选进手牌后本局不再出现",
+      "icon": null,
+      "glyph": "ECU"
     },
     {
       "id": "S08",
@@ -581,7 +588,8 @@
         "flash": true
       },
       "desc": "当前轮胎磨损立刻 −30 个百分点",
-      "icon": null
+      "icon": null,
+      "glyph": "BRK"
     },
     {
       "id": "S09",
@@ -596,22 +604,24 @@
         },
         {
           "key": "onPassNitro",
-          "value": 1.5,
+          "value": 1.0,
           "mul": 1.12
         }
       ],
-      "duration": 7,
+      "duration": 5,
       "scalesWithLevel": false,
       "cardText": [
-        "7秒",
+        "5秒",
         "连续超车"
       ],
       "camera": {
         "type": "zoom",
         "on": "eachPass"
       },
-      "desc": "7 秒内超车 p +0.25，每成功一次再加 1.5 秒氮气",
-      "icon": null
+      "desc": "5 秒内超车 p +0.25，每成功一次再加 1.0 秒氮气",
+      "icon": null,
+      "glyph": "SKILL",
+      "trail": "chain"
     },
     {
       "id": "S10",
@@ -631,18 +641,20 @@
           "value": 1.1
         }
       ],
-      "duration": 5.5,
+      "duration": 4,
       "scalesWithLevel": false,
       "cardText": [
-        "5.5秒",
+        "4秒",
         "超车必成"
       ],
       "camera": {
         "type": "follow",
         "trail": "#ffd23c"
       },
-      "desc": "5.5 秒内超车必定成功、无乱流、速度 +10%",
-      "icon": null
+      "desc": "4 秒内超车必定成功、无乱流、速度 +10%",
+      "icon": null,
+      "glyph": "SKILL",
+      "trail": "gold"
     }
   ]
 }

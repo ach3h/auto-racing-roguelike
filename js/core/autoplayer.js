@@ -1,5 +1,22 @@
-// 自动玩家（D13 / 验收 §14.3-3）：每圈 2 抽、贪心选卡（零件优先：有能装空槽/能升级的零件就选零件，否则按最高 Pace 收益）、中→硬一停
+// 自动玩家（D13 / 验收 §14.3-3）：每圈 2 抽 + 余额 ≥ 68 追加第 3 抽、贪心选卡（零件优先：有能装空槽/能升级的零件就选零件，否则按最高 Pace 收益）、中→硬一停
 import { fwd, wrap } from './track.js';
+
+// 技能按效果分类（不写死卡牌 ID，cards.json 增删改卡后自动适配）：
+//  judge  = 超车判定类（overtakeAlways / overtakeBonus）；speed = 速度类（speedMul / slipstream / TOP·COR·ACC 加成）；
+//  defend = DEF 加成；tireRestore = 立即回胎；tireSave = 降磨损（wearMul < 1）；pit = 进站省时（pitSaving）
+export function skillKind(card) {
+  const E = card.effects || [], has = (k) => E.some((e) => e.key === k);
+  if (has('overtakeAlways')) return { kind: 'judge', prio: 0 };
+  if (has('overtakeBonus')) return { kind: 'judge', prio: E.some((e) => e.consumeOnRoll) ? 1 : 2 };
+  if (has('speedMul')) return { kind: 'speed', prio: 3 };
+  if (has('slipstream')) return { kind: 'speed', prio: 4 };
+  if (E.some((e) => e.key === 'stat' && ['TOP', 'COR', 'ACC'].includes(e.stat))) return { kind: 'speed', prio: 5 };
+  if (has('tireRestore')) return { kind: 'tireRestore', prio: 6 };
+  if (E.some((e) => e.key === 'wearMul' && e.value < 1)) return { kind: 'tireSave', prio: 7 };
+  if (E.some((e) => e.key === 'stat' && e.stat === 'DEF')) return { kind: 'defend', prio: 8 };
+  if (has('pitSaving')) return { kind: 'pit', prio: 9 };
+  return { kind: 'other', prio: 10 };
+}
 
 export class AutoPlayer {
   constructor(race, opts = {}) {
@@ -7,6 +24,17 @@ export class AutoPlayer {
     const ap = race.impl.autoplayer;
     this.o = { ...ap, ...opts };
     this.pitLap = Math.max(2, Math.round(this.o.pitLap * race.scale));
+    // 时间门槛按圈时缩放（v1.2 30 s 圈时下调好的启发式；v1.3 15 s 圈 ⇒ ×0.5，与规格"秒级门槛减半"一致）
+    this.k = race.g.race.baseLapTime / 30;
+    // §14.2 D13：每圈 2 抽，余额仍 ≥ thirdDrawMinPoints（68 = 第 3 抽费用 8 + 保留 60）时追加第 3 抽；opts.thirdDrawMinPoints = null → 纯每圈 2 抽对照
+    this.third = 'thirdDrawMinPoints' in opts ? opts.thirdDrawMinPoints : this.o.thirdDrawMinPoints;
+    // 起步（v1.3 §2.4 修订）：launch = 'react'（默认：反应 launchReactionSec，缺省取 game.launch.autoPlayerReactionSec = 0.45 s 正常档）
+    //   | 'perfect'（0.2 s）| 'normal'（0.45 s）| 'bad'（0.9 s）| 'none'（不按 → autoStartAfterSec 自动糟糕起步）| 'jump'（绿灯前 0.3 s 按）；opts.launchReact 覆盖秒数
+    const LC = race.g.launch || {};
+    this.launchMode = opts.launch || 'react';
+    this.pitGameMode = opts.pitGame || null;
+    const preset = { perfect: 0.2, normal: 0.45, bad: 0.9 }[this.launchMode];
+    this.launchReact = opts.launchReact ?? preset ?? this.o.launchReactionSec ?? LC.autoPlayerReactionSec ?? 0.45;
     // 测试入口：固定进站策略 plan = [['S',8],['S',8],['S',9]]（起步胎须由 Race opts.startTire 给同一胎种）
     if (this.o.plan) { let acc = 0; this.planPits = this.o.plan.slice(0, -1).map(([, n], i) => ({ lap: Math.max(1, Math.round((acc += n) * race.scale)), tire: this.o.plan[i + 1][0] })); }
   }
@@ -24,8 +52,25 @@ export class AutoPlayer {
     if (this.r.fixed && this.r.fixed.TYR != null) return w.TOP * s.TOP + w.COR * s.COR + w.ACC * s.ACC + 0.06 * s.ATK + 0.03 * s.DEF + (b.mods.segSpeedMul[0] - 1) * 60;
     return w.TOP * s.TOP + w.COR * s.COR + w.ACC * s.ACC + 0.08 * s.TYR + 0.06 * s.ATK + 0.03 * s.DEF + 4 * (1 - b.mods.wearMul) + (b.mods.segSpeedMul[0] - 1) * 60;
   }
+  launchTick() {
+    const r = this.r, L = r.launch;
+    if (!r.launchCfg.enabled || L.closed || this.launchMode === 'none') return;
+    if (this.launchMode === 'jump') { if (r.phase === 'lights' && r.lightsT >= r.greenAt - 0.3) r.input({ type: 'launch' }); return; }
+    if (r.phase === 'race' && r.lightsT - r.greenAt >= this.launchReact - 1e-9) r.input({ type: 'launch' });
+  }
+  // 换胎小游戏（§6.3.1）：pitGame = 'hit'（默认，取 game.pit.miniGame.autoPlayerResult：在绿区左半段、金区之前点）| 'perfect'（点金区）| 'miss'（不点 → 2.0 s）
+  pitGameTick() {
+    const G = this.r.pitGame, MG = this.r.g.pit.miniGame;
+    if (!G || !G.sweeping || G === this._pgTapped) return;
+    const mode = this.pitGameMode || MG.autoPlayerResult || 'hit';
+    if (mode === 'miss') return;
+    const target = mode === 'perfect' ? G.center - MG.goldWidth / 6 : G.center - (MG.goldWidth / 2 + (MG.greenWidth - MG.goldWidth) / 4);
+    if (G.t / MG.sweepSec >= target - 1e-9) { this.r.input({ type: 'pitTap' }); this._pgTapped = G; }
+  }
   tick() {
     const r = this.r, p = r.player;
+    this.launchTick();
+    this.pitGameTick();
     if (r.phase !== 'race' || p.finished) return;
     const D = r.draw;
     if (D.offer) {
@@ -38,7 +83,8 @@ export class AutoPlayer {
       }
     } else {
       const frac = wrap(p.dist, r.L) / r.L;
-      const want = D.drawsThisLap >= this.o.drawsPerLap ? false : D.drawsThisLap === 0 ? frac > 0.03 : frac > this.o.secondDrawAtLapFrac;
+      let want = D.drawsThisLap >= this.o.drawsPerLap ? false : D.drawsThisLap === 0 ? frac > 0.03 : frac > this.o.secondDrawAtLapFrac;
+      if (D.drawsThisLap === this.o.drawsPerLap && this.third != null && D.points >= this.third && frac > (this.o.thirdDrawAtLapFrac ?? 0.75)) want = true;
       if (want && r.canDraw().ok) r.input({ type: 'draw' });
     }
     // 技能
@@ -56,16 +102,23 @@ export class AutoPlayer {
   useSkills() {
     const r = this.r, p = r.player, hand = r.build.hand, tr = r.track;
     let nearZone = !!tr.zoneAt(p.dist);
-    if (!nearZone) for (const z of tr.zones) if (fwd(wrap(p.dist, r.L), z.from, r.L) < 0.8 * r.vRef) nearZone = true;
+    const k = this.k;
+    if (!nearZone) for (const z of tr.zones) if (fwd(wrap(p.dist, r.L), z.from, r.L) < 0.8 * k * r.vRef) nearZone = true;
     for (let i = 0; i < hand.length; i++) {
-      const id = hand[i].id;
-      let use = false;
-      if (['S05', 'S09', 'S10', 'S01', 'S06', 'S03'].includes(id)) use = nearZone && p.gapAhead < 0.7 && !p.inPit;
-      else if (id === 'S08') use = !r.fixed && p.wear > 0.55;
-      else if (id === 'S04') use = !r.fixed && p.wear > 0.25 && p.wear < 0.7;
-      else if (id === 'S02') use = p.gapBehind < 0.5;
-      else if (id === 'S07') use = (r.pit.state === 'booked' || r.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
+      const use = this.commonUse(hand[i], skillKind(hand[i]).kind, () => nearZone && p.gapAhead < 0.7 * k && !p.inPit);
       if (use) { r.input({ type: 'skill', i }); return; }
+    }
+  }
+  // 非超车类技能（两种自动玩家共用）；attackFn = 超车 / 速度类的释放条件
+  commonUse(card, kind, attackFn) {
+    const r = this.r, p = r.player, k = this.k;
+    switch (kind) {
+      case 'judge': case 'speed': return attackFn();
+      case 'tireRestore': return !r.fixed && p.wear > 0.55;
+      case 'tireSave': return !r.fixed && p.wear > 0.25 && p.wear < 0.7;
+      case 'defend': return p.gapBehind < 0.5 * k;
+      case 'pit': return (r.pit.state === 'booked' || r.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
+      default: return false;
     }
   }
 }
@@ -73,9 +126,9 @@ function b_hand(r) { return r.build.hand; }
 
 // 变体：掐时机放技能（其余策略同 AutoPlayer）。
 // 超车类技能在「进入超车区之前」释放，使增益覆盖区入口的超车判定（判定在入区时、距前车 < triggerGapSec 进行）：
-//  - 判定类（S10 黄金时刻 / S05 强行超车 / S09 连环超越）：距区入口 ≤ 1.0s 且前车在 0.6s 内才放；
-//  - 速度类（S01 氮气 / S03 尾流 / S06 出弯）：提前到 min(0.5×持续, 3s) 放，用于在入区前把差距缩进判定距离（前车 1.5s 内）；
-//  - 已在区内、前车在维修区、本区已判定失败时不放；其余技能（S02/S04/S07/S08）与基础版相同。
+//  - 判定类（skillKind = judge，如黄金时刻 / 强行超车 / 连环超越）：距区入口 ≤ 1.0s·k 且前车在 triggerGap + 0.1s·k 内才放；
+//  - 速度类（speed，如氮气 / 尾流 / 出弯）：提前到 min(0.5×持续, 3s·k) 放，用于在入区前把差距缩进判定距离（前车 1.5s·k 内）；
+//  - 已在区内、前车在维修区时不放；其余技能与基础版相同。k = 圈时 / 30（v1.3 为 0.5）。
 export class TimedAutoPlayer extends AutoPlayer {
   useSkills() {
     const r = this.r, p = r.player, hand = r.build.hand, tr = r.track, g = r.g.overtake;
@@ -83,17 +136,13 @@ export class TimedAutoPlayer extends AutoPlayer {
     let tz = Infinity, zi = -1;
     if (!tr.zoneAt(p.dist)) tr.zones.forEach((z, i) => { const t = fwd(pos, z.from, r.L) / v; if (t < tz) { tz = t; zi = i; } });
     const a = p.ahead, aOk = a && !a.inPit && !p.inPit && p.pos > 1;
-    const PRIO = ['S10', 'S05', 'S09', 'S01', 'S03', 'S06'];
-    const order = hand.map((c, i) => i).sort((x, y) => (PRIO.indexOf(hand[x].id) + 99) % 99 - (PRIO.indexOf(hand[y].id) + 99) % 99);
+    const k = this.k, kinds = hand.map(skillKind);
+    const order = hand.map((c, i) => i).sort((x, y) => kinds[x].prio - kinds[y].prio || x - y);
     for (const i of order) {
-      const c = hand[i], id = c.id, dur = typeof c.duration === 'number' ? c.duration : 0;
-      let use = false;
-      if (['S10', 'S05', 'S09'].includes(id)) use = aOk && tz <= 1.0 && p.gapAhead < g.triggerGapSec + 0.1;
-      else if (['S01', 'S03', 'S06'].includes(id)) use = aOk && tz <= Math.min(0.5 * dur, 3) && tz > 0.3 && p.gapAhead < 1.5;
-      else if (id === 'S08') use = !r.fixed && p.wear > 0.55;
-      else if (id === 'S04') use = !r.fixed && p.wear > 0.25 && p.wear < 0.7;
-      else if (id === 'S02') use = p.gapBehind < 0.5;
-      else if (id === 'S07') use = (r.pit.state === 'booked' || r.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
+      const c = hand[i], kind = kinds[i].kind, dur = typeof c.duration === 'number' ? c.duration : 0;
+      const use = this.commonUse(c, kind, () => kind === 'judge'
+        ? aOk && tz <= 1.0 * k && p.gapAhead < g.triggerGapSec + 0.1 * k
+        : aOk && tz <= Math.min(0.5 * dur, 3 * k) && tz > 0.3 * k && p.gapAhead < 1.5 * k);
       if (use) { r.input({ type: 'skill', i }); return; }
     }
   }

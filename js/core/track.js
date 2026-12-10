@@ -79,8 +79,11 @@ export class Track {
     // 3) 超车区（v1.2：判定点 judge = 区起点，end = 区终点；尾流段 slip → judge）/ 维修区
     const S = (pt, off) => wrap(this.ctrlS[pt] + (off || 0), this.L);
     this.zones = (def.overtakeZones || []).map((z, i) => {
-      const from = z.judgePoint != null ? S(z.judgePoint, z.judgeOffset) : S(z.fromPoint, z.fromOffset);
-      const to = z.endPoint != null ? S(z.endPoint, z.endOffset) : S(z.toPoint, z.toOffset);
+      let from = z.judgePoint != null ? S(z.judgePoint, z.judgeOffset) : S(z.fromPoint, z.fromOffset);
+      let to = z.endPoint != null ? S(z.endPoint, z.endOffset) : S(z.toPoint, z.toOffset);
+      // v1.3：判定点按 game.track.zonePosRatio 等比例放置（ratio × L），区长度保持折线定义的长度
+      const pr = def.posRatio && def.posRatio.zones && def.posRatio.zones[z.id];
+      if (pr != null) { const len = fwd(from, to, this.L); from = wrap(pr * this.L, this.L); to = wrap(from + len, this.L); }
       const slip = z.slipstreamFromPoint != null ? S(z.slipstreamFromPoint, z.slipstreamFromOffset) : null;
       // 内侧（用于探头选边）：判定点后 300 单位内曲率最大处的转向方向，+1 = 左
       let cmax = 0; for (let d = 0; d < 300; d += this.step) { const k = this.CURV[this.idx(from + d)]; if (Math.abs(k) > Math.abs(cmax)) cmax = k; }
@@ -88,7 +91,9 @@ export class Track {
     });
     const p = def.pit;
     this.pit = {
-      entry: S(p.entryPoint, p.entryOffset), exit: S(p.exitPoint, p.exitOffset), box: S(p.boxPoint, p.boxOffset),
+      entry: def.posRatio && def.posRatio.pitEntry != null ? wrap(def.posRatio.pitEntry * this.L, this.L) : S(p.entryPoint, p.entryOffset),
+      exit: def.posRatio && def.posRatio.pitExit != null ? wrap(def.posRatio.pitExit * this.L, this.L) : S(p.exitPoint, p.exitOffset),
+      box: S(p.boxPoint, p.boxOffset),
       laneOffset: p.laneOffset, ramp: p.rampLength, garages: p.garages || 10, garageSpacing: p.garageSpacing || 34,
     };
     this.pit.len = fwd(this.pit.entry, this.pit.exit, this.L);

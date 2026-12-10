@@ -1,4 +1,4 @@
-// 可设种子的 PRNG：mulberry32；比赛模拟 / 抽签 / AI 各用独立子流（§3.4）
+// 可设种子的 PRNG：mulberry32；比赛模拟 / 抽签 / AI / 起步各用独立子流（§3.4）
 export function mulberry32(a) {
   a = a >>> 0;
   const f = function () {
@@ -44,5 +44,7 @@ export function makeStreams(seed) {
     sim: new Rng(hashSeed(seed, 'sim')),
     draw: new Rng(hashSeed(seed, 'draw')),
     ai: new Rng(hashSeed(seed, 'ai')),
+    launch: new Rng(hashSeed(seed, 'launch')), // v1.3 §2.4：绿灯随机延迟 + AI 起步反应
+    pit: new Rng(hashSeed(seed, 'pit')), // v1.3 §6.3.1：换胎小游戏绿区位置 + AI 停车时间
   };
 }

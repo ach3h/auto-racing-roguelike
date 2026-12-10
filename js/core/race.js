@@ -26,15 +26,23 @@ export class Race {
     this.L = this.track.L;
     this.vRef = this.L / this.g.race.baseLapTime;
     this.stepN = 0; this.t = 0; this.raceT = 0;
-    this.phase = 'lights'; // lights → race → finished
+    this.phase = 'lights'; // lights（发车画面 / 4 灯 / 绿灯前）→ race（绿灯起）→ done
     this.lightsT = 0;
-    const sl = this.impl.startLights;
-    this.lightsDur = sl.count * sl.intervalSec + sl.holdSec;
+    // D15 LaunchSystem（v1.3 §2.4）：4 盏红灯每 0.5 s 一盏，全亮后随机 0.4–1.2 s（独立 launch 子流）同时转绿
+    const LC = this.g.launch || { enabled: false };
+    this.launchCfg = LC;
+    const allRed = LC.enabled ? (LC.redLights - 1) * LC.lightIntervalSec : 0;
+    this.greenAt = LC.enabled ? allRed + this.rng.launch.range(LC.greenDelayRangeSec[0], LC.greenDelayRangeSec[1]) : 0.5;
+    this.greenAt = Math.ceil(this.greenAt / DT - 1e-9) * DT; // 对齐到模拟步：绿灯亮起的那一步 = 反应时间零点
+    this.launch = { pressT: null, reaction: null, result: null, closed: false }; // result: perfect / normal / bad / auto / jump
+    this.pitGame = null; this.pitGames = []; // v1.3 §6.3.1 换胎时机小游戏（玩家本次停车的状态 / 每次结果）
     this.events = [];
     this.inputs = []; this.inputLog = []; this.replay = null;
     this.build = new Build(cfg);
     this.draw = new DrawSystem(cfg, this.rng.draw);
-    this.pointsPerLap = Math.round(this.g.draw.pointsPerLap / this.scale);
+    // v1.3 §4.1 圈奖励递增：reward(n) = base + step × floor((n−1) / everyLaps)；§12.2 圈数缩放：base、step ÷ s 取整，everyLaps = max(1, round(everyLaps × s))
+    const LR = this.g.draw.lapReward;
+    this.lapReward = LR ? { base: Math.round(LR.base / this.scale), step: Math.round(LR.step / this.scale), everyLaps: Math.max(1, Math.round(LR.everyLaps * this.scale)) } : { base: Math.round((this.g.draw.pointsPerLap || 10) / this.scale), step: 0, everyLaps: 1 };
     this.skillCd = 0;
     // 测试入口（仅无头/平衡测试用，正常游戏为 null）：{ TYR: 固定护胎值（磨损倍率只按它算，忽略零件/套装/技能的磨损修正）, s07: 'each'|'once'|'none'（每次 / 仅第一次预约进站时自动生效闪电进站） }
     this.fixed = opts.fixed || null; this.fixedS07Used = 0;
@@ -120,6 +128,8 @@ export class Race {
     if (!this.infinitePoints && this.draw.points < cost) return { ok: false, why: `差 ${cost - this.draw.points} 分`, short: true };
     return { ok: true };
   }
+  // 第 n 次过线的圈奖励（n = 1..laps−1；第 laps 次过线即完赛，不发）
+  lapRewardAt(n) { const R = this.lapReward; return R.base + R.step * Math.floor((n - 1) / R.everyLaps); }
   canPit() {
     const p = this.player;
     if (this.phase !== 'race' || p.finished) return false;
@@ -129,6 +139,8 @@ export class Race {
   doInput(a) {
     const p = this.player, D = this.draw;
     switch (a.type) {
+      case 'launch': return this.pressLaunch();
+      case 'pitTap': return this.pitTap();
       case 'draw': {
         if (!this.canDraw().ok) return false;
         const cost = D.nextCost();
@@ -156,11 +168,11 @@ export class Race {
         return true;
       }
       case 'skill': {
-        if (this.phase !== 'race' || p.finished || this.skillCd > 0) return false;
+        if (this.phase !== 'race' || p.finished || this.skillCd > 0 || this.skillsLocked()) return false;
         const card = this.build.hand[a.i]; if (!card) return false;
         this.build.hand.splice(a.i, 1);
         this.useSkill(card);
-        this.skillCd = Math.max(0.5, this.g.build.skillGlobalCooldownSec + this.build.mods.skillCooldownDelta);
+        this.skillCd = Math.max(this.impl.skillCooldownMinSec ?? 0.3, this.g.build.skillGlobalCooldownSec + this.build.mods.skillCooldownDelta);
         this.skillCdMax = this.skillCd;
         return true;
       }
@@ -169,9 +181,9 @@ export class Race {
           this.pit.state = 'booked'; this.emit({ type: 'pitBooked' });
           const F = this.fixed;
           // 测试入口注入闪电进站，视同"抽到"：同样受每局限一次约束（已抽到/已注入过就不再给；--s07 each 也最多一次）
-          const s07 = this.build.cardById.S07;
-          if (F && s07 && (F.s07 === 'each' || F.s07 === 'once') && !this.buffHas(p, 'pitSaving') && !(s07.oncePerRace && this.draw.removed.has('S07'))) {
-            if (s07.oncePerRace) this.draw.removed.add('S07');
+          const s07 = this.cfg.cards.cards.find((x) => x.type === 'skill' && x.effects.some((e) => e.key === 'pitSaving'));
+          if (F && s07 && (F.s07 === 'each' || F.s07 === 'once') && !this.buffHas(p, 'pitSaving') && !(s07.oncePerRace && this.draw.removed.has(s07.id))) {
+            if (s07.oncePerRace) this.draw.removed.add(s07.id);
             this.useSkill(s07); this.fixedS07Used++;
           }
           return true;
@@ -189,11 +201,59 @@ export class Race {
     }
   }
 
+  // ---------- 起步（D15，v1.3 §2.4 修订：startOnPress 三档）----------
+  // 车在玩家按"起步"时才出发：反应时间 = 实际起步延迟。≤ perfectWindowSec 完美（冲刺 + 特写）；≤ normalWindowSec 正常；更慢 = 糟糕（轮胎空转）；
+  // autoStartAfterSec 内没按 → 自动糟糕起步；绿灯前按 = 抢跑：按键作废，绿灯后 jumpStart.holdSec 自动起步并按糟糕处理。按键按模拟步记入输入日志 ⇒ 可复现
+  pressLaunch() {
+    const LC = this.launchCfg, L = this.launch, p = this.player;
+    if (!LC.enabled || L.closed || L.pressT != null) return false;
+    L.pressT = this.lightsT;
+    if (this.phase === 'lights') { // 绿灯前：抢跑
+      L.result = 'jump'; L.closed = true; L.jumped = true;
+      this.emit({ type: 'launch', result: 'jump', text: LC.jumpStart.popText, player: true });
+      return true;
+    }
+    const react = L.pressT - this.greenAt, eps = 1e-9;
+    L.reaction = react; L.closed = true;
+    L.result = react <= LC.perfectWindowSec + eps ? 'perfect' : react <= LC.normalWindowSec + eps ? 'normal' : 'bad';
+    this.startPlayer(L.result, react);
+    return true;
+  }
+  // 玩家车出发（raceT = 起步延迟），按档位挂 launch buff（与技能 / 套装速度倍率相乘，不受技能持续加成影响）
+  startPlayer(result, delay) {
+    const LC = this.launchCfg, p = this.player, L = this.launch;
+    p.startDelay = Math.max(0, delay);
+    const B = result === 'perfect' ? LC.perfect : (result === 'bad' || result === 'auto' || (result === 'jump' && LC.jumpStart.applyBad)) ? LC.bad : null;
+    if (B) p.pendingLaunch = { id: 'LAUNCH', name: B.popText, effects: [{ key: 'speedMul', value: B.speedMul }], t: B.durationSec, max: B.durationSec, dist: null, untilPit: false, src: 'launch', trail: B.trail || null, fx: B.fx || null };
+    if (result === 'perfect') this.triggerCamera('zoom', { reason: B.popText, trail: (this.impl.trailColors || {})[B.trail] || null, fixedDur: B.closeUpSec });
+    if (result !== 'jump') this.emit({ type: 'launch', result, reaction: L.reaction, text: result === 'perfect' ? LC.perfect.popText : (result === 'bad' || result === 'auto') ? LC.bad.popText : null, player: true });
+  }
+  // 绿灯：AI 随机起步反应（launch 子流；激进型取两次随机较小值，aggressiveJumpStartChance 概率抢跑 → 等 jumpStartHoldSec）
+  onGreen() {
+    const LC = this.launchCfg, rl = this.rng.launch;
+    for (const c of this.cars) {
+      if (c.isPlayer) {
+        if (!LC.enabled) c.startDelay = 0;
+        else if (this.launch.jumped) this.startPlayer('jump', LC.jumpStart.holdSec);
+        else c.startDelay = Infinity; // 等玩家按键
+        continue;
+      }
+      if (!LC.enabled) { c.startDelay = 0; continue; }
+      const A = LC.ai, [r0, r1] = A.reactionRangeSec;
+      let d = rl.range(r0, r1);
+      if (c.type === 'aggressive') {
+        if (A.aggressiveBias === 'minOfTwo') d = Math.min(d, rl.range(r0, r1));
+        if (rl.chance(A.aggressiveJumpStartChance)) { d = A.jumpStartHoldSec; c.jumpStart = true; this.emit({ type: 'launch', result: 'jump', text: LC.jumpStart.popText, car: c.idx, player: false }); }
+      }
+      c.startDelay = d;
+    }
+  }
+
   // ---------- 技能 / buff（EffectSystem）----------
   useSkill(card) {
     const p = this.player, m = this.build.mods;
     const durMul = 1 + m.skillDurationBonus;
-    const buff = { id: card.id, name: card.name, effects: card.effects, t: null, dist: null, untilPit: false, src: 'skill' };
+    const buff = { id: card.id, name: card.name, effects: card.effects, t: null, dist: null, untilPit: false, src: 'skill', trail: card.trail || null, trailColor: (card.camera && card.camera.trail) || null };
     if (typeof card.duration === 'number') buff.t = card.duration * durMul;
     else if (card.duration && card.duration.laps) buff.dist = card.duration.laps * this.L;
     else if (card.duration && card.duration.untilPit) buff.untilPit = true;
@@ -231,7 +291,8 @@ export class Race {
     if (this.simSpeed > cc.disableAboveSimSpeed) return false;
     if (this.cam.active || this.cam.cooldown > 0) return false;
     this.cam.active = true; this.cam.t = 0; this.cam.type = type;
-    this.cam.dur = Math.min(cc.maxDurationSec, cc.zoomInSec + cc.holdSec + cc.zoomOutSec);
+    this.cam.dur = o.fixedDur || Math.min(cc.maxDurationSec, cc.zoomInSec + cc.holdSec + cc.zoomOutSec);
+    this.cam.hold = Math.max(0, this.cam.dur - cc.zoomInSec - cc.zoomOutSec);
     this.cam.cooldown = cc.cooldownSec; this.cam.reason = o.reason || '';
     if (o.flash) this.cam.flash = 0.12;
     this.emit({ type: 'camera', cam: type, reason: o.reason });
@@ -243,8 +304,8 @@ export class Race {
     const t = c.t;
     let k;
     if (t < cc.zoomInSec) k = t / cc.zoomInSec;
-    else if (t < cc.zoomInSec + cc.holdSec) k = 1;
-    else k = Math.max(0, 1 - (t - cc.zoomInSec - cc.holdSec) / cc.zoomOutSec);
+    else if (t < cc.zoomInSec + (c.hold ?? cc.holdSec)) k = 1;
+    else k = Math.max(0, 1 - (t - cc.zoomInSec - (c.hold ?? cc.holdSec)) / cc.zoomOutSec);
     k = k * k * (3 - 2 * k);
     return { k, zoom: 1 + (cc.zoomScale - 1) * k };
   }
@@ -259,8 +320,17 @@ export class Race {
     this.stepN++; this.t += dt;
     if (this.phase === 'lights') {
       this.lightsT += dt;
-      if (this.lightsT >= this.lightsDur) { this.phase = 'race'; this.emit({ type: 'go' }); }
+      const LC = this.launchCfg;
+      if (LC.enabled) { const n = Math.min(LC.redLights, Math.floor(this.lightsT / LC.lightIntervalSec + 1e-9) + 1); if (n !== this.redLit) { this.redLit = n; this.emit({ type: 'redLight', n }); } }
+      if (this.lightsT >= this.greenAt - 1e-9) { this.phase = 'race'; this.onGreen(); this.emit({ type: 'go' }); }
       return;
+    }
+    if (this.phase === 'race') {
+      this.lightsT += dt;
+      const LC = this.launchCfg, L = this.launch;
+      if (LC.enabled && !L.closed && this.lightsT - this.greenAt >= LC.autoStartAfterSec - 1e-9) { L.closed = true; L.result = 'auto'; L.reaction = LC.autoStartAfterSec; this.startPlayer('auto', LC.autoStartAfterSec); }
+      const p = this.player;
+      if (p.pendingLaunch && this.raceT >= p.startDelay - 1e-9) { p.buffs.push(p.pendingLaunch); p.pendingLaunch = null; }
     }
     if (this.phase === 'done') return;
     this.raceT += dt;
@@ -271,7 +341,7 @@ export class Race {
     if (this.cam.trail) { this.cam.trail.t -= dt; if (this.cam.trail.t <= 0) this.cam.trail = null; }
     if (this.skillCd > 0) this.skillCd = Math.max(0, this.skillCd - dt);
     const D = this.draw;
-    if (D.offer && !this.cam.active && this.pit.state !== 'choose') {
+    if (D.offer && !this.cam.active && this.pit.state !== 'choose' && !(this.pitGame && this.pitGame.sweeping && this.g.pit.miniGame.pauseDrawTimeout)) {
       D.offer.t -= dt;
       if (D.offer.t <= 0) { const cost = D.offer.cost; D.offer = null; D.stats.timeouts++; this.emit({ type: 'offerClose', reason: 'timeout', cost }); }
     }
@@ -300,7 +370,7 @@ export class Race {
       }
       c.st = st; c.pace = pace;
       const cliff = c.isPlayer ? this.build.mods.cliffMul : 1;
-      let lt = this.g.race.baseLapTime - A.kPace * (pace - A.base) + tireLoss(T, c.compound, c.lapStartWear, cliff) + c.noise;
+      let lt = (A.kPaceRelative != null ? this.g.race.baseLapTime * (1 - A.kPaceRelative * (pace - A.base)) : this.g.race.baseLapTime - A.kPace * (pace - A.base)) + tireLoss(T, c.compound, c.lapStartWear, cliff) + c.noise;
       if (c.isPlayer) lt += this.buffSum(c, 'lapTimeDelta');
       if (c.pushing) lt += c.pers.pushLapDelta;
       c.tLap = lt;
@@ -361,7 +431,7 @@ export class Race {
     for (const c of act) {
       setW(c);
       const b = c.behind; if (!b || !b.pullSide || b.passT > 0) continue;
-      const blocker = (c.pers && c.pers.blockGapSec && c.gapBehind <= c.pers.blockGapSec) || (c.isPlayer && c.buffs.some((x) => x.id === 'S02') && c.gapBehind <= G.pullOutGapSec);
+      const blocker = (c.pers && c.pers.blockGapSec && c.gapBehind <= c.pers.blockGapSec) || (c.isPlayer && c.buffs.some((x) => x.src === 'skill' && x.effects.some((e) => e.key === 'stat' && e.stat === 'DEF')) && c.gapBehind <= G.pullOutGapSec);
       if (blocker) c.latTarget = clamp(c.latTarget + b.pullSide * G.defenderCloseDoor * cw);
     }
     // 3) 并排：纵向重叠（< 1 车长）的车横向间距 ≥ sideBySideMinGap；最多 maxAbreast 辆并排
@@ -444,7 +514,8 @@ export class Race {
         const special = skill || p <= 0.35 || newPos <= 3;
         this.emit({ type: 'pass', by: c.idx, on: a.idx, p, zone: z.id, special, newPos });
         if (special) {
-          const trailBuff = c.buffs.find((b) => b.id === 'S10') ? '#ffd23c' : (c.buffs.find((b) => b.id === 'S01') ? '#3cf0ff' : null);
+          const tb = c.buffs.find((b) => b.trailColor && b.effects.some((e) => e.key === 'overtakeAlways')) || c.buffs.find((b) => b.trailColor && b.effects.some((e) => e.key === 'speedMul'));
+          const trailBuff = tb ? tb.trailColor : null;
           this.triggerCamera(newPos === 1 || this.buffHas(c, 'overtakeAlways') ? 'follow' : 'zoom', { reason: newPos === 1 ? '夺得 P1！' : p <= 0.35 ? '逆袭超车！' : '超车！', trail: trailBuff });
         }
       } else this.emit({ type: 'pass', by: c.idx, on: a.idx, p, zone: z.id, special: false, npc: true });
@@ -460,8 +531,7 @@ export class Race {
   // 移动 + 计圈 + 进站 + 磨损
   move(dt) {
     const O = this.g.overtake, I = this.impl, L = this.L, tr = this.track, P = this.g.pit;
-    const startRamp = Math.min(1, this.raceT / 2.0);
-    const ramp = startRamp * startRamp * (3 - 2 * startRamp);
+    const rampSec = this.impl.startRampSec || 2.0;
     const order = this.cars.slice().sort((x, y) => (y.dist - x.dist) || (x.idx - y.idx));
     const newDist = new Map();
     for (const c of order) {
@@ -502,14 +572,16 @@ export class Race {
           const pen = (1 - O.dirtyAirCornerMul) * (c.isPlayer ? this.build.mods.dirtyAirMul : 1);
           v *= 1 - pen;
         }
-        v *= ramp;
+        { const sr = Math.max(0, Math.min(1, (this.raceT - (c.startDelay || 0)) / rampSec)); v *= sr * sr * (3 - 2 * sr); } // 起步：反应延迟后起步加速
         if (c.slowT > 0) { v -= c.slowRate; c.slowT -= dt; }
         const passing = c.passT > 0 && c.ahead && c.ahead.idx === c.passTarget;
         if (c.passT > 0) { v += c.passBoost; c.passT -= dt; }
         // 跟车锁定：追到 0.25s 内又没赢下判定 → 速度不超过前车
         if (c.ahead && !passing && c.passTarget !== c.ahead.idx) {
           // 同一条线（横向重叠）：followLockGapSec 内速度不超过前车；横向错开：可开到并排，但没赢判定不能领先（硬约束见下）
-          if (this.sameLine(c, c.ahead) && c.gapAhead < O.followLockGapSec) v = Math.min(v, c.ahead.v);
+          // v1.3：followLockGapSec 0.06 s ≈ 14 单位 < 车长 30 → 锁定距离下限取车身硬间距（minGapSec·vRef）+ lockMarginU
+          const lockSec = Math.max(O.followLockGapSec, I.minGapSec + (I.followLockMarginU || 0) / this.vRef);
+          if (this.sameLine(c, c.ahead) && c.gapAhead < lockSec) v = Math.min(v, c.ahead.v);
         }
         if (c.passT <= 0) c.passTarget = -1;
         v = Math.max(0, v);
@@ -610,6 +682,7 @@ export class Race {
   }
   enterPit(c) {
     const tr = this.track, P = this.g.pit;
+    c._pitLap = true;
     c.inPit = true; c.pitPhase = 'lane'; c.pitProg = 0;
     let lane = P.laneTimeSec;
     if (c.isPlayer) {
@@ -629,14 +702,33 @@ export class Race {
     c.pitProg += ds;
     if (c.pitPhase === 'lane' && c.pitProg >= tr.pit.boxDist + ((c.idx % tr.pit.garages) - 4) * tr.pit.garageSpacing) { // 停到自己车队的车库前
       c.pitPhase = 'stop'; c.pitTimer = P.stationarySec;
+      const MG = P.miniGame;
+      if (MG && MG.enabled) {
+        if (c.isPlayer) { // 时机条：绿区中心随机（pit 子流），指针 sweepSec 走一趟；点击或走完前停车时间未定
+          const center = this.rng.pit.range(MG.greenCenterRange[0], MG.greenCenterRange[1]);
+          this.pitGame = { t: 0, center, sweeping: true, tapT: null, result: null, stopSec: null };
+          c.pitTimer = Infinity;
+          this.emit({ type: 'pitGameStart', center });
+        } else { // AI：停车时间均匀随机，激进型取两次较小值（偏短）
+          const [a, b] = MG.aiStationaryRangeSec; let d = this.rng.pit.range(a, b);
+          if (c.type === 'aggressive') d = Math.min(d, this.rng.pit.range(a, b));
+          c.pitTimer = d;
+        }
+      }
       if (c.isPlayer && this.pit.state === 'choose') { this.pit.state = 'inPit'; c.pitNext = c.pitNext || c.compound; }
       this.emit({ type: 'pitStop', car: c.idx, player: c.isPlayer });
     } else if (c.pitPhase === 'stop') {
+      const G = c.isPlayer && this.pitGame;
+      if (G && G.sweeping) {
+        G.t += dt;
+        if (G.t >= P.miniGame.sweepSec - 1e-9) this.resolvePitGame('miss', null); // 1.0 s 内没点 = 失手
+      }
       c.pitTimer -= dt;
       if (c.pitTimer <= 0) {
         c.compound = c.pitNext || c.compound; c.wear = 0; c.lapStartWear = 0; c.lapsOnTires = 0; c.stops++;
         c.tiresUsed.push(c.compound);
         c.pitPhase = 'out';
+        if (c.isPlayer && this.pitGame) this.pitGame.done = true;
         this.emit({ type: 'pitGo', car: c.idx, player: c.isPlayer, c: c.compound });
       }
     } else if (c.pitPhase === 'out' && c.pitProg >= tr.pit.len) {
@@ -644,11 +736,38 @@ export class Race {
       if (c.isPlayer) { this.pit.state = 'idle'; this.emit({ type: 'pitExit' }); }
     }
   }
+  // ---------- 换胎时机小游戏（v1.3 §6.3.1 / D16）----------
+  // 一次机会：金区 = 点击即出站；绿区 = 点击时刻 + hitExtraSec；绿区外 / 太早 / 没点 = 固定 missStationarySec（从停车起算）
+  pitTap() {
+    const G = this.pitGame, MG = this.g.pit.miniGame;
+    if (!G || !G.sweeping) return false;
+    const f = G.t / MG.sweepSec, d = Math.abs(f - G.center), eps = 1e-9;
+    const res = d <= MG.goldWidth / 2 + eps ? 'perfect' : d <= MG.greenWidth / 2 + eps ? 'hit' : 'miss';
+    this.resolvePitGame(res, G.t);
+    return true;
+  }
+  resolvePitGame(res, tapT) {
+    const G = this.pitGame, MG = this.g.pit.miniGame, p = this.player;
+    G.sweeping = false; G.tapT = tapT; G.result = res;
+    const total = res === 'perfect' && MG.goldLeaveOnTap ? G.t : res === 'hit' ? G.t + MG.hitExtraSec : MG.missStationarySec;
+    G.stopSec = total;
+    p.pitTimer = Math.max(0, total - G.t);
+    this.pitGames.push({ result: res, stopSec: +total.toFixed(3), tap: tapT != null ? +(tapT / MG.sweepSec).toFixed(3) : null, center: +G.center.toFixed(3) });
+    this.emit({ type: 'pitGame', result: res, stopSec: total, tap: tapT });
+  }
+  // 技能手牌禁用：停在车位换胎期间（§6.3.1）
+  skillsLocked() { const p = this.player, MG = this.g.pit.miniGame; return !!(MG && MG.enabled && p.inPit && p.pitPhase === 'stop'); }
   lineCross(c) {
     c.lapsDone++;
     const lt = this.raceT - c.lapStartT; c.lapStartT = this.raceT;
     c.lapTimes.push(lt);
     if (c.lapsDone > 1 || true) { if (c.bestLap == null || lt < c.bestLap) c.bestLap = lt; }
+    if (c.isPlayer) { // 有效 Pace（§12.3 有效层）：由实际圈时反推，扣掉轮胎损失；含速度倍率、技能、车流，进站圈不计
+      const A = this.g.attributes, T0 = this.g.race.baseLapTime, kr = A.kPaceRelative ?? A.kPace / T0;
+      const tl = tireLoss(this.g.tires, c.compound, c.lapStartWear, this.build.mods.cliffMul);
+      c._effPace = c._pitLap ? null : +(((1 - (lt - tl) / T0) / kr)).toFixed(1);
+      c._pitLap = false;
+    }
     c.lapStartWear = c.wear;
     c.lapsOnTires++;
     c.noise = this.sampleNoise(c);
@@ -660,10 +779,11 @@ export class Race {
     }
     if (c.isPlayer) {
       const D = this.draw;
-      const gain = this.pointsPerLap + this.build.mods.pointsPerLapBonus;
+      const gain = this.lapRewardAt(c.lapsDone) + this.build.mods.pointsPerLapBonus;
+      D.stats.lapPoints = (D.stats.lapPoints || 0) + gain;
       D.points += gain; D.onLapCross();
       this.emit({ type: 'lap', lap: c.lapsDone + 1, gain, lapTime: lt, final: c.lapsDone + 1 === this.laps });
-      this.log.laps.push({ lap: c.lapsDone, pos: c.pos, lapTime: +lt.toFixed(3), pace: +c.pace.toFixed(2), points: D.points, wear: +c.wear.toFixed(3) });
+      this.log.laps.push({ lap: c.lapsDone, pos: c.pos, lapTime: +lt.toFixed(3), pace: +c.pace.toFixed(2), effPace: c._effPace, gain, points: D.points, wear: +c.wear.toFixed(3) });
     }
   }
   updateOrder() {
@@ -690,6 +810,9 @@ export class Race {
       fastestLap: p.bestLap, passes: p.stats.passes, passFails: p.stats.fails, passedBy: p.stats.passedBy,
       draws: this.draw.stats.draws, timeouts: this.draw.stats.timeouts, skips: this.draw.stats.skips,
       stops: p.stops, strategy: p.tiresUsed.join('→'), build: this.build.snapshot(),
+      pitGames: this.pitGames,
+      launch: { result: this.launch.result, reaction: this.launch.reaction != null ? +this.launch.reaction.toFixed(3) : null, greenAt: +this.greenAt.toFixed(3) },
+      lapPoints: this.draw.stats.lapPoints || 0,
       order: this.order.map((c) => ({ name: c.name, idx: c.idx, type: c.type, time: c.finishT, laps: c.lapsDone, best: c.bestLap, stops: c.stops, tires: c.tiresUsed.join('→') })),
       championship: null, // 预留：多站锦标赛（站数、累计积分）
     };

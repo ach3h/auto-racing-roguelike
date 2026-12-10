@@ -233,7 +233,7 @@
   },
   "carLength": 30,
   "pixelsPerUnit": 1.2,
-  "geometryId": "morningstar-v1.2",
+  "geometryId": "morningstar-v1.3",
   "lengthFrom": "game.track.lengthUnits",
   "carWidth": 14.2,
   "racingLine": {
