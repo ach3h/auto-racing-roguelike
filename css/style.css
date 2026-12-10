@@ -207,3 +207,32 @@ body:not(.ready) #btn-start { pointer-events: none; opacity: .7; }
 #zonehint img { width: 52px; height: 28px; image-rendering: pixelated; display: block; margin-bottom: 2px; }
 #zonehint.on { animation: zonePulse .5s steps(2) infinite; }
 @keyframes zonePulse { 50% { background: #fff3b0; } }
+
+/* v1.3 起步（§2.4 / §9.3）：4 灯 + 绿灯；起步键 4 态：wait 红色呼吸 / go 绿 / done 已按 / jump 抢跑灰 */
+#lights i.green { background: #22e05a; box-shadow: 0 0 12px #2f6; }
+#launchPanel { position: absolute; left: 0; right: 0; bottom: 0; top: 44px; background: #0a0c14; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 10px 12px; gap: 8px; z-index: 5; transition: opacity 0.35s; }
+#launchPanel.fade { opacity: 0; pointer-events: none; }
+#launchInfo { text-align: center; color: #c9cfdc; font-size: 12px; }
+#btn-launch { height: 112px; font-size: 32px; letter-spacing: 8px; border: 3px solid #000; color: #fff; box-shadow: 0 4px 0 #000; }
+#btn-launch.wait { background: #8a1d1d; animation: lbreathe 1s ease-in-out infinite; }
+#btn-launch.go { background: #1fae4b; }
+#btn-launch.done { background: #3a4a66; }
+#btn-launch.jump { background: #555; color: #bbb; }
+#btn-launch:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+@keyframes lbreathe { 0%, 100% { filter: brightness(0.8); } 50% { filter: brightness(1.25); } }
+#launchReact { text-align: center; font-size: 16px; color: #fff; min-height: 18px; }
+.float.grey { color: #b8bcc6; }
+
+/* v1.3 §6.3.1 换胎时机条 */
+#pitGame { position: absolute; left: 0; right: 0; bottom: 0; top: 44px; background: #0a0c14; display: flex; flex-direction: column; justify-content: center; padding: 10px 12px; gap: 10px; z-index: 6; touch-action: manipulation; }
+#pitGame.fade { opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#pgTitle { text-align: center; color: #e8ecf4; font-size: 13px; }
+#pgTitle b { color: #2fe06a; } #pgTitle b.g { color: #ffd23a; }
+#pgBar { position: relative; height: 56px; background: #2a2f3d; border: 3px solid #000; box-shadow: inset 0 -6px 0 #1b1f29; }
+#pgGreen { position: absolute; top: 0; bottom: 0; background: #1fae4b; }
+#pgGold { position: absolute; top: 0; bottom: 0; background: #ffd23a; }
+#pgPtr { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #000; }
+#pgRes { text-align: center; font-size: 18px; min-height: 22px; color: #fff; }
+#pgRes.perfect { color: #ffd23a; } #pgRes.miss { color: #ff4a4a; }
+#hand.locked { opacity: 0.45; filter: grayscale(1); pointer-events: none; }
+#pitGame.half { top: auto; height: 132px; }

@@ -100,6 +100,7 @@ export class Renderer {
     const r = this.race;
     for (const e of evs) {
       if (e.type === 'pass') { const c = r.cars[e.by]; const q = r.track.pose(c.dist, c.lateral); this.spawn('spark', q.x, q.y, e.npc ? 2 : 6); if (!e.npc) this.flashT = 1 / 60; this.cheerAt(((c.dist % r.L) + r.L) % r.L); }
+      if (e.type === 'pitGame' && e.result === 'perfect') { const c = r.player; const q = r.track.pose(c.dist, c.lateral); this.spawn('spark', q.x, q.y, 10); this.flashT = 1 / 60; } // 千斤顶落下闪光（A17 待美术）
       if (e.type === 'pitStop') { const c = r.cars[e.car]; const q = r.track.pose(c.dist, c.lateral); this.spawn('pitsmoke', q.x, q.y, 6); }
       if (e.type === 'fx' && e.kind === 'flash') this.flashT = 0.1;
       if (e.type === 'lap' || e.type === 'finish' || e.type === 'go') this.cheerAt(0); // 过线 / 发车：主直道看台欢呼
@@ -107,12 +108,13 @@ export class Renderer {
   }
   // 拖尾配色来源（§10）：技能氮气=nitro 青白、赤焰套装氮气=chiyan 橙红、连环超越=chain 品红、黄金时刻=gold
   trailKind(p) {
-    const ids = p.buffs.map((b) => b.id + ':' + b.name);
-    if (p.buffs.some((b) => b.id === 'S10')) return 'gold';
-    if (p.buffs.some((b) => b.id === 'NITRO' && b.name === '连环氮气')) return 'chain';
-    if (p.buffs.some((b) => b.id === 'NITRO' && b.name === '赤焰氮气')) return 'chiyan';
-    if (p.buffs.some((b) => b.id === 'S01')) return 'nitro';
-    return ids.length && 0;
+    const K = new Set();
+    for (const b of p.buffs) {
+      if (b.trail) K.add(b.trail === 'nitroCyanWhite' ? 'nitro' : b.trail); // 卡牌 trail 字段 / 完美起步
+      else if (b.id === 'NITRO') K.add(b.name === '连环氮气' ? 'chain' : b.name === '赤焰氮气' ? 'chiyan' : 'nitro');
+    }
+    for (const k of ['gold', 'chain', 'chiyan', 'nitro']) if (K.has(k)) return k;
+    return 0;
   }
   // ---- 观众（美术整图模式）：按 props.standModules 把同一看台的模块预拼成整段条带 × 4 帧（帧 3 = 欢呼），按 crowd_palette 换色 ----
   buildCrowdStrips() {
@@ -293,6 +295,7 @@ export class Renderer {
       // 压路肩烟尘（弯道、贴近白线）
       if (FX.kerbdust && !v.car.inPit && r.phase === 'race' && r.track.segAt(v.car.dist) === 1 && Math.abs(v.car.lateral) > r.track.widthAt(v.car.dist) / 2 - 0.8 * r.track.carWidth && Math.random() < dt * 3) this.spawn('kerbdust', v.q.x - Math.cos(v.q.h) * 14, v.q.y - Math.sin(v.q.h) * 14, 1);
       if (v.car.wear >= 1 && Math.random() < 0.15) this.spawn('tiresmoke', v.q.x, v.q.y, 1);
+      if (v.car.isPlayer && v.car.buffs.some((b) => b.fx === 'wheelSmoke') && Math.random() < 0.6) this.spawn('tiresmoke', v.q.x - Math.cos(v.q.h) * 12, v.q.y - Math.sin(v.q.h) * 12, 2); // 糟糕起步：后轮白烟
     }
     // 并排火花：纵向重叠且横向间距 < sparkLateralGap 车宽 → 每对 1–2 次/秒；玩家缠斗对象之间画 ⚔
     if (r.phase === 'race') {
@@ -335,7 +338,8 @@ export class Renderer {
       const [gx, gy] = this.worldToScreen(g0.x, g0.y), WD = (this.art.themes.A && this.art.themes.A.wide) || {};
       if (gx > -120 && gx < W + 120 && gy > -120 && gy < H + 120) {
         const a = g0.h + c.rot - Math.PI / 2, z = c.zoom, ca = Math.cos(a), sa = Math.sin(a); // 贴图 +y = 行进方向
-        const sl = this.cfg.impl.startLights, lit = r.phase === 'lights' ? Math.min(sl.count, Math.floor(r.lightsT / sl.intervalSec)) : (r.raceT < 1.0 ? 6 : 0);
+        // 灯板帧：0 全灭，1–5 依次点亮，6 全绿（美术现为五灯；v1.3 规格四灯 → 用帧 1–4，第 5 盏不亮，待美术出四灯版）
+        const lit = r.phase === 'lights' ? (r.launchCfg.enabled ? Math.min(r.launchCfg.redLights, r.redLit || 0) : 0) : (r.raceT < 1.0 ? 6 : 0);
         const beam = WD.gantry_beam && WD.gantry_beam.img, scr = WD.gantry_screen && WD.gantry_screen.img, lights = WD.gantry_lights && WD.gantry_lights.img;
         if (beam) {
           ctx.globalAlpha = 0.25; ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx + 3, gy + 3); ctx.fillStyle = '#02025a'; ctx.fillRect(-beam.width / 2, -beam.height / 2, beam.width, beam.height); ctx.globalAlpha = 1;
@@ -395,7 +399,7 @@ export class Renderer {
       if (FX.speedlines) { ctx.globalAlpha = k; const fw = FX.speedlines.width / 3; ctx.drawImage(FX.speedlines, (Math.floor(r.t * 12) % 3) * fw, 0, fw, FX.speedlines.height, 0, 0, W, H); ctx.globalAlpha = 1; }
     }
     // 加强速度线（屏幕空间，6 帧）：氮气 / 极速技能时
-    if (FX.speedlines_hi && !r.cam.active && p.buffs.some((b) => b.id === 'NITRO' || b.id === 'S01' || b.id === 'S10')) {
+    if (FX.speedlines_hi && !r.cam.active && p.buffs.some((b) => b.effects.some((e) => e.key === 'speedMul' && e.value > 1))) {
       const fw = FX.speedlines_hi.width / 6; ctx.globalAlpha = 0.85; ctx.drawImage(FX.speedlines_hi, (Math.floor(r.t * 12) % 6) * fw, 0, fw, FX.speedlines_hi.height, 0, 0, W, H); ctx.globalAlpha = 1;
     }
     // 超车瞬间白色闪光 1 帧（代码 fillRect）

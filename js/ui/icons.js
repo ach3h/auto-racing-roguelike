@@ -9,7 +9,6 @@ const G = {
   SKILL: ['.......##.......', '......####......', '.....######.....', '....###..###....', '...###....###...', '..######..####..', '.#######..#####.', '################', '.#######..#####.', '..######..####..', '...###....###...', '....###..###....', '.....######.....', '......####......', '.......##.......', '................'],
   BOLT: ['.........###....', '........###.....', '.......###......', '......###.......', '.....#######....', '....#######.....', '.......###......', '......###.......', '.....###........', '....###.........', '...##...........', '..#.............', '................', '................', '................', '................'],
 };
-const SKILL_GLYPH = { S01: 'BOLT', S02: 'AERO', S03: 'BOLT', S04: 'SUS', S05: 'SKILL', S06: 'GBX', S07: 'ECU', S08: 'BRK', S09: 'SKILL', S10: 'SKILL' };
 const cache = new Map();
 export function iconURL(card, meta, assets) {
   const over = assets && assets.ui && assets.ui.icons && assets.ui.icons[card.id];
@@ -19,10 +18,10 @@ export function iconURL(card, meta, assets) {
   const x = c.getContext('2d');
   const bc = card.brand ? meta.brands[card.brand].color : card.type === 'part' ? '#d8d8d8' : meta.rarities[card.rarity].color;
   x.fillStyle = card.type === 'skill' ? '#1d2b53' : '#2a2c33'; x.fillRect(0, 0, 16, 16);
-  const g = G[card.type === 'part' ? card.slot : (SKILL_GLYPH[card.id] || 'SKILL')];
+  const g = G[card.type === 'part' ? card.slot : (G[card.glyph] ? card.glyph : 'SKILL')];
   x.fillStyle = card.type === 'skill' ? meta.rarities[card.rarity].color : bc;
   for (let yy = 0; yy < 16; yy++) for (let xx = 0; xx < 16; xx++) if (g[yy][xx] === '#') x.fillRect(xx, yy, 1, 1);
-  if (card.id === 'P15') { x.fillStyle = '#ffc21a'; x.fillRect(0, 0, 16, 2); x.fillRect(0, 14, 16, 2); }
+  if ((card.effects || []).some((e) => e.key === 'wildcardBrand')) { x.fillStyle = '#ffc21a'; x.fillRect(0, 0, 16, 2); x.fillRect(0, 14, 16, 2); }
   const url = c.toDataURL();
   cache.set(card.id, url);
   return url;

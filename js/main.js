@@ -71,12 +71,20 @@ function injectArtCss(A) {
   document.body.classList.add('art');
 }
 
+// 配置校验失败：在页面上直接列出错误（改 cards.json 后最常见的问题）
+function showConfigError(e) {
+  const d = document.createElement('pre');
+  d.style.cssText = 'position:fixed;inset:0;z-index:999;margin:0;padding:16px;background:#200;color:#fcc;font:13px/1.5 monospace;white-space:pre-wrap;overflow:auto';
+  d.textContent = (e.configErrors ? '配置校验失败（config/cards.json / sets.json）：\n\n· ' + e.configErrors.join('\n· ') : String(e.stack || e)) + '\n\n改完后刷新；也可以在 game/ 下运行 node tools/validate_config.mjs';
+  document.body.appendChild(d);
+}
 // ---------- 启动 ----------
 async function boot() {
   CFG = await loadConfig(browserFetchJson);
   // 默认 = game.json（规格 v1.2 §12.1）+ config/balance.json 开发调参层；?balance=spec 不叠加 = 纯规格数值
   if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
-  prepareConfig(CFG);
+  try { prepareConfig(CFG); } catch (e) { showConfigError(e); throw e; }
+  for (const w of CFG._validation.warnings) console.warn('[config] ' + w);
   injectArtCss(CFG.assets);
   try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
   await preloadAll(CFG.assets);
@@ -88,7 +96,7 @@ async function boot() {
   R = new Renderer($('world'), CFG, ART, Object.fromEntries(Object.entries(ICON_IMGS).map(([k, v]) => ['ai_' + k, v])));
   layout(); window.addEventListener('resize', layout);
   if (Q.get('export') === 'track') return exportTrack();
-  bindUI();
+  bindUI(); window.__game = S; // 自检脚本读取比赛状态（只读）
   if (DEBUG) buildDebug();
   showTitle();
   if (Q.get('autostart') === '1') { startPrerace(); startRace(); }
@@ -110,7 +118,7 @@ function newRace(o = {}) {
   S.auto = (o.demo || S.autoOn) ? new AutoPlayer(S.race) : null;
   S.demo = !!o.demo;
   R.setRace(S.race); R.handleEvents([]);
-  S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1;
+  S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1; S.greenShown = null;
   drawMini(true);
 }
 function startPrerace() {
@@ -161,8 +169,9 @@ function showResult() {
   // 领奖台：美术层已含 P1/P2/P3 台座，代码叠加车手名
   $('res-podium').innerHTML = [[1, 74], [0, 194], [2, 314]].map(([i, x]) => `<div class="pn${top[i].type === 'player' ? ' me' : ''}" style="left:${x}px">P${i + 1}<br>${top[i].name}</div>`).join('');
   $('res-badge').textContent = newBest ? '新纪录' : `最好 P${nb.pos}`;
+  const launchTxt = (L) => !L || !L.result ? '—' : ({ perfect: '完美', normal: '正常', bad: '失误', auto: '失误(未按)', jump: '抢跑' }[L.result] + (L.reaction != null && L.result !== 'jump' && L.result !== 'auto' ? ` ${L.reaction.toFixed(3)}s` : ''));
   const gap = res.lapsDown > 0 ? `+${res.lapsDown} 圈` : res.pos === 1 ? '—' : '+' + res.gapToWinner.toFixed(2) + 's';
-  const st = [['总时间', fmtT(res.totalTime)], ['差距', gap], ['最快圈', fmt(res.fastestLap)], ['超车', `${res.passes} 成 / ${res.passFails} 败`], ['被超', res.passedBy], ['抽签', `${res.draws} 次`], ['超时', res.timeouts], ['进站', `${res.stops} 次 ${res.strategy}`], ['积分', res.points], ['种子', res.seed]];
+  const st = [['总时间', fmtT(res.totalTime)], ['差距', gap], ['最快圈', fmt(res.fastestLap)], ['超车', `${res.passes} 成 / ${res.passFails} 败`], ['被超', res.passedBy], ['抽签', `${res.draws} 次 · 超时 ${res.timeouts}`], ['起步', launchTxt(res.launch)], ['进站', `${res.stops} 次 ${res.strategy}`], ['积分', res.points], ['种子', res.seed]];
   $('res-stats').innerHTML = st.map(([k, v]) => `<span class="k">${k}</span><span>${v}</span>`).join('');
   const bd = res.build, M = CFG.cards.meta;
   $('res-sets').innerHTML = '套装：' + (bd.sets.length ? bd.sets.map((s) => `<span style="color:${M.brands[s.brand].color};text-shadow:1px 1px 0 #1d2b53">${M.brands[s.brand].name}${s.tier}件</span> ${s.text}`).join('；') : '无');
@@ -196,6 +205,9 @@ function bindUI() {
   tap($('btn-skip'), () => act({ type: 'skip' }));
   tap($('cards'), (e) => { const c = e.target.closest('.card'); if (c) act({ type: 'pick', i: +c.dataset.i }); });
   tap($('btn-pit'), () => act({ type: 'pit' }));
+  tap($('btn-launch'), () => act({ type: 'launch' }));
+  tap($('pitGame'), () => act({ type: 'pitTap' }));
+  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && S.screen === 'race' && S.race && !S.race.launch.closed) { e.preventDefault(); act({ type: 'launch' }); } });
   tap($('tireBtns'), (e) => { const b = e.target.closest('button'); if (b) act({ type: 'tire', c: b.dataset.t }); });
   tap($('standings'), () => $('standings').classList.toggle('collapsed'));
   const snd = () => { sfx.setOn(!sfx.on); $('btn-sound').textContent = sfx.on ? '🔊' : '🔈'; $('btn-sound2').textContent = '声音：' + (sfx.on ? '开' : '关'); };
@@ -261,6 +273,18 @@ function onEvents(evs) {
   for (const e of evs) {
     switch (e.type) {
       case 'go': sfx.play('go'); banner('GO!', 900); break;
+      case 'pitGame':
+        if (e.result === 'perfect') { sfx.play('pass'); float('完美换胎!', 'gold big', 230); }
+        else if (e.result === 'hit') float('换胎完成', '', 240);
+        else { sfx.play('fail'); float('卡螺母!', 'bad big', 230); }
+        break;
+      case 'launch': if (e.player) {
+          if (e.result === 'perfect') { sfx.play('pass'); float(e.text, 'gold big', 230); }
+          else if (e.result === 'normal') float(`${e.reaction.toFixed(3)} s`, '', 240);
+          else if (e.result === 'jump') { sfx.play('fail'); float(e.text, 'bad big', 230); }
+          else { sfx.play('fail'); float(e.text, 'grey big', 230); }
+        } else float(`${r.cars[e.car].name} ${e.text}`, 'bad', 190);
+        break;
       case 'offer': sfx.play('draw'); break;
       case 'pick': sfx.play('pick'); float(e.label, 'good', 330); break;
       case 'offerClose': if (e.reason === 'timeout') { sfx.play('timeout'); float(`超时 −${e.cost} 积分`, 'bad big', 300); } break;
@@ -286,13 +310,39 @@ let hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD(now) {
   const r = S.race, p = r.player, D = r.draw, M = CFG.cards.meta;
-  // 灯
-  if (r.phase === 'lights' && S.screen === 'race' && !S.tutorial) {
+  // 灯（v1.3 §2.4：4 红灯每 0.5 s 一盏 → 随机延迟后同时转绿）+ 起步键
+  const LC = CFG.game.launch || {}, sinceGreen = r.lightsT - r.greenAt;
+  const showLights = S.screen === 'race' && !S.tutorial && (r.phase === 'lights' || (r.phase === 'race' && sinceGreen < 1.0));
+  if (showLights) {
     $('lights').classList.remove('hidden');
-    const sl = CFG.impl.startLights, n = Math.min(sl.count, Math.floor(r.lightsT / sl.intervalSec) + 1);
-    if (n !== S.lightsShown) { S.lightsShown = n; sfx.play('light'); }
-    [...$('lights').children].forEach((el, i) => el.classList.toggle('on', i < n));
+    const green = r.phase !== 'lights', n = green ? LC.redLights : (r.redLit || 0);
+    if (n !== S.lightsShown || green !== S.greenShown) { if (!green) sfx.play('light'); S.lightsShown = n; S.greenShown = green; }
+    [...$('lights').children].forEach((el, i) => { el.classList.toggle('on', !green && i < n); el.classList.toggle('green', green); });
   } else $('lights').classList.add('hidden');
+  if (S.screen === 'race' && LC.enabled && !S.demo) {
+    const L = r.launch, lp = $('launchPanel'), btn = $('btn-launch');
+    const visible = !(L.closed && (r.raceT > 1.2 || r.phase === 'done'));
+    lp.classList.toggle('hidden', !visible && lp.classList.contains('fade'));
+    if (visible) lp.classList.remove('hidden');
+    lp.classList.toggle('fade', L.closed && r.raceT > 0.8);
+    const st = L.result === 'jump' ? 'jump' : L.closed ? 'done' : r.phase === 'lights' ? 'wait' : 'go';
+    if (btn.className !== st) btn.className = st;
+    setText('btn-launch', st === 'jump' ? '抢 跑' : st === 'done' ? '起步！' : '起 步');
+    const RT = { perfect: '完美起步!', normal: '正常起步', bad: '起步失误', auto: '起步失误（自动）', jump: '抢跑（等 0.8 s）' };
+    setText('launchReact', L.reaction != null ? `${L.reaction.toFixed(3)} s · ${RT[L.result]}` : L.result ? RT[L.result] : '');
+  } else $('launchPanel').classList.add('hidden');
+  // 换胎时机条（§6.3.1）：停车即弹出，出站后淡出
+  const PG = r.pitGame, MGc = CFG.game.pit.miniGame || {};
+  if (S.screen === 'race' && PG && !S.demo && (!PG.done || r.player.inPit && r.player.pitPhase === 'out' && (r.player.pitProg - (S.pgDoneProg ?? (S.pgDoneProg = r.player.pitProg))) < 60)) {
+    const el = $('pitGame'); el.classList.remove('hidden'); el.classList.toggle('fade', !!PG.done); el.classList.toggle('half', !!r.draw.offer); // 三选一仍显示（倒计时暂停）→ 时机条只占操作区下半
+    if (S.pgSig !== PG) { S.pgSig = PG; S.pgDoneProg = null; const gw = MGc.greenWidth * 100, gd = MGc.goldWidth * 100;
+      Object.assign($('pgGreen').style, { left: (PG.center * 100 - gw / 2) + '%', width: gw + '%' }); Object.assign($('pgGold').style, { left: ((gw - gd) / 2 / gw * 100) + '%', width: (gd / gw * 100) + '%' }); }
+    if (!PG.done) S.pgDoneProg = null;
+    $('pgPtr').style.left = Math.min(100, (PG.tapT ?? PG.t) / MGc.sweepSec * 100) + '%';
+    const RT = { perfect: '完美换胎!', hit: '换胎完成', miss: '卡螺母!' };
+    setText('pgRes', PG.result ? `${RT[PG.result]} · 停车 ${PG.stopSec.toFixed(2)} s` : ''); $('pgRes').className = PG.result || '';
+  } else $('pitGame').classList.add('hidden');
+  $('hand').classList.toggle('locked', !!(r.skillsLocked && r.skillsLocked()));
   const lap = r.curLap();
   setText('tb-lap', `LAP ${lap}/${r.laps}`); $('tb-lap').classList.toggle('final', lap === r.laps && r.phase === 'race');
   setText('tb-pos', 'P' + p.pos);
@@ -318,7 +368,7 @@ function updateHUD(now) {
   // 积分 / 抽签
   setText('pts-n', S.infinite ? '∞' : String(D.points)); setText('pts-drawn', `本圈已抽 ${D.drawsThisLap}`);
   const cd = r.canDraw(), cost = D.nextCost();
-  const dl = cd.ok ? `抽签 · ${cost}` : cd.short ? `${cd.why}（${cost}）` : `抽签 · ${cost}`;
+  const dl = r.phase === 'lights' ? '绿灯解锁' : cd.ok ? `抽签 · ${cost}` : cd.short ? `${cd.why}（${cost}）` : `抽签 · ${cost}`;
   setText('btn-draw', dl); $('btn-draw').disabled = !cd.ok; $('btn-draw').classList.toggle('short', !!cd.short);
   // 卡区：选胎 > 三选一 > 构筑面板
   const choose = r.pit.state === 'choose';

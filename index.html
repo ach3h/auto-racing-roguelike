@@ -27,7 +27,7 @@
       <div id="zonehint" class="hidden"><b>A</b>区</div>
       <div id="banner" class="hidden"></div>
       <div id="floaters"></div>
-      <div id="lights" class="hidden"><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="lights" class="hidden"><i></i><i></i><i></i><i></i></div>
     </div>
     <!-- 操作区（下 40%） -->
     <div id="ops">
@@ -54,6 +54,18 @@
           <button id="btn-pit" class="pit-idle">进 站</button>
         </div>
       </div>
+      <!-- v1.3 §6.3.1 换胎时机条：停进车位时占满操作区；点操作区任意处 = 一次点击 -->
+      <div id="pitGame" class="hidden">
+        <div id="pgTitle">换胎！指针进<b>绿区</b>时点击 · <b class="g">金区</b>立刻出站</div>
+        <div id="pgBar"><div id="pgGreen"><div id="pgGold"></div></div><div id="pgPtr"></div></div>
+        <div id="pgRes"></div>
+      </div>
+      <!-- v1.3 §2.4 起步键：发车画面占满操作区底部；按下后淡出 -->
+      <div id="launchPanel" class="hidden">
+        <div id="launchInfo">看灯 · 绿灯亮了再点 · 抽签 / 进站绿灯后解锁</div>
+        <button id="btn-launch" class="wait">起 步</button>
+        <div id="launchReact"></div>
+      </div>
     </div>
     <!-- 覆盖层 -->
     <div id="screen-title" class="screen">
@@ -71,7 +83,7 @@
         <h2>赛前准备 · 晨星环道</h2>
         <div id="grid"></div>
         <div class="pr-tire">起步胎：<span id="prTires"></span></div>
-        <div class="pr-hint">发车积分 10 · 每圈 +10 · 你从第 10 位出发</div>
+        <div class="pr-hint">发车积分 10 · 每圈 +8 起（每 4 圈 +2）· 你从第 10 位出发 · 绿灯后点「起步」</div>
         <button id="btn-go" class="btn-main big">发车（10）</button>
       </div>
     </div>
