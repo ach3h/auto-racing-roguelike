@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/online.css">
 <!-- 启动画面与加载完成后的主菜单同底图 / 同 Logo / 同字体：首屏前预载，避免加载中 → 加载完的跳变 -->
+<script>if (/[?&]online=0(&|$)/.test(location.search)) document.documentElement.classList.add("noonline");</script>
 <link rel="preload" href="assets/ui/online/screen_title_online_art.png" as="image">
 <link rel="preload" href="assets/ui/logo/logo_A_x2_380x84.png" as="image">
 <link rel="preload" href="assets/ui/logo/title_tagline_plate_121x14.png" as="image">
