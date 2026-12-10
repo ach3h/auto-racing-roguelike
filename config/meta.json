@@ -79,7 +79,7 @@
     "cashMul": { "L4": 1, "L3": 1.33, "L2": 1.67, "L1": 2 },
     "f1Points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
     "countBestDays": 5,
-    "rankMode": "points", "upLine": 105, "downLine": 80, "protectSeasons": 1,
+    "rankMode": "points", "upLine": 104, "downLine": 80, "protectSeasons": 1,
     "seasonCashPerPoint": 12,
     "rewards": { "scoutAt": 90, "scoutAtUp": 105, "promoteScout": 1, "promoteBreakthrough": 1, "everySeasonsBreakthrough": 4, "l1BreakthroughAt": 100 },
     "stars": { "oneAt": 105, "twoAt": 115, "legendAt": 5, "monthlySoftReset": true },
@@ -104,7 +104,7 @@
       { "id": "wear", "name": "磨胎周", "weight": 1, "tireLifeMul": 0.85 },
       { "id": "overtake", "name": "超车周", "weight": 1, "overtakeBaseDelta": 0.03, "aiDefDelta": 5 },
       { "id": "short", "name": "短程周", "weight": 1, "laps": 18, "xpMul": 0.8 },
-      { "id": "comeback", "name": "逆袭周", "weight": 1, "growthDelta": -0.2 }
+      { "id": "comeback", "name": "逆袭周", "weight": 1, "growthDelta": -0.05, "randomGrid": true, "gridRange": [1, 10] }
     ],
     "themesEnabled": true
   }

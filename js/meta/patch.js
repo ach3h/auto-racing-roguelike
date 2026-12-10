@@ -42,6 +42,7 @@ export function buildRaceConfig(CFG, M, tk, { standardCar = false } = {}) {
   if (standardCar || !tk) return CFG;
   const g = clone(CFG.game), L = M.league, mech = L.mech[tk.tier] || {}, th = L.themes.find((t) => t.id === tk.theme) || {};
   g.ai.growthPerLap = (L.growth[tk.tier] ?? g.ai.growthPerLap) + (th.growthDelta || 0);
+  if (th.randomGrid) { const [lo, hi] = th.gridRange || [1, g.race.carCount]; g.race.playerGridPos = lo + (fnv1a(`grid|${tk.seed}|${tk.id || ''}`) % (hi - lo + 1)); } // 逆袭周：起步发车位随机（规格 §9.5 / X-05；种子确定，同一场回放一致）
   for (const k in g.ai.personalities) {
     const p = g.ai.personalities[k];
     if (mech.blockGapSec) { p.blockGapSec = mech.blockGapSec; p.blockDefBonus = Math.max(p.blockDefBonus || 0, mech.blockDefBonus || 0); }
@@ -91,12 +92,21 @@ export function install(race, M, tk) {
   const fly = (id) => race.emit({ type: 'meta', skill: id, text: M.skills.list.find((k) => k.id === id).name });
   const hook = (ev) => {
     const t = race.raceT, err = (W[mem.changed ? 'rain' : tk.env?.weather] || {}).error;
+    // 引擎只对玩家调 tickBuffs（race.js:823）→ AI 身上 src:'drv' 的临时增益（WARM / ERR）永不过期（P-02）。这里补上，只动 AI 的 drv 增益，不改 core
+    { const L = race.L, ld = mem.lastDist || (mem.lastDist = {});
+      for (const c of race.cars) {
+        if (c.isPlayer) continue;
+        const ds = ld[c.idx] == null ? 0 : (((c.dist - ld[c.idx]) % L) + L) % L; ld[c.idx] = c.dist;
+        if (!c.buffs.length) continue;
+        for (const b of c.buffs) if (b.src === 'drv') { if (b.t != null) b.t -= 1 / 60; if (b.dist != null) b.dist -= ds; }
+        c.buffs = c.buffs.filter((b) => b.src !== 'drv' || ((b.t == null || b.t > 0) && (b.dist == null || b.dist > 0)));
+      } }
     for (const c of race.cars) {
       const prev = mem.seen[c.idx] ?? 0; if (c.lapsDone <= prev) continue; mem.seen[c.idx] = c.lapsDone;
       if (err && !c.finished && c.lapsDone >= 1) { const pr = c.isPlayer ? err.perLapBase * (1 - err.tyrReduce * Math.min(100, race.stats(c).TYR) / 100) : err.aiPerLap; if (rnd() < pr) { buff(c, 'ERR', [{ key: 'speedMul', value: 0.9 }], err.lossSec * 10); if (c.isPlayer) race.emit({ type: 'meta', text: '雨天失误！' }); } }
     }
     // 冷天升温：起步与每次出站后 N 圈，按圈罚时（speedMul 近似，按距离持续 1 圈）
-    if (Tt.warmup) for (const c of race.cars) {
+    if (Tt.warmup && race.phase === 'race') for (const c of race.cars) { // D39：只在 phase==='race' 后挂（倒计时阶段不挂，避免起步重复一次）
       const k = c.idx, w = mem.warm[k] || (mem.warm[k] = { stops: -1, lapAt: 0, applied: -1 });
       if (c.stops !== w.stops && (race.phase === 'race') && !c.inPit) { w.stops = c.stops; w.lapAt = c.lapsDone; w.applied = -1; }
       const i = c.lapsDone - w.lapAt; if (i < Tt.warmup.laps && i > w.applied && !c.inPit && !c.finished) { w.applied = i; const pen = Tt.warmup.penaltySec[i] * (Tt.warmup.compoundMul[c.compound] || 1); buff(c, 'WARM', [{ key: 'speedMul', value: 1 - pen / G.race.baseLapTime }], null, { dist: race.L }); }
