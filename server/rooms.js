@@ -47,7 +47,7 @@ export class Hub {
     if (!conn.hello && m.t !== 'hello' && m.t !== 'ping') { this.err(conn, 'BAD_REQUEST'); return; }
     switch (m.t) {
       case 'hello': return this.onHello(conn, m);
-      case 'ping': conn.send({ t: 'pong', c: m.c, s: now }); if (conn.player && conn.player.conn === conn) { if (Number.isFinite(m.buf)) conn.player.buf = Math.max(0, Math.min(16, m.buf | 0)); if (Number.isFinite(m.rtt)) conn.player.rtt = Math.max(0, Math.min(3000, m.rtt)); } return;
+      case 'ping': conn.send({ t: 'pong', c: m.c, s: now }); if (conn.player && conn.player.conn === conn) { if (Number.isFinite(m.buf)) conn.player.buf = Math.max(0, Math.min(16, m.buf | 0)); if (Number.isFinite(m.rtt)) conn.player.rtt = Math.max(0, Math.min(3000, m.rtt)); if (Number.isFinite(m.rh)) conn.player.rttHi = Math.max(0, Math.min(1500, m.rh)); } return;
       case 'create': return this.onCreate(conn);
       case 'join': return this.onJoin(conn, m);
     }
@@ -235,10 +235,13 @@ export class Room {
       const Tg = R.greenSentAt, Tsched = R.goAt + R.greenTick * tms;
       if (Tg == null) a.j = 1; // 绿灯帧还没发出：必然是抢跑
       else {
-        const est = now - Tg - rtt - bufMs;
-        if (a.j === 1 && est > tol) { a.j = 0; a.r = Math.round(est); } // 估计按键发生在绿灯之后 → 按普通按键
-        if (process.env.AR_DEBUG_LAUNCH) console.error('[launch]', JSON.stringify({ s: p.s, r: a.r, b: bufMs, rtt, est: Math.round(est), nowReal: Date.now() - Tg, now: now - Tg }));
-        if (a.j === 0) { let r = a.r; if (Math.abs(r - est) > tol) r = r < est ? est - tol : est + tol; a.r = Math.max(rmin, Math.round(r)); }
+        // 反应时间以客户端本地「看到绿灯 → 按下」的计时 r 为准（不受上行重传 / 抖动影响）；服务器只做合理性下限校验：
+        // 按键到达时刻 − 绿灯帧发出时刻 − 往返（取最近原始 RTT 最大值，含重传尖峰）− 缓冲，再留 tol 余量，r 不可能比它更小（防外挂把 r 报得过小）。
+        // 不再把 r 向上拉到估计值附近：重传 / 抖动只会让估计偏大，向上拉会把诚实玩家的完美起步错判成普通。
+        const rttHi = Math.max(rtt, p.rttHi || 0), est = now - Tg - rtt - bufMs, estLo = now - Tg - rttHi - bufMs;
+        if (a.j === 1 && estLo > tol) { a.j = 0; a.r = Math.round(estLo); } // 估计按键发生在绿灯之后（已按最宽松的网络延迟估）→ 按普通按键
+        if (process.env.AR_DEBUG_LAUNCH) console.error('[launch]', JSON.stringify({ s: p.s, r: a.r, b: bufMs, rtt, rttHi, est: Math.round(est), estLo: Math.round(estLo), now: now - Tg }));
+        if (a.j === 0) a.r = Math.max(rmin, Math.round(Math.max(a.r, estLo - tol)));
       }
       if (a.j === 1) delete a.r;
       a.rt = Math.round(now - (Tg ?? Tsched) - rtt / 2);

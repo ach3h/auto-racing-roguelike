@@ -15,6 +15,7 @@ export class NetClient {
     this.reconnectUntil = 0; this.reconnectTimer = null; this.resynced = false; this.result = null; this.tGreen = null; this.lastErr = null;
     this.doneSent = false; this.welcome = null; this.syncing = false;
   }
+  rttHi() { return this.rtts && this.rtts.length ? Math.max(...this.rtts) : this.rtt; } // 最近 8 次原始 RTT 的最大值（含重传尖峰），服务器用来给起步校验留余量
   emit(k, ...a) { const f = this.hooks[k]; if (f) try { f(...a); } catch (e) { console.error(e); } }
   setSt(st) { if (this.st !== st) { this.st = st; this.emit('onState', st); } }
   // ---------- 连接 ----------
@@ -33,7 +34,7 @@ export class NetClient {
   startPing() {
     this.stopPing();
     const iv = (this.N.heartbeat.pingIntervalSec ?? 3) * 1000;
-    const ping = () => { this.send({ t: 'ping', c: Math.round(this.P.now()), buf: this.ls ? this.ls.buf : (this.N.inputDelayTicks ?? 2), rtt: Math.round(this.rtt) }); this.pingT = this.P.setTimer(ping, iv); };
+    const ping = () => { this.send({ t: 'ping', c: Math.round(this.P.now()), buf: this.ls ? this.ls.buf : (this.N.inputDelayTicks ?? 2), rtt: Math.round(this.rtt), rh: Math.round(this.rttHi()) }); this.pingT = this.P.setTimer(ping, iv); };
     ping();
   }
   stopPing() { if (this.pingT) this.P.clearTimer(this.pingT); this.pingT = null; }
@@ -65,7 +66,7 @@ export class NetClient {
     const now = this.P.now();
     switch (m.t) {
       case 'welcome': this.welcome = m; this.reconnectUntil = 0; if (!this.roomCode) this.setSt('menu'); this.emit('onNet', { connected: true }); break;
-      case 'pong': this.rtt = this.rtt ? this.rtt * 0.7 + (now - m.c) * 0.3 : now - m.c; this.emit('onNet', { rtt: this.rtt }); break;
+      case 'pong': { const d = now - m.c; (this.rtts ||= []).push(d); if (this.rtts.length > 8) this.rtts.shift(); } this.rtt = this.rtt ? this.rtt * 0.7 + (now - m.c) * 0.3 : now - m.c; this.emit('onNet', { rtt: this.rtt }); break;
       case 'err': this.lastErr = m.c; this.emit('onError', m.c, m.m || errText(m.c)); if (m.c === 'VERSION_MISMATCH') { this.want = false; this.setSt('version'); } break;
       case 'room': {
         this.room = m; this.roomCode = m.room; this.you = m.you;

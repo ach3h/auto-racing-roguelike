@@ -40,6 +40,8 @@ export class Bot {
       lastSent[a.type] = now; this.c.input(a);
     };
     if (this.launchMode === 'jump') { const t0 = ap.launchTick.bind(ap); ap.launchTick = () => { const r = ap.r; if (r.phase === 'lights' && r.redLit >= 4 && !r.me.launch.closed) ap.send({ type: 'launch' }); }; }
+    // 真人按「绿灯出现在屏幕上之后过了多久」（墙钟）反应；AutoPlayer 默认按模拟时间计，网络抖动 / 重传让模拟停顿时墙钟反应会被拉长（机器人伪影，不是产品问题）
+    if (this.launchMode !== 'jump' && this.launchMode !== 'none') ap.launchTick = () => { const L = ap.S.launch; if (L.closed || this.c.tGreen == null) return; if (performance.now() - this.c.tGreen >= ap.launchReact * 1000) ap.send({ type: 'launch' }); };
     return ap;
   }
   start() { this.c.connect(); this.timer = setInterval(() => this.frame(), 16); return this; }
