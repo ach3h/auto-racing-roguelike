@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://127.0.0.1:8090/'); ap.add_argument('--ws', default=''); ap.add_argument('--shots', default='')
-    ap.add_argument('--drop', action='store_true'); ap.add_argument('--timeout', type=int, default=600)
+    ap.add_argument('--drop', action='store_true'); ap.add_argument('--joinui', action='store_true'); ap.add_argument('--timeout', type=int, default=600)
     a = ap.parse_args(); q = ('&ws=' + a.ws) if a.ws else ''
     errs, fails = [], []
     def chk(c, m):
@@ -30,7 +30,15 @@ def main():
         shot(A, '01_menu')
         A.click('#btn-create'); A.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000)
         code = A.inner_text('#ol-room'); chk(True, f'建房成功，房间码 {code}'); shot(A, '02_lobby_host')
-        B.goto(a.base + f'?tut=0&room={code}' + q); B.wait_for_selector('body.ready', timeout=90000)
+        if a.joinui:  # 走菜单「加入房间」→ 输入 4 位房间码 → 加入（而非 ?room= 链接）
+            B.goto(a.base + '?tut=0' + q); B.wait_for_selector('body.ready', timeout=90000); B.wait_for_function('window.__online', timeout=30000)
+            B.click('#btn-join'); B.wait_for_selector('#ol-join:not(.hidden)', timeout=5000)
+            chk(B.evaluate("document.getElementById('ol-joinGo').disabled"), '加入页：未输满 4 位时「加入」为禁用帧')
+            B.click('#ol-codeIn'); B.keyboard.type(code.lower(), delay=80); B.wait_for_timeout(300); shot(B, '02b_join_code')
+            chk(not B.evaluate("document.getElementById('ol-joinGo').disabled"), '输满 4 位房间码 → 「加入」可点')
+            B.click('#ol-joinGo')
+        else:
+            B.goto(a.base + f'?tut=0&room={code}' + q); B.wait_for_selector('body.ready', timeout=90000)
         B.wait_for_function("document.querySelectorAll('#ol-cards .card.c1 .nm').length > 0", timeout=15000)
         A.wait_for_function("document.querySelectorAll('#ol-cards .card .nm').length === 2", timeout=10000)
         chk(A.evaluate("document.getElementById('ol-main').disabled"), '房主：对手未准备时「开赛」为禁用帧')
