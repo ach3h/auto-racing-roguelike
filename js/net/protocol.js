@@ -30,7 +30,7 @@ const isInt = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 export function cleanInput(a) {
   if (!a || typeof a !== 'object') return null;
   switch (a.k) {
-    case 'launch': return { k: 'launch', r: isInt(a.r, 0, 10000) ? a.r : 0, j: a.j === 1 ? 1 : 0 };
+    case 'launch': { const o = { k: 'launch', r: isInt(a.r, 0, 10000) ? a.r : 0, j: a.j === 1 ? 1 : 0 }; if (isInt(a.b, 0, 5000)) o.b = a.b; return o; } // b = 客户端实测"绿灯帧到达 → 显示"的缓冲延迟 ms（服务器校验用，转发前去掉）
     case 'draw': return { k: 'draw' };
     case 'pick': return isInt(a.i, 0, 2) && isInt(a.o, 1, 100000) ? { k: 'pick', i: a.i, o: a.o } : null;
     case 'skip': return isInt(a.o, 1, 100000) ? { k: 'skip', o: a.o } : null;

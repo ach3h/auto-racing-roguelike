@@ -10,12 +10,13 @@ import { Sfx } from './ui/audio.js';
 import { TrackArt } from './render/trackart.js';
 import { applyBalance } from './core/balance.js';
 import { Tutorial, tutorialVars } from './ui/tutorial.js';
+import { Online } from './ui/online.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.get('debug') === '1';
 const S = { screen: 'title', race: null, auto: null, speed: 1, paused: false, laps: 25, seed: null, infinite: false, lastOfferRef: null, buildSig: '', handSig: '', finishAt: 0 };
-let CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {}, UIIMG = {};
+let OL = null, CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {}, UIIMG = {};
 const TIRE_NAME = { S: '软', M: '中', H: '硬' };
 
 // ---------- 布局：390 基准，9:16–9:21 等比缩放 ----------
@@ -112,13 +113,24 @@ async function boot() {
   layout(); window.addEventListener('resize', layout);
   if (Q.get('export') === 'track') return exportTrack();
   bindUI(); window.__game = S; // 自检脚本读取比赛状态（只读）
+  // v1.4 联机（D23）：菜单 / 加入 / 大厅 / 赛中网络 UI / 结算；单机流程不经过这里
+  if (Q.get('online') !== '0') { try { OL = new Online({ CFG, R, ART, S, sfx, show, showTitle, startNetRace, endNetRace, handleEvents: (ev) => { R.handleEvents(ev); onEvents(ev); }, imgFloat, banner, fmt }); await OL.init(); window.__online = OL; } catch (e) { console.error('[online] 初始化失败', e); OL = null; } }
   if (DEBUG) buildDebug();
   showTitle();
   if (Q.get('autostart') === '1') { startPrerace(); startRace(); }
   requestAnimationFrame(loop);
 }
 // ---------- 屏幕 ----------
-function show(id) { for (const s of ['screen-title', 'screen-prerace', 'screen-result']) $(s).classList.toggle('hidden', s !== id); }
+function show(id) { for (const s of ['screen-title', 'screen-prerace', 'screen-result', 'screen-online']) $(s).classList.toggle('hidden', s !== id); }
+// v1.4 联机比赛：模拟由 NetClient / Lockstep 推进（main 循环只渲染）；不进教程、不倍速、不暂停
+function startNetRace(race) {
+  S.screen = 'race'; show(null); S.net = race; S.race = race; S.auto = null; S.demo = false; S.tutorial = false; S.paused = false;
+  R.setRace(race); R.handleEvents([]);
+  S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1; S.greenShown = null;
+  for (const k in hudCache) delete hudCache[k];
+  drawMini(true); sfx.setOn(sfx.on);
+}
+function endNetRace() { S.net = null; }
 function best() { try { return JSON.parse(localStorage.getItem('ar.best') || 'null'); } catch (e) { return null; } }
 function showTitle() {
   S.screen = 'title'; show('screen-title');
@@ -254,16 +266,17 @@ function bindUI() {
     e.preventDefault();
   });
 }
-function act(a) { if (S.screen !== 'race' || S.tutorial || S.demo) return; S.race.input(a); }
+function act(a) { if (S.screen !== 'race' || S.tutorial || S.demo) return; if (S.net) { if (OL && OL.client) OL.client.input(a); return; } S.race.input(a); }
 
 // ---------- 主循环 ----------
 let last = performance.now(), acc = 0;
 function loop(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const last0 = last, dt = Math.min(0.1, (now - last) / 1000); last = now;
   const r = S.race;
   if (r) {
     if (S.screen === 'prerace') { S.preT -= dt; $('btn-go').textContent = `发车（${Math.max(0, Math.ceil(S.preT))}）`; if (S.preT <= 0) startRace(); }
-    const running = (S.screen === 'race' && !S.tutorial && !S.paused) || S.screen === 'title';
+    if (S.net && S.screen === 'race') OL.tick(now - last0, now); // 联机：真实流逝毫秒（不夹 0.1 s），Lockstep 自己追帧
+    const running = !S.net && ((S.screen === 'race' && !S.tutorial && !S.paused) || S.screen === 'title');
     if (running) {
       acc += dt * (S.screen === 'title' ? 1 : S.speed);
       let n = 0;
@@ -412,7 +425,7 @@ function updateHUD(now) {
   setText('tb-pos', 'P' + p.pos);
   setText('tb-best', '最快 ' + fmt(p.bestLap));
   // 名次表
-  const rows = r.order.map((c) => `<div class="row${c.isPlayer ? ' me' : ''}${c.inPit ? ' pit' : ''}"><span class="n">${c.pos}</span><span class="ic" style="background:${c.isPlayer ? '#ffd23a' : PERS_COLORS[c.type]}"></span>${c.name}${c.inPit ? ' PIT' : ''}</div>`).join('');
+  const rows = r.order.map((c) => `<div class="row${c === p ? ' me' : ''}${c.inPit ? ' pit' : ''}"><span class="n">${c.pos}</span>${(S.net && c.isPlayer && OL && OL.rowIcon(c)) || `<span class="ic" style="background:${c.isPlayer ? '#ffd23a' : PERS_COLORS[c.type]}"></span>`}${c.name}${c.inPit ? ' PIT' : ''}</div>`).join('');
   if (hudCache.st !== rows) { hudCache.st = rows; $('standings').innerHTML = rows; }
   const ga = p.ahead && !p.inPit && p.pos > 1 ? `前车 +${p.gapAhead.toFixed(1)}s` : '前车 --', gb = p.behind && !p.inPit && p.behind.pos > p.pos ? `后车 −${p.gapBehind.toFixed(1)}s` : '后车 --';
   setText('gap-front', ga); setText('gap-back', gb);
@@ -494,7 +507,7 @@ function drawPitBar(PG, MG, V) {
 }
 // A16 / A17 美术飘字（图片）：中心逻辑 (cx, cy)，相对 #app；0.9 s
 function imgFloat(key, cx, cy) {
-  const V = CFG.assets.v13ui || {}, a = V[key]; if (!a) return false;
+  const V = CFG.assets.v13ui || {}, a = typeof key === 'string' ? V[key] : key; if (!a) return false;
   const d = document.createElement('div'); d.className = 'ifloat';
   Object.assign(d.style, { left: cx + 'px', top: cy + 'px', width: a.w * 2 + 'px', height: a.h * 2 + 'px', backgroundImage: `url(${a.src})`, backgroundSize: `${a.w * 2}px ${a.h * 2}px` });
   $('app').appendChild(d); setTimeout(() => d.remove(), 950); return true;

@@ -95,7 +95,7 @@ export class Race {
 
   // ---------- 初始化 ----------
   // 单机：AI P1–P9 + 玩家 P10（playerGridPos）。联机（§16.2.1）：AI = ai.grid 前 carCount − 真人数 项占 P1–P8，
-  // 真人并排在最后一排（纵向 = 原第 9 格，横向 = side × gridLateralU；槽位 s 的车 idx = AI 数 + s）
+  // 真人并排在最后一排（纵向 = 原第 10 格（A22 定稿；规格 §16.2.1 原写第 9 格），横向 = side × gridLateralU；槽位 s 的车 idx = AI 数 + s）
   setupCars() {
     const ai = this.g.ai, grid = ai.grid, gapU = this.g.race.gridGapSec * this.vRef;
     const total = this.g.race.carCount, nh = this.slots.length;
@@ -105,7 +105,7 @@ export class Race {
     for (let gi = 0; gi < total; gi++) {
       const isPlayer = shared ? gi >= total - nh : gi === humanAt;
       const S = isPlayer ? this.slots[hs++] : null;
-      const row = shared && isPlayer ? total - nh : gi;
+      const row = shared && isPlayer ? total - 1 : gi; // 联机：第 9 格后移到第 10 格那一行（美术 A22 / track_props gridOnline：s10, d = ±14），与第 10 格并排
       const lat = shared && isPlayer ? S.side * (this.impl.gridLateralU || 0) : (gi % 2 ? -1 : 1) * (this.impl.gridLateralU || 0);
       const c = {
         idx: gi, grid: row + 1, isPlayer,
@@ -442,6 +442,7 @@ export class Race {
 
   // ---------- 主步进 ----------
   step() {
+    if (this.net && this.phase === 'done') return; // 联机：完赛后不再推进（referee 按帧 3 步推进、客户端逐步推进，终局哈希须停在同一步）
     const dt = DT;
     this.applyInputs();
     this.stepN++; this.t += dt;
@@ -457,7 +458,8 @@ export class Race {
       const LC = this.launchCfg;
       for (const S of this.slots) {
         const L = S.launch;
-        if (LC.enabled && !L.closed && this.lightsT - this.greenAt >= LC.autoStartAfterSec - 1e-9) { L.closed = true; L.result = 'auto'; L.reaction = LC.autoStartAfterSec; L.d = LC.autoStartAfterSec; this.startPlayer(S, 'auto', LC.autoStartAfterSec); }
+        // 联机：自动起步再等 maxApplyLagSec（在路上的起步输入仍按其 r 生效；自动起步仍记 1.5 s）
+        if (LC.enabled && !L.closed && this.lightsT - this.greenAt >= LC.autoStartAfterSec + (this.net ? (this.net.launch && this.net.launch.maxApplyLagSec) ?? 0.6 : 0) - 1e-9) { L.closed = true; L.result = 'auto'; L.reaction = LC.autoStartAfterSec; L.d = LC.autoStartAfterSec; this.startPlayer(S, 'auto', LC.autoStartAfterSec); }
         const p = S.car;
         if (p.pendingLaunch && this.raceT >= p.startDelay - 1e-9) { p.buffs.push(p.pendingLaunch); p.pendingLaunch = null; }
       }
@@ -587,6 +589,19 @@ export class Race {
         }
       }
       c.latTarget = clamp(c.latTarget);
+    }
+    // 3b) 联机起步（§16.12-5）：前 net.startSideBySideSec 秒内两名真人纵向相距 < 4 车长时（横向有惯性，须提前锁定），按两车目标中点 ± startMinGapCarW/2 车宽并排（各守原侧），不穿车
+    if (this.net && this.slots.length > 1 && this.raceT <= (this.net.startSideBySideSec ?? 3)) {
+      const [A, B] = this.slots.map((S) => S.car);
+      if (!A.inPit && !B.inPit && Math.abs(dS(A, B)) < 4 * cl) {
+        setW(A); const half = (this.net.startMinGapCarW ?? 1.2) * cw / 2, lim = Math.max(0, halfW - half);
+        const mid = Math.max(-lim, Math.min(lim, (A.latTarget + B.latTarget) / 2)), sA = A.lateral >= B.lateral ? 1 : -1;
+        A.latTarget = mid + sA * half; B.latTarget = mid - sA * half;
+        const g = 2 * half + 0.05 * cw; // 横向有惯性：目标同时相对对方"当前"位置保持间距，跟随方不会掉进对方车道
+        A.latTarget = sA > 0 ? Math.max(A.latTarget, B.lateral + g) : Math.min(A.latTarget, B.lateral - g);
+        B.latTarget = sA > 0 ? Math.min(B.latTarget, A.lateral - g) : Math.max(B.latTarget, A.lateral + g);
+        A.latTarget = clamp(A.latTarget); B.latTarget = clamp(B.latTarget);
+      }
     }
     // 4) 缠斗（仅表现，§3.5 battle）：前后车距 ≤ battle.gapSec 或并排
     for (const c of act) c.battle = !!((c.ahead && c.gapAhead <= B.gapSec) || (c.behind && c.gapBehind <= B.gapSec) || c.abreast > 0);

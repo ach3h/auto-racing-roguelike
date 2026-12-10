@@ -58,6 +58,7 @@ export class NetClient {
   start() { this.send({ t: 'start' }); }
   rematch(on = true) { this.send({ t: 'rematch', on }); }
   loaded() { this.send({ t: 'loaded' }); }
+  toLobby() { this.send({ t: 'lobby' }); }
   // ---------- 消息 ----------
   onMsg(d) {
     const m = decode(d, 1 << 22); if (!m) return;
@@ -93,6 +94,7 @@ export class NetClient {
   }
   onFrame(f, now) {
     if (!this.ls) return;
+    if (f.e && f.e.some((e) => e.k === 'green')) this.greenArr = now; // 绿灯帧到达时刻（与本机看到绿灯之差 = 实际缓冲延迟，随起步输入上报）
     if (this.st === 'countdown' || this.st === 'loading') this.setSt('racing');
     this.ls.onFrame(f, now);
     if (f.x) { this.ended = true; this.ls.onFrames([], 1e9); } // 所有真人已完赛：后续帧全空，本地快进
@@ -130,6 +132,7 @@ export class NetClient {
         if (S.launch.closed || this._launchSent) return false;
         const green = r.phase !== 'lights';
         a = green && this.tGreen != null ? { k: 'launch', r: Math.max(0, Math.round(this.P.now() - this.tGreen)), j: 0 } : { k: 'launch', r: 0, j: 1 };
+        if (green && this.tGreen != null && this.greenArr != null) a.b = Math.max(0, Math.round(this.tGreen - this.greenArr));
         this._launchSent = true;
         break;
       }

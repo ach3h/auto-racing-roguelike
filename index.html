@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <title>圈速狂飙 · Lap Rush</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/online.css">
 </head>
 <body>
 <div id="stage">
@@ -19,6 +20,7 @@
         <span id="tb-lap">LAP 1/25</span>
         <span id="tb-pos">P10</span><span id="tb-delta"></span>
         <span id="tb-best">最快 --</span>
+        <span id="ol-sig" class="ol-only"><i id="ol-sigI"></i><b id="ol-ms">--</b></span>
         <span class="tb-btns"><button id="btn-sound" title="声音">🔈</button><button id="btn-debug" class="hidden">⚙</button></span>
       </div>
       <div id="standings"></div>
@@ -28,6 +30,12 @@
       <div id="banner" class="hidden"></div>
       <div id="floaters"></div>
       <div id="lights" class="hidden"><i></i><i></i><i></i><i></i></div>
+      <!-- v1.4 A19–A21 联机：世界锚定名牌层（CSS 1:1）+ 网络条 / 等待 / 追帧 / 对手掉线条 -->
+      <div id="ol-tags" class="ol-only"></div>
+      <div id="ol-bar" class="hidden"></div>
+      <div id="ol-wait" class="hidden"><i class="spin"></i><span>等待网络…</span></div>
+      <div id="ol-catch" class="hidden"><div class="plate"></div><div class="sub">已重连 · 正在追上比赛</div><div class="slot"><i></i></div><div class="txt">追帧中 0%</div></div>
+      <div id="ol-opp" class="hidden"><i></i><span></span></div>
       <div id="pitWarn" class="hidden"><span id="pitWarnTxt">即将进站</span><b id="pitWarnN">3</b><i id="pitWarnNum"></i><small>先选胎 → 到车位按「换胎！」</small></div>
     </div>
     <!-- 操作区（下 40%） -->
@@ -76,6 +84,9 @@
         <div id="taglinePlate"></div>
         <div class="logo"><span class="lt">圈速<span>狂飙</span></span><div class="subtitle">25 圈 · 末位发车 · 实时抽卡构筑</div></div>
         <button id="btn-start" class="art-btn big">加载中…</button>
+        <button id="btn-create" class="art-btn ol-menu hidden">创建房间</button>
+        <button id="btn-join" class="art-btn ol-menu hidden">加入房间</button>
+        <button id="nickChip" class="hidden"><span></span><i></i></button>
         <button id="btn-sound2" class="art-btn small s1">声音：关</button>
         <button id="btn-tut" class="art-btn small s2">玩法教程</button>
         <div id="best-record"></div>
@@ -104,6 +115,47 @@
         <button id="btn-again" class="art-btn res-a">再来一局</button><button id="btn-home" class="art-btn res-b">返回标题</button>
       </div>
     </div>
+    <!-- v1.4 联机屏：加入 / 大厅 / 结算（art 网格 195×422 ×2） -->
+    <div id="screen-online" class="screen hidden">
+      <div class="stage" id="online-stage">
+        <div id="ol-join" class="olv hidden">
+          <button class="ol-back" data-k="btn_back_return"></button>
+          <div class="ol-panel"></div>
+          <div class="ol-title">加入房间</div>
+          <div class="ol-hint">输入 4 位房间码（字母 / 数字）</div>
+          <div id="ol-code"><i></i><i></i><i></i><i></i></div>
+          <input id="ol-codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+          <button id="ol-joinGo" class="ol-btn115">加 入</button>
+          <div id="ol-err"></div>
+        </div>
+        <div id="ol-lobby" class="olv hidden">
+          <div class="ol-header"></div>
+          <button class="ol-back" data-k="btn_back_leave"></button>
+          <div id="ol-roomLbl">房间</div><div id="ol-room">----</div><button id="ol-copy"></button>
+          <div id="ol-cards"></div>
+          <div id="ol-info"></div>
+          <div id="ol-status"></div>
+          <button id="ol-share">分享链接</button>
+          <button id="ol-main"></button>
+        </div>
+        <div id="ol-result" class="olv hidden">
+          <div id="ol-rhead"><b></b><span></span></div>
+          <div id="ol-rrank" class="ol-pan"></div>
+          <div id="ol-rbuild" class="ol-pan"></div>
+          <div id="ol-rstart" class="ol-pan"></div>
+          <button id="ol-again">再来一局</button>
+          <button id="ol-tolobby">返回大厅</button>
+        </div>
+      </div>
+    </div>
+    <!-- 断线弹窗（全屏藏青 60%） -->
+    <div id="ol-modal" class="hidden">
+      <div class="stage">
+        <div class="box"><div class="l1">连接已断开</div><i class="spin"></i><div class="l2">重连中…</div><div class="cd">30 s</div><div class="tip">30 s 内回来可继续比赛</div>
+          <button id="ol-reconnect">立即重连</button></div>
+      </div>
+    </div>
+    <div id="ol-toast" class="hidden"></div>
     <div id="tooltip" class="hidden"></div>
     <div id="debug" class="hidden"></div>
   </div>

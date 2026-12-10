@@ -1,0 +1,123 @@
+/* v1.4 联机 UI（A18–A22）：坐标 = art 网格 ×2（online_ui.json layout）；贴图由 js/ui/online.js 按 assets.json → online 注入 */
+.ol-only { display: none; }
+body.online .ol-only { display: block; }
+.olspr { background-repeat: no-repeat; image-rendering: pixelated; }
+/* ---- 菜单（A18）：三颗 115×24 大键 + 昵称条 ---- */
+body.olmenu .art #title-stage, body.olmenu #title-stage { background-image: var(--ol-title) !important; }
+body.olmenu #btn-start, body.olmenu .ol-menu { left: 80px; width: 230px; height: 48px; font-size: 0; color: transparent; text-shadow: none; background-color: transparent; border: 0; padding: 0; }
+body.olmenu #btn-start { top: 524px; } body.olmenu #btn-create { top: 582px; } body.olmenu #btn-join { top: 640px; }
+body.olmenu .ol-menu.hidden { display: block; }
+body.olmenu #btn-sound2, body.olmenu #btn-tut { top: 704px; width: 110px; height: 32px; }
+body.olmenu #btn-sound2 { left: 80px; } body.olmenu #btn-tut { left: 200px; }
+body.olmenu #best-record { top: 744px; line-height: 17px; height: auto; }
+body.olmenu #best-record span { display: block; height: 17px; }
+body.olmenu #title-stage .credits { top: 813px; }
+#nickChip { position: absolute; right: 12px; top: 48px; height: 24px; display: none; align-items: center; padding: 0 8px 0 10px; gap: 6px; border: 0; border-style: solid; border-width: 0 10px; background: transparent; color: #FFF1D8; font: 10px "FP10", "FP12", sans-serif; cursor: pointer; box-sizing: border-box; }
+body.olmenu #nickChip { display: flex; }
+#nickChip span { white-space: nowrap; line-height: 10px; margin-left: -5px; }
+#nickChip i { width: 16px; height: 16px; display: block; margin-right: -2px; }
+/* ---- 联机屏公共 ---- */
+#screen-online { background: #1d2b53; }
+#online-stage { background-size: 100% 100%; }
+#online-stage::before { content: ""; position: absolute; inset: 0; background: rgba(29,43,83,.6); }
+.olv { position: absolute; inset: 0; }
+.olv button { position: absolute; padding: 0; border: 0; background-color: transparent; cursor: pointer; font-size: 0; color: transparent; }
+.ol-back { left: 16px; top: 16px; width: 88px; height: 32px; }
+.ol-panel { position: absolute; left: 24px; top: 200px; width: 342px; height: 340px; box-sizing: border-box; border-style: solid; border-width: 10px; }
+.ol-title { position: absolute; left: 0; right: 0; top: 204px; text-align: center; font: 24px/24px "FP12", sans-serif; color: #1d2b53; }
+.ol-hint { position: absolute; left: 0; right: 0; top: 256px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #5b6380; }
+/* ---- 加入（A18 ③④） ---- */
+#ol-code i { position: absolute; top: 304px; width: 52px; height: 64px; font: normal 24px/24px "FP12", sans-serif; color: #1d2b53; text-align: center; padding-top: 16px; box-sizing: border-box; }
+#ol-code i:nth-child(1) { left: 76px; } #ol-code i:nth-child(2) { left: 138px; } #ol-code i:nth-child(3) { left: 200px; } #ol-code i:nth-child(4) { left: 262px; }
+#ol-code.err i { color: #E0483A; }
+#ol-codeIn { position: absolute; left: 76px; top: 304px; width: 238px; height: 64px; opacity: 0; font-size: 16px; border: 0; z-index: 2; text-transform: uppercase; }
+#ol-joinGo { left: 80px; top: 444px; width: 230px; height: 48px; z-index: 3; }
+#ol-err { position: absolute; left: 0; right: 0; top: 374px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #E0483A; opacity: 0; transition: opacity .4s; }
+#ol-err.on { opacity: 1; transition: none; }
+/* ---- 大厅（A20） ---- */
+.ol-header { position: absolute; left: 0; top: 0; width: 390px; height: 48px; }
+#ol-lobby .ol-back { left: 12px; top: 8px; }
+#ol-roomLbl { position: absolute; right: 100px; top: 16px; font: 12px/12px "FP12", sans-serif; color: #FFF1D8; }
+#ol-room { position: absolute; right: 44px; top: 6px; font: 24px/36px "FP12", sans-serif; color: #FFD23A; letter-spacing: 1px; text-shadow: 2px 2px 0 #1d2b53; }
+#ol-copy { left: 354px; top: 14px; width: 20px; height: 20px; }
+#ol-cards .card { position: absolute; left: 24px; width: 342px; height: 88px; }
+#ol-cards .card.c0 { top: 68px; } #ol-cards .card.c1 { top: 168px; }
+#ol-cards .sw { position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; }
+#ol-cards .nm { position: absolute; left: 44px; top: 7px; font: 24px/24px "FP12", sans-serif; color: #1d2b53; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+#ol-cards .nm .host { width: 68px; height: 22px; display: inline-block; }
+#ol-cards .rd { position: absolute; left: 252px; top: 10px; width: 24px; height: 24px; }
+#ol-cards .rt { position: absolute; left: 280px; top: 14px; font: 10px/14px "FP10", "FP12", sans-serif; color: #3a8d3a; }
+#ol-cards .rt.no { color: #5b6380; }
+#ol-cards .nd { position: absolute; left: 324px; top: 16px; width: 12px; height: 12px; }
+#ol-cards .tl { position: absolute; left: 20px; top: 57px; font: 12px/12px "FP12", sans-serif; color: #5b6380; }
+#ol-cards .tc { position: absolute; top: 52px; width: 48px; height: 24px; border: 0; padding: 0; background-color: transparent; }
+#ol-cards .tc.t0 { left: 88px; } #ol-cards .tc.t1 { left: 142px; } #ol-cards .tc.t2 { left: 196px; }
+#ol-cards .card.mine .tc { cursor: pointer; }
+#ol-cards .empty { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #FFF1D8; }
+#ol-info { position: absolute; left: 0; right: 0; top: 272px; text-align: center; font: 10px/18px "FP10", "FP12", sans-serif; color: #FFF1D8; text-shadow: 1px 1px 0 #1d2b53; }
+#ol-status { position: absolute; left: 24px; top: 736px; width: 342px; height: 28px; box-sizing: border-box; border-style: solid; border-width: 0 10px; text-align: center; font: 12px/28px "FP12", sans-serif; color: #FFF1D8; }
+#ol-share { left: 24px; top: 776px; width: 168px; height: 48px; }
+#ol-main { left: 198px; top: 776px; width: 168px; height: 48px; }
+/* ---- 结算（A21 result） ---- */
+#ol-rhead { position: absolute; left: 24px; top: 52px; width: 342px; height: 72px; }
+#ol-rhead b { position: absolute; left: 60px; top: 10px; font: 24px/24px "FP12", sans-serif; color: #1d2b53; text-shadow: 2px 2px 0 rgba(255,255,255,.5); white-space: nowrap; }
+#ol-rhead.lose b { color: #fff; text-shadow: 2px 2px 0 #1d2b53; }
+#ol-rhead span { position: absolute; left: 190px; top: 22px; font: 12px/12px "FP12", sans-serif; color: #1d2b53; white-space: nowrap; }
+#ol-rhead.lose span { color: #fff; }
+.ol-pan { position: absolute; left: 24px; width: 342px; box-sizing: border-box; border-style: solid; border-width: 10px; color: #1d2b53; font: 12px/22px "FP12", sans-serif; }
+.ol-pan .pad { margin: -6px -4px; }
+#ol-rrank { top: 136px; height: 252px; }
+#ol-rrank .h { font-size: 10px; line-height: 16px; font-weight: bold; }
+#ol-rrank .r { display: flex; height: 20px; line-height: 20px; padding: 0 6px; margin: 0 -6px; box-sizing: border-box; }
+#ol-rrank .r .n { width: 34px; } #ol-rrank .r .nm { flex: 1; display: flex; align-items: center; gap: 2px; } #ol-rrank .r .k { width: 40px; text-align: right; font-size: 10px; color: #7b8098; }
+#ol-rrank .r.h0, #ol-rrank .r.h1 { border-style: solid; border-width: 2px 4px; }
+#ol-rrank .r .dot { width: 10px; height: 10px; display: inline-block; }
+#ol-rbuild { top: 392px; height: 140px; }
+#ol-rbuild .col { position: absolute; top: 4px; width: 150px; } #ol-rbuild .col.c1 { left: 170px; } #ol-rbuild .col.c0 { left: 4px; }
+#ol-rbuild .h { font-size: 10px; line-height: 16px; font-weight: bold; position: absolute; left: 4px; top: -6px; }
+#ol-rbuild .who { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: bold; }
+#ol-rbuild .who i { width: 24px; height: 24px; display: inline-block; }
+#ol-rbuild .it { background: #efe4c7; border-radius: 2px; margin-top: 4px; padding: 0 8px; font-size: 10px; line-height: 18px; white-space: nowrap; overflow: hidden; }
+#ol-rstart { top: 536px; height: 128px; font-size: 10px; line-height: 18px; }
+#ol-rstart .h { font-weight: bold; }
+#ol-again { left: 24px; top: 776px; width: 168px; height: 48px; }
+#ol-tolobby { left: 198px; top: 776px; width: 168px; height: 48px; }
+/* ---- 赛中（A19 / A21） ---- */
+body.online #tb-best { display: none; }
+#ol-sig { margin-left: auto; position: relative; width: 120px; height: 36px; }
+body.online #ol-sig { display: block; }
+#ol-sigI { position: absolute; left: 22px; top: 8px; width: 28px; height: 20px; }
+#ol-ms { position: absolute; right: 18px; top: 0; line-height: 36px; font-size: 12px; font-weight: normal; }
+body.online .tb-btns { margin-left: 0; }
+#ol-tags { position: absolute; left: 0; top: 0; width: 390px; height: 100%; pointer-events: none; overflow: hidden; }
+#ol-tags .tag { position: absolute; height: 16px; box-sizing: border-box; border-style: solid; border-width: 0 4px; font: 12px/16px "FP12", sans-serif; white-space: nowrap; text-align: center; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; transform: translateX(-50%); }
+#ol-tags .arr { position: absolute; width: 9px; height: 7px; transform: translateX(-50%); }
+#ol-tags .ait { position: absolute; width: 43px; height: 15px; transform: translateX(-50%); }
+#ol-tags .drp { position: absolute; width: 14px; height: 14px; }
+#ol-bar { position: absolute; left: 0; top: 38px; width: 390px; height: 28px; text-align: center; font: 12px/28px "FP12", sans-serif; color: #1d2b53; z-index: 4; }
+#ol-bar.red { color: #fff; }
+body.olbar #standings, body.olbar #gaps { transform: translateY(28px); }
+#ol-wait { position: absolute; left: 104px; top: 120px; width: 182px; height: 36px; box-sizing: border-box; border-style: solid; border-width: 0 12px; font: 12px/36px "FP12", sans-serif; color: #FFF1D8; z-index: 4; padding-left: 16px; }
+#ol-wait .spin { position: absolute; left: 0; top: 8px; width: 20px; height: 20px; }
+.spin { display: block; }
+#ol-catch { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#ol-catch::before { content: ""; position: absolute; left: 0; right: 0; top: 38px; height: 468px; background: rgba(29,43,83,.45); }
+#ol-catch .plate { position: absolute; left: 48px; top: 268px; width: 294px; height: 88px; background: rgba(29,43,83,.85); }
+#ol-catch .sub { position: absolute; left: 0; right: 0; top: 272px; text-align: center; font: 10px/12px "FP10", "FP12", sans-serif; color: #FFF1D8; }
+#ol-catch .slot { position: absolute; left: 60px; top: 300px; width: 270px; height: 20px; box-sizing: border-box; border-style: solid; border-width: 0 8px; }
+#ol-catch .slot i { position: absolute; left: -4px; top: 4px; height: 12px; width: 0; border-style: solid; border-width: 0 2px; box-sizing: border-box; }
+#ol-catch .txt { position: absolute; left: 0; right: 0; top: 322px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #FFF1D8; }
+#ol-opp { position: absolute; left: 24px; top: 156px; width: 342px; height: 32px; box-sizing: border-box; border-style: solid; border-width: 0 10px; z-index: 4; font: 12px/32px "FP12", sans-serif; color: #FFF1D8; }
+#ol-opp i { position: absolute; left: -6px; top: 2px; width: 28px; height: 28px; }
+#ol-opp span { position: absolute; left: 50px; white-space: nowrap; }
+#standings .row .ic.hd { width: 10px; height: 10px; margin-top: 2px; background: none !important; }
+/* ---- 断线弹窗（A21 ①） ---- */
+#ol-modal { position: absolute; inset: 0; z-index: 30; background: rgba(29,43,83,.6); }
+#ol-modal .box { position: absolute; left: 24px; top: 280px; width: 342px; height: 208px; }
+#ol-modal .l1 { display: none; }
+#ol-modal .spin { position: absolute; left: 92px; top: 62px; width: 20px; height: 20px; }
+#ol-modal .l2 { position: absolute; left: 0; right: 0; top: 50px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #1d2b53; }
+#ol-modal .cd { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font: 24px/24px "FP12", sans-serif; color: #E0483A; }
+#ol-modal .tip { position: absolute; left: 0; right: 0; top: 106px; text-align: center; font: 10px/12px "FP10", "FP12", sans-serif; color: #5b6380; }
+#ol-modal button { position: absolute; left: 56px; top: 140px; width: 230px; height: 48px; border: 0; padding: 0; background-color: transparent; font-size: 0; cursor: pointer; }
+#ol-toast { position: absolute; left: 50%; top: 380px; transform: translateX(-50%); z-index: 40; background: rgba(29,43,83,.92); color: #FFF1D8; font: 12px/28px "FP12", sans-serif; padding: 0 14px; white-space: nowrap; pointer-events: none; }

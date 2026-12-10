@@ -1,11 +1,13 @@
 // D22 房间服务器入口：Node ≥ 18 + ws；监听 127.0.0.1:8787（不对公网开放），nginx 反代 wss://achlab.top/autorace/ws
-// 环境变量：AR_PORT / AR_HOST / AR_GAME_DIR（game 目录：js/core、js/net、config）/ AR_LOG_DIR / AR_ORIGINS（逗号分隔白名单）/ AR_QUIET
+// 环境变量：AR_PORT / AR_HOST / AR_LAPS（测试缩短圈数）/ AR_IDLE_SEC（测试缩短空闲回收）/ AR_CREATE_PER_MIN（测试放宽建房限流）/ AR_NETLOG=0 / AR_GAME_DIR（game 目录：js/core、js/net、config）/ AR_LOG_DIR / AR_ORIGINS（逗号分隔白名单）/ AR_QUIET
 import { WebSocketServer } from 'ws';
 import { Hub } from './rooms.js';
 import { Log } from './log.js';
 import { loadGameConfig, serverBV, GAME_DIR } from './config.js';
 
 const cfg = loadGameConfig(), N = cfg.game.net, bv = serverBV();
+if (+process.env.AR_IDLE_SEC > 0) N.roomIdleSec = +process.env.AR_IDLE_SEC; // 测试用：缩短空闲回收（服务器侧参数，不影响 bv）
+if (+process.env.AR_CREATE_PER_MIN > 0) (N.limits ||= {}).roomCreatePerIpPerMin = +process.env.AR_CREATE_PER_MIN; // 测试用：放宽单 IP 每分钟建房数（launchdist 连续建房）
 const port = +(process.env.AR_PORT || N.ws.port || 8787), host = process.env.AR_HOST || N.ws.host || '127.0.0.1';
 const origins = (process.env.AR_ORIGINS || 'https://achlab.top,https://www.achlab.top').split(',').map((s) => s.trim()).filter(Boolean);
 const log = new Log(process.env.AR_LOG_DIR || new URL('../logs', import.meta.url).pathname);

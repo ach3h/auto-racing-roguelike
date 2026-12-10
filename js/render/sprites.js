@@ -16,7 +16,7 @@ export function loadImage(src) {
 // 并行预加载 assets.json 内全部 png（避免逐张串行等待）
 export function preloadAll(assets) {
   const urls = new Set();
-  const walk = (o) => { if (typeof o === 'string') { if (/\.png$/.test(o)) urls.add(o); } else if (o && typeof o === 'object') for (const k in o) walk(o[k]); };
+  const walk = (o, k) => { if (k === 'imageOnline') return; if (typeof o === 'string') { if (/\.png$/.test(o)) urls.add(o); } else if (o && typeof o === 'object') for (const k in o) walk(o[k], k); };
   walk(assets);
   return Promise.all([...urls].map(loadImage));
 }
@@ -76,6 +76,10 @@ export async function loadArt(assets) {
   const opt = async (src, spec) => { const im = await loadImage(src); return im ? mkSheet(im, spec || def, ppu) : null; };
   const out = { cars: { ai: [], set3: {}, stripe: {}, attach: { L: {}, R: {}, C: {} } }, themes: {}, fx: {} };
   out.cars.player = await car(C.player && C.player.sheet, assets.liveryColors.player);
+  // v1.4 A19 联机真人涂装（car_human-p1 / p2）与世界层标记
+  const OL = assets.online || {};
+  out.cars.human = [await opt(OL['world/car_human-p1'] && OL['world/car_human-p1'].src), await opt(OL['world/car_human-p2'] && OL['world/car_human-p2'].src)];
+  out.online = { roof: await loadImage(OL['world/mark_roof'] && OL['world/mark_roof'].src), gridRow: await loadImage(OL['world/grid_row910'] && OL['world/grid_row910'].src) };
   for (let i = 0; i < 9; i++) out.cars.ai.push(await car(C.ai && C.ai[i], assets.liveryColors.ai[i]));
   for (const b in C.set3 || {}) out.cars.set3[b] = await opt(C.set3[b]);
   for (const k in C.stripe || {}) out.cars.stripe[k] = await opt(C.stripe[k]);
@@ -83,6 +87,10 @@ export async function loadArt(assets) {
   for (const k in assets.fx || {}) out.fx[k] = await loadImage(assets.fx[k]);
   // 赛道成品图（缺图 → null → 程序烘焙）
   out.track = { image: assets.track && assets.track.image ? await loadImage(assets.track.image) : null, props: null };
+  // v1.4 联机底图（并排 9 / 10 格已烤入）：不阻塞单机启动，进联机大厅时再等它（out.track.imageOnlineP）
+  out.track.imageOnline = null;
+  out.track.imageOnlineP = assets.track && assets.track.image && assets.track.imageOnline ? null : Promise.resolve(null);
+  out.track.loadOnline = () => out.track.imageOnlineP || (out.track.imageOnlineP = loadImage(assets.track.imageOnline).then((im) => (out.track.imageOnline = im)));
   for (const id in assets.themes || {}) {
     const T = assets.themes[id], t = { ui: {}, props: {}, tileset: null };
     for (const [k, N] of [['podium_p1_22x16x11', 11], ['podium_p2_22x16x7', 7], ['podium_p3_22x16x5', 5]])

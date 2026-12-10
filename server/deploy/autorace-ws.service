@@ -1,0 +1,27 @@
+# 《圈速狂飙》v1.4 联机房间服务器（systemd）。安装：cp 到 /etc/systemd/system/，systemctl daemon-reload && systemctl enable --now autorace-ws
+[Unit]
+Description=autorace-ws (圈速狂飙 联机房间服务器, WebSocket 127.0.0.1:8787)
+After=network.target
+
+[Service]
+Type=simple
+User=autorace
+Group=autorace
+WorkingDirectory=/opt/autorace-server/server
+Environment=NODE_ENV=production
+Environment=AR_HOST=127.0.0.1
+Environment=AR_PORT=8787
+Environment=AR_LOG_DIR=/opt/autorace-server/logs
+Environment=AR_ORIGINS=https://achlab.top,https://www.achlab.top
+ExecStart=/usr/bin/node /opt/autorace-server/server/index.js
+Restart=always
+RestartSec=2
+MemoryMax=300M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/autorace-server/logs
+
+[Install]
+WantedBy=multi-user.target

@@ -120,6 +120,97 @@
    "s": 3322.5
   }
  ],
+ "gridOnline": [
+  {
+   "slot": 1,
+   "x": 490.6,
+   "y": 250.6,
+   "heading": -2.98,
+   "lateralU": 14,
+   "s": 3480
+  },
+  {
+   "slot": 2,
+   "x": 471.5,
+   "y": 285.3,
+   "heading": -3.13,
+   "lateralU": -14,
+   "s": 3462.5
+  },
+  {
+   "slot": 3,
+   "x": 448.3,
+   "y": 253.1,
+   "heading": -4.32,
+   "lateralU": 14,
+   "s": 3445
+  },
+  {
+   "slot": 4,
+   "x": 430.9,
+   "y": 288.6,
+   "heading": -7.63,
+   "lateralU": -14,
+   "s": 3427.5
+  },
+  {
+   "slot": 5,
+   "x": 403.9,
+   "y": 259.5,
+   "heading": -14.25,
+   "lateralU": 14,
+   "s": 3410
+  },
+  {
+   "slot": 6,
+   "x": 395.0,
+   "y": 297.9,
+   "heading": -23.85,
+   "lateralU": -14,
+   "s": 3392.5
+  },
+  {
+   "slot": 7,
+   "x": 360.7,
+   "y": 278.5,
+   "heading": -33.01,
+   "lateralU": 14,
+   "s": 3375
+  },
+  {
+   "slot": 8,
+   "x": 364.2,
+   "y": 317.9,
+   "heading": -41.26,
+   "lateralU": -14,
+   "s": 3357.5
+  },
+  {
+   "slot": 9,
+   "x": 311.5,
+   "y": 327.3,
+   "heading": -55.28,
+   "lateralU": 14,
+   "s": 3322.5,
+   "note": "联机：第 9 格后移到第 10 格那一行 (s10, d=+16.8)，与第 10 格并排"
+  },
+  {
+   "slot": 10,
+   "x": 339.2,
+   "y": 346.3,
+   "heading": -55.28,
+   "lateralU": -14,
+   "s": 3322.5
+  }
+ ],
+ "gridOnlineRow910": {
+  "x": 325.3,
+  "y": 336.8,
+  "heading": -55.42,
+  "file": "ui/online/world/grid_row910_60x42.png",
+  "note": "最后一排并排框贴图的中心 (s10, d=0) 与朝向；已刚性烤进 track_art_A_online，运行时可不画；若要画（例如真人色前角闪烁），用这个位姿，会与底图完全重合"
+ },
+ "gridOnlineNote": "联机发车格（v1.4）：1–8、10 同 grid[]；9 = (s10, +16.8)，与 10 并排。联机时 track.image 用 track_art_A_online_1.2px.png（已去掉旧交错第 9 格框，并按 gridOnlineRow910 位姿烤好 grid_row910 并排框）",
  "zones": [
   {
    "type": "A",

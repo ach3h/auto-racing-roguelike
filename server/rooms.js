@@ -63,6 +63,7 @@ export class Hub {
       case 'done': return room.done(p, m);
       case 'caught': return room.caught(p);
       case 'rematch': return room.rematch(p, m);
+      case 'lobby': if (room.st === 'result') room.backToLobby('result'); return; // 结算页「返回大厅」：双方一起回大厅
       default: this.err(conn, 'BAD_REQUEST');
     }
   }
@@ -229,12 +230,14 @@ export class Room {
     if (a.k === 'launch') {
       if (p.launchDone) return; p.launchDone = true;
       const N = this.N, NL = N.launch || {}, tms = TICK_MS(N), now = this.now;
-      const tol = NL.validateTolMs ?? 120, rmin = NL.reactMinMs ?? 100, rtt = p.rtt || 0, bufMs = (p.buf ?? 2) * tms;
+      const tol = NL.validateTolMs ?? 120, rmin = NL.reactMinMs ?? 100, rtt = p.rtt || 0, bufMs = a.b != null ? a.b : (p.buf ?? 2) * tms; // 优先用客户端实测的缓冲延迟（自适应缓冲会变），否则按心跳上报的缓冲 tick 估
+      delete a.b;
       const Tg = R.greenSentAt, Tsched = R.goAt + R.greenTick * tms;
       if (Tg == null) a.j = 1; // 绿灯帧还没发出：必然是抢跑
       else {
         const est = now - Tg - rtt - bufMs;
         if (a.j === 1 && est > tol) { a.j = 0; a.r = Math.round(est); } // 估计按键发生在绿灯之后 → 按普通按键
+        if (process.env.AR_DEBUG_LAUNCH) console.error('[launch]', JSON.stringify({ s: p.s, r: a.r, b: bufMs, rtt, est: Math.round(est), nowReal: Date.now() - Tg, now: now - Tg }));
         if (a.j === 0) { let r = a.r; if (Math.abs(r - est) > tol) r = r < est ? est - tol : est + tol; a.r = Math.max(rmin, Math.round(r)); }
       }
       if (a.j === 1) delete a.r;
@@ -300,7 +303,7 @@ export class Room {
     this.snapshot();
   }
   // netlog（§16.4.4）
-  netlog() { const R = this.race; return R && { pv: PV, bv: this.hub.bv, seed: R.seed, roster: R.slots, laps: R.laps, frames: R.frames, hashes: R.referee ? [...R.referee.hashes].map(([n, h]) => ({ n, h })) : [], result: R.result ? { order: R.result.order.map((o) => o.name), hash: R.result.hash } : null }; }
+  netlog() { const R = this.race; return R && { pv: PV, bv: this.hub.bv, seed: R.seed, roster: R.slots, laps: R.laps, frames: R.frames, hashes: R.referee ? R.referee.all.map(([n, h]) => ({ n, h })) : [], result: R.result ? { order: R.result.order.map((o) => o.name), hash: R.result.hash } : null }; }
   tick(now) {
     const N = this.N, tms = TICK_MS(N), R = this.race;
     // 回收（§16.1.5）

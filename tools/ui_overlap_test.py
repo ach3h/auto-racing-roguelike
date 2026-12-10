@@ -28,8 +28,8 @@ AUDIT_JS = r"""
   const clip = (r) => ({ l: Math.max(r.left, app.left, 0), t: Math.max(r.top, app.top, 0), r: Math.min(r.right, app.right, W), b: Math.min(r.bottom, app.bottom, H) });
   // 模态层：教程遮罩 / 起步面板 / 换胎时机条面板是有意盖住下层按钮的（下层同时被压暗）。被它们盖住只记 info；
   // 但模态层自己的按钮（知道了 / 起步 / 换胎！）被任何别的东西盖住，或模态下层元素反而盖在模态按钮之上，都算真问题。
-  const modal = (e) => !!(e && e.closest && e.closest('#tutorial, #launchPanel, #pitGame, .screen'));
-  const topModal = (e) => !!(e && e.closest && e.closest('#tutorial, .screen')); // 教程遮罩 / 全屏页：可盖住任何东西（含起步面板）
+  const modal = (e) => !!(e && e.closest && e.closest('#tutorial, #launchPanel, #pitGame, .screen, #ol-modal'));
+  const topModal = (e) => !!(e && e.closest && e.closest('#tutorial, .screen, #ol-modal')); // 教程遮罩 / 全屏页 / 联机断线弹窗：可盖住任何东西（含起步面板）
   const rep = { occluded: [], overlaps: [], info: [], n: els.length, items: [] };
   const R = new Map();
   for (const e of els) {
@@ -167,16 +167,48 @@ def run_viewport(pw, base, vp, shots, quick=False):
     out = (R.res, R.errs); R.close(); return out
 
 
+def run_online(pw, base, ws, vp, shots):
+    """v1.4 联机各状态：菜单三键 + 昵称条 / 加入（输入中、报错）/ 大厅（等人、双人、已准备）/ 赛中（灯、起步后、网络条、断线弹窗）/ 结算。需本机房间服务器（--ws）。"""
+    q = '&ws=' + ws
+    A = Run(pw, base, vp, shots, TAG + 'ol_'); B = Run(pw, base, vp, None, TAG + 'olB_')
+    for X, nick in ((A, '小明'), (B, '阿强')): X.ctx.add_init_script("try{localStorage.setItem('ar.nick','%s');localStorage.setItem('ar.tut','999')}catch(e){}" % nick)
+    pa = A.newpage('?tut=0' + q); pa.wait_for_function('window.__online', timeout=30000)
+    A.audit('ol_menu')
+    pa.click('#btn-join'); pa.wait_for_timeout(300); pa.fill('#ol-codeIn', 'K7'); A.audit('ol_join_typing')
+    pa.fill('#ol-codeIn', 'ZZZZ'); pa.click('#ol-joinGo'); pa.wait_for_function("document.getElementById('ol-err').classList.contains('on')", timeout=10000); A.audit('ol_join_error')
+    pa.click('#ol-join .ol-back'); pa.wait_for_timeout(400)
+    pa.click('#btn-create'); pa.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000); A.audit('ol_lobby_alone')
+    code = pa.inner_text('#ol-room')
+    pb = B.newpage(f'?tut=0&room={code}' + q); pb.wait_for_function("document.querySelectorAll('#ol-cards .card.mine').length>0", timeout=15000)
+    pa.wait_for_function("document.querySelectorAll('#ol-cards .card .nm').length===2", timeout=10000); A.audit('ol_lobby_two'); B.pg = pb; B.audit('ol_lobby_guest')
+    pb.click('#ol-main'); pa.wait_for_function("!document.getElementById('ol-main').disabled", timeout=10000); A.audit('ol_lobby_ready')
+    pa.click('#ol-main')
+    for p in (pa, pb): p.wait_for_function("document.body.classList.contains('online') && window.__game.screen==='race'", timeout=20000)
+    pb.evaluate('window.__online.bot = true'); pa.wait_for_timeout(1500); A.audit('ol_race_lights')
+    pa.wait_for_function("window.__game.race.phase==='race'", timeout=30000); pa.wait_for_timeout(200); pa.click('#btn-launch'); pa.evaluate('window.__online.bot = true')
+    pa.wait_for_timeout(3000); A.audit('ol_race')
+    pa.evaluate("document.getElementById('ol-bar').classList.remove('hidden'); document.body.classList.add('olbar')"); A.audit('ol_race_netbar')
+    A.ctx.set_offline(True); pa.evaluate("window.__online.client.t && window.__online.client.t.ws && window.__online.client.t.ws.close()")
+    pa.wait_for_function("window.__online.client.st==='reconnecting' || window.__online.client.st==='lost'", timeout=20000); pa.wait_for_selector('#ol-modal:not(.hidden)', timeout=10000); A.audit('ol_disconnect_modal')
+    A.ctx.set_offline(False); pa.click('#ol-reconnect'); pa.wait_for_function("window.__online.client.st==='racing'", timeout=30000)
+    pa.wait_for_selector('#ol-result:not(.hidden)', timeout=400000); pa.wait_for_timeout(500); A.audit('ol_result')
+    A.errs = [e for e in A.errs if 'WebSocket connection to' not in e and 'ERR_INTERNET_DISCONNECTED' not in e]
+    out = (A.res, A.errs + B.errs); A.close(); B.close(); return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://127.0.0.1:8080/'); ap.add_argument('--shots'); ap.add_argument('--quick', action='store_true')
-    ap.add_argument('--vp', help='只跑某个视口名'); ap.add_argument('--tag', default=''); ap.add_argument('--json')
+    ap.add_argument('--vp', help='只跑某个视口名'); ap.add_argument('--ws', help='v1.4：本机房间服务器地址（如 ws://127.0.0.1:8797），给出则加测联机菜单 / 加入 / 大厅 / 赛中 / 结算'); ap.add_argument('--online-only', action='store_true'); ap.add_argument('--tag', default=''); ap.add_argument('--json')
     a = ap.parse_args(); globals()['TAG'] = a.tag; allr, errs, bad = [], [], 0
     with sync_playwright() as pw:
         for vp in VIEWPORTS:
             if a.vp and a.vp != vp[0]: continue
-            try: res, er = run_viewport(pw, a.base, vp, a.shots, a.quick)
+            try: res, er = ([], []) if a.online_only else run_viewport(pw, a.base, vp, a.shots, a.quick)
             except Exception as e:
                 print(f'✗ [{vp[0]}] 脚本异常：{str(e)[:300]}'); bad += 1; continue
+            if a.ws:
+                try: r2, e2 = run_online(pw, a.base, a.ws, vp, a.shots); res += r2; er += e2
+                except Exception as e: print(f'✗ [{vp[0]}] 联机脚本异常：{str(e)[:300]}'); bad += 1
             allr += res; errs += [f'[{vp[0]}] {x}' for x in er]
             nb = sum(1 for r in res if r['occluded'] or r['overlaps'])
             print(f'{"✗" if nb else "✓"} [{vp[0]}] {len(res)} 个状态，{sum(r["n"] for r in res)} 个可交互元素采样，{nb} 个状态有遮挡/重叠')

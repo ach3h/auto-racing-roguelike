@@ -74,6 +74,16 @@ for k, rel in [('gantry4', 'ui/launch/ui_gantry4_88x24x6.png'), ('btn_launch', '
     if p:
         m = re.search(r'_(\d+)x(\d+)(?:x(\d+))?\.png$', rel)
         v13ui[k] = {'src': p, 'w': int(m.group(1)), 'h': int(m.group(2)), 'frames': int(m.group(3) or 1), 'slice': sl(rel)}
+# v1.4 A18–A22 联机 UI（assets/ui/online/，世界锚定件在 world/ 子目录）：按文件名主干索引 → {src, w, h, frames, slice}；布局见 online_ui.json（写进 js/ui/online.js / css/online.css）
+online = {}
+for rel in sorted(files):
+    if rel.startswith('ui/online/') and rel.endswith('.png'):
+        p = cp(rel)
+        if not p: continue
+        b = os.path.basename(rel)[:-4]
+        m = re.search(r'_(\d+)x(\d+)(?:x(\d+))?$', b)
+        k = re.sub(r'_\d+x\d+(x\d+)?$', '', b)
+        online[('world/' if '/world/' in rel else '') + k] = {'src': p, 'w': int(m.group(1)) if m else None, 'h': int(m.group(2)) if m else None, 'frames': int(m.group(3) or 1) if m else 1, 'slice': sl(rel)}
 # 布局坐标（launch_ui.json / pit_timing_ui.json）已按 art 网格写进 css/style.css 与 main.js；不内联（其中的文件名会被预加载器当成路径）
 # v1.2 宽赛道地面件（track/wide/*，几何无关，按文件名主干索引；烘焙 / 实时叠加用）
 wide = {}
@@ -161,6 +171,14 @@ if have(_rel):
     if ok:
         track_out['image'] = cp(_rel); track_out['sizePx'] = sz
         if have('track/track_props_A_1.2px.json'): track_out['props'] = cp('track/track_props_A_1.2px.json')
+        # v1.4 联机底图：去掉错位的第 9 格框、烤入第 9 / 10 格并排框；须与单机图同尺寸同原点（按 PNG 实际尺寸核对）
+        _ro = 'track/track_art_A_online_1.2px.png'
+        if have(_ro):
+            import struct
+            with open(os.path.join(ART, _ro), 'rb') as _fh: _hd = _fh.read(24)
+            _wh = list(struct.unpack('>II', _hd[16:24]))
+            if _wh == sz: track_out['imageOnline'] = cp(_ro)
+            else: print(f'联机赛道图尺寸 {_wh} ≠ 单机图 {sz}，未接入（联机回退单机图 + 运行时并排框贴图）')
         # v1.3：成品图已含全部装饰，不再同步 deco 层
     else:
         track_out['skipped'] = f'{_rel}: size {sz} / 期望 {_expect}（geometryId {_gid}）不一致，回退程序烘焙'
@@ -172,6 +190,7 @@ out = {
   'icons': icons, 'fx': fx, 'fonts': fonts, 'themes': themes,
   'track': track_out,
   'v13ui': v13ui,
+  'online': online,
   # 观众换色表（美术 fx/crowd_palette.json 未列入 manifest → 内联数据，不复制文件，避免 404）
   'crowdPalette': (lambda p: json.load(open(p)) if os.path.exists(p) else None)(os.path.join(ART, 'fx', 'crowd_palette.json')),
 }
