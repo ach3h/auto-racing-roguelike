@@ -1,3 +1,4 @@
+import { NORM_TABLE } from './normtable.js';
 // 可设种子的 PRNG：mulberry32；比赛模拟 / 抽签 / AI / 起步各用独立子流（§3.4）
 export function mulberry32(a) {
   a = a >>> 0;
@@ -30,6 +31,12 @@ export class Rng {
     while (u === 0) u = this.next();
     v = this.next();
     return sigma * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  // 确定性正态（联机）：查表 + 线性插值，只用 + − × 与 Math.floor（精确）
+  gaussT(sigma = 1) {
+    const x = this.next() * 4096, i = Math.floor(x), f = x - i, T = NORM_TABLE;
+    const a = T[i], b = T[i < 4095 ? i + 1 : 4095];
+    return sigma * (a + (b - a) * f);
   }
   weighted(items, wfn) {
     let tot = 0; for (const it of items) tot += Math.max(0, wfn(it));

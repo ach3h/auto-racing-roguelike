@@ -15,9 +15,36 @@ function catmull(p0, p1, p2, p3, t) {
   return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
 }
 
+// v1.4 §16.4.2 第 5 项 / D21：赛道表烘焙。Track 构造用到 Math.hypot / atan2 / tanh（不同 JS 引擎末位可能不同），
+// 进入模拟的数值（L / 段 / 宽度 / 理想走线 RL / 超车区 / 维修区）由 tools/bake_track.mjs 用 Node 预先算好写进 config/track.baked.json，
+// 所有端读同一份数字；key = 赛道定义的 FNV 哈希，不匹配（改了 track.json 没重烘焙）时退回运行时计算并标记 bakedOk = false
+export function trackKey(def) {
+  const j = JSON.stringify(def);
+  let h = 2166136261;
+  for (let i = 0; i < j.length; i++) { h ^= j.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16) + ':' + j.length;
+}
+export const BAKED_FIELDS = ['L', 'N', 'step', 'scale', 'ctrlS', 'segLen', 'segFactor', 'zones', 'pit', 'widthMin', 'widthMax', 'width', 'carWidth'];
+export function bakeTrack(t) {
+  const o = { key: trackKey(t.def) };
+  for (const k of BAKED_FIELDS) o[k] = t[k];
+  o.SEG = Array.from(t.SEG); o.WID = Array.from(t.WID); o.RL = Array.from(t.RL);
+  return o;
+}
+
 export class Track {
   constructor(def) {
     this.def = def;
+    const baked = def._baked;
+    this._build(def);
+    this.bakedOk = false;
+    if (baked && baked.key === trackKey(def) && baked.N === this.N) {
+      for (const k of BAKED_FIELDS) this[k] = baked[k];
+      this.SEG = Uint8Array.from(baked.SEG); this.WID = Float32Array.from(baked.WID); this.RL = Float32Array.from(baked.RL);
+      this.bakedOk = true;
+    }
+  }
+  _build(def) {
     const P = def.points, n = P.length, SUB = 40;
     // 1) 平滑曲线（原始坐标）
     const raw = []; // {x,y,seg}

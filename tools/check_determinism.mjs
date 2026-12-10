@@ -6,7 +6,7 @@ import { Track } from '../js/core/track.js';
 import { applyBalance } from '../js/core/balance.js';
 import { prepareConfig } from '../js/core/config.js';
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, import.meta.url)));
-const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl') };
+const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl'), trackBaked: (() => { try { return rd('track.baked'); } catch (e) { return null; } })() };
 applyBalance(cfg, rd('balance')); prepareConfig(cfg);
 const track = new Track(cfg.track);
 const run = (seed, replay, speed, AP = AutoPlayer) => {

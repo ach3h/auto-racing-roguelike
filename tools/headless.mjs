@@ -13,7 +13,7 @@ import { prepareConfig } from '../js/core/config.js';
 
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, import.meta.url)));
 function loadCfg(sets, balance) {
-  const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl') };
+  const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl'), trackBaked: (() => { try { return rd('track.baked'); } catch (e) { return null; } })() };
   if (balance !== 'spec') applyBalance(cfg, rd('balance')); // 默认叠加开发调参层；--balance spec = 纯规格
   for (const kv of sets) if (kv.startsWith('zone.')) { const [k, v] = kv.split('='); const [, id, f] = k.split('.'); cfg.game.overtake.zones.find((z) => z.id === id)[f] = +v; }
   for (const kv of sets.filter((x) => !x.startsWith('zone.'))) { const [k, v] = kv.split('='); const ks = k.split('.'); const root = ks.shift(); let o = cfg[root]; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = (() => { try { return JSON.parse(v); } catch (e) { return v; } })(); }

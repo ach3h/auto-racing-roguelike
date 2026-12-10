@@ -19,8 +19,9 @@ export function skillKind(card) {
 }
 
 export class AutoPlayer {
+  // opts.slot：操作哪个槽位（单机 0；联机 headless --mp / 掉线 AI 接管用对应槽位，§16.6.1）
   constructor(race, opts = {}) {
-    this.r = race;
+    this.r = race; this.s = opts.slot || 0;
     const ap = race.impl.autoplayer;
     this.o = { ...ap, ...opts };
     this.pitLap = Math.max(2, Math.round(this.o.pitLap * race.scale));
@@ -38,8 +39,10 @@ export class AutoPlayer {
     // 测试入口：固定进站策略 plan = [['S',8],['S',8],['S',9]]（起步胎须由 Race opts.startTire 给同一胎种）
     if (this.o.plan) { let acc = 0; this.planPits = this.o.plan.slice(0, -1).map(([, n], i) => ({ lap: Math.max(1, Math.round((acc += n) * race.scale)), tire: this.o.plan[i + 1][0] })); }
   }
+  get S() { return this.r.slots[this.s]; }
+  send(a) { this.r.input(a, this.s); }
   cardValue(card) {
-    const r = this.r, b = r.build;
+    const r = this.r, b = this.S.build;
     const pv = b.preview(card);
     if (card.type === 'skill') return b.hand.length < b.handSize() ? this.o.skillValuePace : 0.5;
     if (pv.kind === 'refund') return 0.3;
@@ -53,76 +56,76 @@ export class AutoPlayer {
     return w.TOP * s.TOP + w.COR * s.COR + w.ACC * s.ACC + 0.08 * s.TYR + 0.06 * s.ATK + 0.03 * s.DEF + 4 * (1 - b.mods.wearMul) + (b.mods.segSpeedMul[0] - 1) * 60;
   }
   launchTick() {
-    const r = this.r, L = r.launch;
+    const r = this.r, L = this.S.launch;
     if (!r.launchCfg.enabled || L.closed || this.launchMode === 'none') return;
-    if (this.launchMode === 'jump') { if (r.phase === 'lights' && r.lightsT >= r.greenAt - 0.3) r.input({ type: 'launch' }); return; }
-    if (r.phase === 'race' && r.lightsT - r.greenAt >= this.launchReact - 1e-9) r.input({ type: 'launch' });
+    if (this.launchMode === 'jump') { if (r.phase === 'lights' && r.lightsT >= r.greenAt - 0.3) this.send({ type: 'launch' }); return; }
+    if (r.phase === 'race' && r.lightsT - r.greenAt >= this.launchReact - 1e-9) this.send({ type: 'launch' });
   }
   // 换胎小游戏（§6.3.1）：pitGame = 'hit'（默认，取 game.pit.miniGame.autoPlayerResult：在绿区左半段、金区之前点）| 'perfect'（点金区）| 'miss'（不点 → 2.0 s）
   pitGameTick() {
-    const G = this.r.pitGame, MG = this.r.g.pit.miniGame;
+    const G = this.S.pitGame, MG = this.r.g.pit.miniGame;
     if (!G || !G.sweeping || G === this._pgTapped) return;
     const mode = this.pitGameMode || MG.autoPlayerResult || 'hit';
     if (mode === 'miss') return;
     const target = mode === 'perfect' ? G.center - MG.goldWidth / 6 : G.center - (MG.goldWidth / 2 + (MG.greenWidth - MG.goldWidth) / 4);
-    if (G.t / MG.sweepSec >= target - 1e-9) { this.r.input({ type: 'pitTap' }); this._pgTapped = G; }
+    if (G.t / MG.sweepSec >= target - 1e-9) { this.send(this.r.net ? { type: 'pitTap', g: Math.round(G.t * 1000) } : { type: 'pitTap' }); this._pgTapped = G; }
   }
   tick() {
-    const r = this.r, p = r.player;
+    const r = this.r, S = this.S, p = S.car;
     this.launchTick();
     this.pitGameTick();
     if (r.phase !== 'race' || p.finished) return;
-    const D = r.draw;
+    const D = S.draw;
     if (D.offer) {
       if (D.offer.t < r.g.draw.timeoutSec - 0.4) { // 0.4s 反应时间
         let best = 0, bv = -1e9;
         // 零件优先：三选一里有能装进空槽 / 能升级的零件时，只在这些零件里按收益挑，技能卡不挤掉零件
-        const pref = D.offer.cards.map((c, i) => [c, i]).filter(([c]) => c.type === 'part' && ['equip', 'upgrade'].includes(r.build.preview(c).kind));
+        const pref = D.offer.cards.map((c, i) => [c, i]).filter(([c]) => c.type === 'part' && ['equip', 'upgrade'].includes(S.build.preview(c).kind));
         (pref.length ? pref : D.offer.cards.map((c, i) => [c, i])).forEach(([c, i]) => { const v = this.cardValue(c); if (v > bv) { bv = v; best = i; } });
-        r.input({ type: 'pick', i: best });
+        this.send(r.net ? { type: 'pick', i: best, o: D.offer.o } : { type: 'pick', i: best });
       }
     } else {
       const frac = wrap(p.dist, r.L) / r.L;
       let want = D.drawsThisLap >= this.o.drawsPerLap ? false : D.drawsThisLap === 0 ? frac > 0.03 : frac > this.o.secondDrawAtLapFrac;
       if (D.drawsThisLap === this.o.drawsPerLap && this.third != null && D.points >= this.third && frac > (this.o.thirdDrawAtLapFrac ?? 0.75)) want = true;
-      if (want && r.canDraw().ok) r.input({ type: 'draw' });
+      if (want && r.canDraw(S).ok) this.send({ type: 'draw' });
     }
     // 技能
-    if (r.skillCd <= 0 && b_hand(r).length) this.useSkills();
+    if (S.skillCd <= 0 && S.build.hand.length) this.useSkills();
     // 进站：第 pitLap 圈预约，选硬胎
     if (this.planPits) {
       const nx = this.planPits[p.stops];
-      if (nx && r.pit.state === 'idle' && r.curLap() >= nx.lap && r.canPit() && !p.inPit) r.input({ type: 'pit' });
-      if (r.pit.state === 'choose') r.input({ type: 'tire', c: (nx || this.planPits[this.planPits.length - 1]).tire });
+      if (nx && S.pit.state === 'idle' && r.curLap(p) >= nx.lap && r.canPit(S) && !p.inPit) this.send({ type: 'pit' });
+      if (S.pit.state === 'choose') this.send({ type: 'tire', c: (nx || this.planPits[this.planPits.length - 1]).tire });
       return;
     }
-    if (r.pit.state === 'idle' && p.stops === 0 && r.curLap() >= this.pitLap && r.canPit() && !p.inPit) r.input({ type: 'pit' });
-    if (r.pit.state === 'choose') r.input({ type: 'tire', c: this.o.pitTire });
+    if (S.pit.state === 'idle' && p.stops === 0 && r.curLap(p) >= this.pitLap && r.canPit(S) && !p.inPit) this.send({ type: 'pit' });
+    if (S.pit.state === 'choose') this.send({ type: 'tire', c: this.o.pitTire });
   }
+  skillInput(i) { const c = this.S.build.hand[i]; return this.r.net ? { type: 'skill', i, c: c.id } : { type: 'skill', i }; }
   useSkills() {
-    const r = this.r, p = r.player, hand = r.build.hand, tr = r.track;
+    const r = this.r, p = this.S.car, hand = this.S.build.hand, tr = r.track;
     let nearZone = !!tr.zoneAt(p.dist);
     const k = this.k;
     if (!nearZone) for (const z of tr.zones) if (fwd(wrap(p.dist, r.L), z.from, r.L) < 0.8 * k * r.vRef) nearZone = true;
     for (let i = 0; i < hand.length; i++) {
       const use = this.commonUse(hand[i], skillKind(hand[i]).kind, () => nearZone && p.gapAhead < 0.7 * k && !p.inPit);
-      if (use) { r.input({ type: 'skill', i }); return; }
+      if (use) { this.send(this.skillInput(i)); return; }
     }
   }
   // 非超车类技能（两种自动玩家共用）；attackFn = 超车 / 速度类的释放条件
   commonUse(card, kind, attackFn) {
-    const r = this.r, p = r.player, k = this.k;
+    const r = this.r, S = this.S, p = S.car, k = this.k;
     switch (kind) {
       case 'judge': case 'speed': return attackFn();
       case 'tireRestore': return !r.fixed && p.wear > 0.55;
       case 'tireSave': return !r.fixed && p.wear > 0.25 && p.wear < 0.7;
       case 'defend': return p.gapBehind < 0.5 * k;
-      case 'pit': return (r.pit.state === 'booked' || r.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
+      case 'pit': return (S.pit.state === 'booked' || S.pit.state === 'locked') && !r.buffHas(p, 'pitSaving');
       default: return false;
     }
   }
 }
-function b_hand(r) { return r.build.hand; }
 
 // 变体：掐时机放技能（其余策略同 AutoPlayer）。
 // 超车类技能在「进入超车区之前」释放，使增益覆盖区入口的超车判定（判定在入区时、距前车 < triggerGapSec 进行）：
@@ -131,7 +134,7 @@ function b_hand(r) { return r.build.hand; }
 //  - 已在区内、前车在维修区时不放；其余技能与基础版相同。k = 圈时 / 30（v1.3 为 0.5）。
 export class TimedAutoPlayer extends AutoPlayer {
   useSkills() {
-    const r = this.r, p = r.player, hand = r.build.hand, tr = r.track, g = r.g.overtake;
+    const r = this.r, p = this.S.car, hand = this.S.build.hand, tr = r.track, g = r.g.overtake;
     const pos = wrap(p.dist, r.L), v = Math.max(p.v, 0.5 * r.vRef);
     let tz = Infinity, zi = -1;
     if (!tr.zoneAt(p.dist)) tr.zones.forEach((z, i) => { const t = fwd(pos, z.from, r.L) / v; if (t < tz) { tz = t; zi = i; } });
@@ -143,7 +146,7 @@ export class TimedAutoPlayer extends AutoPlayer {
       const use = this.commonUse(c, kind, () => kind === 'judge'
         ? aOk && tz <= 1.0 * k && p.gapAhead < g.triggerGapSec + 0.1 * k
         : aOk && tz <= Math.min(0.5 * dur, 3 * k) && tz > 0.3 * k && p.gapAhead < 1.5 * k);
-      if (use) { r.input({ type: 'skill', i }); return; }
+      if (use) { this.send(this.skillInput(i)); return; }
     }
   }
 }

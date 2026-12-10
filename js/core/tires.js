@@ -3,7 +3,7 @@ export function tireLoss(tcfg, compound, w, cliffMul = 1) {
   const c = tcfg[compound];
   const wc = Math.min(w, 1);
   let x = c.baseDelta + c.linLoss * wc;
-  if (w > tcfg.cliffStart) x += cliffMul * tcfg.cliffK * (wc - tcfg.cliffStart) ** 2;
+  if (w > tcfg.cliffStart) x += cliffMul * tcfg.cliffK * ((wc - tcfg.cliffStart) * (wc - tcfg.cliffStart)); // v1.4：** 2 改乘法（§16.4.2 第 5 项）
   if (w >= 1.0) x += tcfg.wornPenaltySec;
   return x;
 }
