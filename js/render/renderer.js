@@ -30,7 +30,7 @@ export class Renderer {
     this.fpsHist = []; this.fps = 60;
   }
   setRace(race) {
-    this.race = race; this.trail = []; this.particles = []; this.cam.init = false; this.setOrder3 = []; this.setOrder2 = [];
+    this.race = race; this.trail = []; this.particles = []; this.anims = []; this.jumpTag = {}; this.smokeT0 = new WeakMap(); this.cam.init = false; this.setOrder3 = []; this.setOrder2 = [];
     if (!this.track || this.track.track !== race.track) {
       const T = this.assets.themes.A || {};
       this.track = new TrackArt(race.track, T.palette, this.art.themes.A, this.ppu, { image: this.art.track && this.art.track.image, grid: race.cars.map((c) => ({ s: c.dist, lat: c.lateral })), hintU: this.cfg.game.track.overtakeZoneHintSec * race.vRef, garageSkins: garageSkins(race) });
@@ -100,7 +100,13 @@ export class Renderer {
     const r = this.race;
     for (const e of evs) {
       if (e.type === 'pass') { const c = r.cars[e.by]; const q = r.track.pose(c.dist, c.lateral); this.spawn('spark', q.x, q.y, e.npc ? 2 : 6); if (!e.npc) this.flashT = 1 / 60; this.cheerAt(((c.dist % r.L) + r.L) % r.L); }
-      if (e.type === 'pitGame' && e.result === 'perfect') { const c = r.player; const q = r.track.pose(c.dist, c.lateral); this.spawn('spark', q.x, q.y, 10); this.flashT = 1 / 60; } // 千斤顶落下闪光（A17 待美术）
+      if (e.type === 'pitGame' && e.result === 'perfect') { // A17 千斤顶落下闪光：车中心沿车向 ±15px 各一份，6 帧 @20fps
+        const c = r.player, q = r.track.pose(c.dist, c.lateral), d = 15 / this.ppu;
+        if (this.art.fx.jack_flash) for (const k of [-1, 1]) (this.anims || (this.anims = [])).push({ img: this.art.fx.jack_flash, n: 6, fps: 20, x: q.x + Math.cos(q.h) * d * k, y: q.y + Math.sin(q.h) * d * k, t: 0 });
+        else this.spawn('spark', q.x, q.y, 10);
+        this.flashT = 1 / 60;
+      }
+      if (e.type === 'launch' && !e.player && e.car != null) (this.jumpTag || (this.jumpTag = {}))[e.car] = 0.8; // A16 AI 头顶「抢跑」0.8 s
       if (e.type === 'pitStop') { const c = r.cars[e.car]; const q = r.track.pose(c.dist, c.lateral); this.spawn('pitsmoke', q.x, q.y, 6); }
       if (e.type === 'fx' && e.kind === 'flash') this.flashT = 0.1;
       if (e.type === 'lap' || e.type === 'finish' || e.type === 'go') this.cheerAt(0); // 过线 / 发车：主直道看台欢呼
@@ -295,7 +301,22 @@ export class Renderer {
       // 压路肩烟尘（弯道、贴近白线）
       if (FX.kerbdust && !v.car.inPit && r.phase === 'race' && r.track.segAt(v.car.dist) === 1 && Math.abs(v.car.lateral) > r.track.widthAt(v.car.dist) / 2 - 0.8 * r.track.carWidth && Math.random() < dt * 3) this.spawn('kerbdust', v.q.x - Math.cos(v.q.h) * 14, v.q.y - Math.sin(v.q.h) * 14, 1);
       if (v.car.wear >= 1 && Math.random() < 0.15) this.spawn('tiresmoke', v.q.x, v.q.y, 1);
-      if (v.car.isPlayer && v.car.buffs.some((b) => b.fx === 'wheelSmoke') && Math.random() < 0.6) this.spawn('tiresmoke', v.q.x - Math.cos(v.q.h) * 12, v.q.y - Math.sin(v.q.h) * 12, 2); // 糟糕起步：后轮白烟
+      const ws = v.car.isPlayer && v.car.buffs.find((b) => b.fx === 'wheelSmoke');
+      if (ws) { // A16 糟糕起步后轮白烟：fx_launch_smoke 8 帧 @10fps 不循环；锚点 (12,2) 对齐左 / 右后轮后沿，右轮水平翻转
+        const SM = FX.launch_smoke, T0 = this.smokeT0 || (this.smokeT0 = new WeakMap());
+        if (!T0.has(ws)) T0.set(ws, r.t);
+        const f = Math.floor((r.t - T0.get(ws)) * 10);
+        if (SM && f < 8) {
+          const a = v.q.h + c.rot - Math.PI / 2 + Math.PI, z = c.zoom, ca = Math.cos(a), sa = Math.sin(a);
+          for (const sd of [-1, 1]) {
+            const lx = sd * 5, ly = -13, wx = v.q.x + Math.cos(v.q.h) * ly - Math.sin(v.q.h) * lx, wy = v.q.y + Math.sin(v.q.h) * ly + Math.cos(v.q.h) * lx;
+            const [sx, sy] = this.worldToScreen(wx, wy);
+            ctx.setTransform(ca * z * (sd > 0 ? -1 : 1), sa * z * (sd > 0 ? -1 : 1), -sa * z, ca * z, sx, sy);
+            ctx.drawImage(SM, f * 24, 0, 24, 20, -12, -2, 24, 20);
+          }
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+        } else if (!SM && Math.random() < 0.6) this.spawn('tiresmoke', v.q.x - Math.cos(v.q.h) * 12, v.q.y - Math.sin(v.q.h) * 12, 2);
+      }
     }
     // 并排火花：纵向重叠且横向间距 < sparkLateralGap 车宽 → 每对 1–2 次/秒；玩家缠斗对象之间画 ⚔
     if (r.phase === 'race') {
@@ -314,10 +335,11 @@ export class Renderer {
     }
     // 维修区技师换胎（美术 fx_pitcrew 10 帧 @5fps，叠在车上方；缺图画 3 个像素小人）
     for (const v of vis) if (v.car.inPit && v.car.pitPhase === 'stop') {
-      const PC = FX.pitcrew, h = v.q.h + c.rot;
+      const fumble = v.car.isPlayer && r.pitGame && r.pitGame.result === 'miss' && FX.pitcrew_fumble; // A17 卡螺母：技师慌张 2 帧 @4fps 替换 fx_pitcrew
+      const PC = fumble || FX.pitcrew, h = v.q.h + c.rot;
       if (PC) { // 10 帧 @5fps = 2 s，位置 = props.pit.garages[车].pitBox（缺省 = 车位置）
-        const st = this.cfg.game.pit.stationarySec, f = Math.max(0, Math.min(9, Math.floor((st - Math.max(0, v.car.pitTimer)) * 5)));
-        const gb = this.props && this.props.pit && this.props.pit.garages && this.props.pit.garages[v.car.idx], B = gb && gb.pitBox;
+        const st = this.cfg.game.pit.stationarySec, f = fumble ? Math.floor(r.t * 4) % 2 : Math.max(0, Math.min(9, Math.floor((st - Math.max(0, isFinite(v.car.pitTimer) ? v.car.pitTimer : st)) * 5)));
+        const gb = this.props && this.props.pit && this.props.pit.garages && (this.props.pit.garages.find((g) => g.i === v.car.idx) || this.props.pit.garages[v.car.idx]), B = gb && gb.pitBox;
         let px0 = v.sx, py0 = v.sy, a = h - Math.PI / 2;
         if (B) { [px0, py0] = this.worldToScreen(this.track.ox + B.x / this.ppu, this.track.oy + B.y / this.ppu); a = B.heading * Math.PI / 180 + c.rot - Math.PI / 2; }
         ctx.setTransform(Math.cos(a) * c.zoom, Math.sin(a) * c.zoom, -Math.sin(a) * c.zoom, Math.cos(a) * c.zoom, px0, py0);
@@ -338,13 +360,14 @@ export class Renderer {
       const [gx, gy] = this.worldToScreen(g0.x, g0.y), WD = (this.art.themes.A && this.art.themes.A.wide) || {};
       if (gx > -120 && gx < W + 120 && gy > -120 && gy < H + 120) {
         const a = g0.h + c.rot - Math.PI / 2, z = c.zoom, ca = Math.cos(a), sa = Math.sin(a); // 贴图 +y = 行进方向
-        // 灯板帧：0 全灭，1–5 依次点亮，6 全绿（美术现为五灯；v1.3 规格四灯 → 用帧 1–4，第 5 盏不亮，待美术出四灯版）
-        const lit = r.phase === 'lights' ? (r.launchCfg.enabled ? Math.min(r.launchCfg.redLights, r.redLit || 0) : 0) : (r.raceT < 1.0 ? 6 : 0);
-        const beam = WD.gantry_beam && WD.gantry_beam.img, scr = WD.gantry_screen && WD.gantry_screen.img, lights = WD.gantry_lights && WD.gantry_lights.img;
+        // 四灯灯板 gantry_lights4 帧：0 全灭，1–4 红灯依次亮，5 全绿。计时只由模拟（race.redLit / greenAt）驱动，UI 层门架 ui_gantry4 显示同一状态
+        const nL = r.launchCfg.redLights || 4, GREEN = nL + 1;
+        const lit = r.phase === 'lights' ? (r.launchCfg.enabled ? Math.min(nL, r.redLit || 0) : 0) : (r.raceT < 1.0 ? GREEN : 0);
+        const beam = WD.gantry_beam && WD.gantry_beam.img, scr = WD.gantry_screen && WD.gantry_screen.img, lights = WD.gantry_lights4 && WD.gantry_lights4.img;
         if (beam) {
           ctx.globalAlpha = 0.25; ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx + 3, gy + 3); ctx.fillStyle = '#02025a'; ctx.fillRect(-beam.width / 2, -beam.height / 2, beam.width, beam.height); ctx.globalAlpha = 1;
           ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx, gy - LB * z); ctx.drawImage(beam, -beam.width / 2, -beam.height / 2);
-          if (lights) { const fw = lights.width / 7; ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx, gy - LL * z); ctx.drawImage(lights, lit * fw, 0, fw, lights.height, -fw / 2, -lights.height / 2, fw, lights.height); }
+          if (lights) { const fw = lights.width / 6; ctx.setTransform(ca * z, sa * z, -sa * z, ca * z, gx, gy - LL * z); ctx.drawImage(lights, lit * fw, 0, fw, lights.height, -fw / 2, -lights.height / 2, fw, lights.height); }
           if (scr) {
             ctx.setTransform(z, 0, 0, z, gx, gy - LS * z); ctx.drawImage(scr, -scr.width / 2, -scr.height / 2); // 大屏保持正向，文字可读
             ctx.fillStyle = '#ffd23a'; ctx.font = '8px FP12, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -355,7 +378,7 @@ export class Renderer {
           const half = (r.track.widthAt(0) / 2 + 10) * this.ppu * z, lift = 12 * z, a0 = g0.h + c.rot, ux = -Math.sin(a0), uy = Math.cos(a0);
           for (const sd of [-1, 1]) { ctx.fillStyle = '#8A2A22'; ctx.fillRect(Math.round(gx + ux * half * sd) - 1, Math.round(gy + uy * half * sd - lift), 3, Math.round(lift)); }
           ctx.save(); ctx.translate(gx, gy - lift); ctx.rotate(a0); ctx.fillStyle = '#E8493B'; ctx.fillRect(-2 * z, -half, 4 * z, half * 2);
-          for (let k = 0; k < 5; k++) { ctx.fillStyle = k < lit && lit < 6 ? '#ff2a2a' : lit === 6 ? '#2aff5a' : '#2a2a2a'; ctx.fillRect(-1.5 * z, (k - 2) * 5 * z - 1.5 * z, 3 * z, 3 * z); }
+          for (let k = 0; k < nL; k++) { ctx.fillStyle = k < lit && lit < GREEN ? '#ff2a2a' : lit === GREEN ? '#2aff5a' : '#2a2a2a'; ctx.fillRect(-1.5 * z, (k - (nL - 1) / 2) * 5 * z - 1.5 * z, 3 * z, 3 * z); }
           ctx.restore();
         }
       }
@@ -370,6 +393,9 @@ export class Renderer {
       if (!this.drawFrameSprite(img, n, f, sx, sy, fxScale)) { ctx.fillStyle = pt.kind === 'spark' ? '#ffd23a' : 'rgba(220,220,220,.7)'; ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2); }
     }
     this.particles = this.particles.filter((pt) => pt.t < pt.max);
+    for (const an of this.anims || []) { an.t += dt; const [sx, sy] = this.worldToScreen(an.x, an.y); this.drawFrameSprite(an.img, an.n, Math.min(an.n - 1, an.t * an.fps), sx, sy, fxScale); }
+    this.anims = (this.anims || []).filter((an) => an.t * an.fps < an.n);
+    for (const k in this.jumpTag || {}) this.jumpTag[k] -= dt;
     // 车顶标记：AI 性格图标（特写时隐藏，§9.4）/ 玩家箭头 / 调试信息
     const hideIcons = r.cam.active;
     for (const v of vis) {
@@ -380,6 +406,8 @@ export class Renderer {
       } else if (!hideIcons) {
         const im = this.icons['ai_' + car.type];
         if (im) ctx.drawImage(im, x0 - 4, top - 9);
+        const JT = this.jumpTag && this.jumpTag[car.idx], TG = FX.tag_ai_false;
+        if (JT > 0 && TG) ctx.drawImage(TG, Math.round(x0 - TG.width / 2), top - 9 - 2 - TG.height); // 底边中点在车顶图标上方 2px，屏幕 1:1
         else {
           const ic = ICONS[car.type]; ctx.fillStyle = '#fff'; ctx.fillRect(x0 - 5, top - 9, 9, 9);
           ctx.fillStyle = PERS_COLORS[car.type];
@@ -387,7 +415,7 @@ export class Renderer {
         }
         if (this.showIntent) { ctx.fillStyle = '#fff'; ctx.font = '6px monospace'; ctx.fillText((car.pushing ? 'PUSH ' : '') + (car.plan ? `${car.compound}${car.lapsOnTires}/${(car.plan[car.stint] || {}).n || '-'}` : ''), v.sx + 6, top - 2); }
       }
-      if (car.inPit && car.pitPhase === 'stop') { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x0 - 6, Math.round(v.sy) + 12, Math.round(12 * Math.max(0, car.pitTimer) / 4), 2); }
+      if (car.inPit && car.pitPhase === 'stop' && isFinite(car.pitTimer)) { ctx.fillStyle = '#ffd23a'; ctx.fillRect(x0 - 6, Math.round(v.sy) + 12, Math.round(12 * Math.max(0, car.pitTimer) / 4), 2); }
     }
     if (this.showProb && p.ahead && p.gapAhead < 1.2) {
       const pp = r.passProb(p, p.ahead);

@@ -162,7 +162,11 @@
   "crowd": "assets/fx/fx_crowd_stand_16x48x4.png",
   "crowd_fence": "assets/fx/fx_crowd_fence_8x32x3.png",
   "pitcrew": "assets/fx/fx_pitcrew_36x46x10.png",
-  "spark_big": "assets/fx/fx_spark_big_32x32x10.png"
+  "spark_big": "assets/fx/fx_spark_big_32x32x10.png",
+  "launch_smoke": "assets/fx/fx_launch_smoke_24x20x8.png",
+  "jack_flash": "assets/fx/fx_jack_flash_32x24x6.png",
+  "pitcrew_fumble": "assets/fx/fx_pitcrew_fumble_36x46x2.png",
+  "tag_ai_false": "assets/ui/launch/tag_ai_false_world_29x15.png"
  },
  "fonts": {
   "pixel12": "assets/fonts/fusion-pixel-12px-zh_hans.subset.woff",
@@ -833,9 +837,9 @@
      "src": "assets/track/wide/gantry_legs_112x10x1.png",
      "frames": 1
     },
-    "gantry_lights": {
-     "src": "assets/track/wide/gantry_lights_48x10x7.png",
-     "frames": 7
+    "gantry_lights4": {
+     "src": "assets/track/wide/gantry_lights4_40x10x6.png",
+     "frames": 6
     },
     "gantry_screen": {
      "src": "assets/track/wide/gantry_screen_56x16x1.png",
@@ -1001,12 +1005,140 @@
   }
  },
  "track": {
-  "image": null,
+  "image": "assets/track/track_art_A_1.2px.png",
   "deco": null,
-  "props": null,
-  "sizePx": null,
+  "props": "assets/track/track_props_A_1.2px.json",
+  "sizePx": [
+   1633,
+   1753
+  ],
   "geometryId": "morningstar-v1.3",
-  "skipped": "track/track_art_A_1.2px.png: size [2658, 2891] / 期望 [1633, 1753]（geometryId morningstar-v1.3）不一致，回退程序烘焙"
+  "skipped": null
+ },
+ "v13ui": {
+  "gantry4": {
+   "src": "assets/ui/launch/ui_gantry4_88x24x6.png",
+   "w": 88,
+   "h": 24,
+   "frames": 6,
+   "slice": null
+  },
+  "btn_launch": {
+   "src": "assets/ui/launch/btn_launch_183x48x5.png",
+   "w": 183,
+   "h": 48,
+   "frames": 5,
+   "slice": null
+  },
+  "float_launch_perfect": {
+   "src": "assets/ui/launch/float_launch_perfect_59x17.png",
+   "w": 59,
+   "h": 17,
+   "frames": 1,
+   "slice": null
+  },
+  "float_launch_bad": {
+   "src": "assets/ui/launch/float_launch_bad_55x17.png",
+   "w": 55,
+   "h": 17,
+   "frames": 1,
+   "slice": null
+  },
+  "float_launch_jump": {
+   "src": "assets/ui/launch/float_launch_false_29x17.png",
+   "w": 29,
+   "h": 17,
+   "frames": 1,
+   "slice": null
+  },
+  "pt_slot": {
+   "src": "assets/ui/pit_timing/pit_timing_slot_9s_24x14.png",
+   "w": 24,
+   "h": 14,
+   "frames": 1,
+   "slice": {
+    "left": 6,
+    "right": 6,
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  "pt_green": {
+   "src": "assets/ui/pit_timing/pit_timing_green_9s_16x10.png",
+   "w": 16,
+   "h": 10,
+   "frames": 1,
+   "slice": {
+    "left": 3,
+    "right": 3
+   }
+  },
+  "pt_gold": {
+   "src": "assets/ui/pit_timing/pit_timing_gold_9s_12x10.png",
+   "w": 12,
+   "h": 10,
+   "frames": 1,
+   "slice": {
+    "left": 3,
+    "right": 3
+   }
+  },
+  "pt_pointer": {
+   "src": "assets/ui/pit_timing/pit_timing_pointer_9x22x2.png",
+   "w": 9,
+   "h": 22,
+   "frames": 2,
+   "slice": null
+  },
+  "btn_pitstop": {
+   "src": "assets/ui/pit_timing/btn_pitstop_183x48x5.png",
+   "w": 183,
+   "h": 48,
+   "frames": 5,
+   "slice": null
+  },
+  "banner_pit": {
+   "src": "assets/ui/pit_timing/banner_pit_incoming_151x26.png",
+   "w": 151,
+   "h": 26,
+   "frames": 1,
+   "slice": null
+  },
+  "num_pit": {
+   "src": "assets/ui/pit_timing/num_pit_countdown_20x20x3.png",
+   "w": 20,
+   "h": 20,
+   "frames": 3,
+   "slice": null
+  },
+  "logo": {
+   "src": "assets/ui/logo/logo_A_x2_380x84.png",
+   "w": 380,
+   "h": 84,
+   "frames": 1,
+   "slice": null
+  },
+  "float_pit_perfect": {
+   "src": "assets/ui/pit_timing/float_pit_perfect_59x17.png",
+   "w": 59,
+   "h": 17,
+   "frames": 1,
+   "slice": null
+  },
+  "float_pit_hit": {
+   "src": "assets/ui/pit_timing/float_pit_ok_55x17.png",
+   "w": 55,
+   "h": 17,
+   "frames": 1,
+   "slice": null
+  },
+  "float_pit_miss": {
+   "src": "assets/ui/pit_timing/float_pit_fail_46x17.png",
+   "w": 46,
+   "h": 17,
+   "frames": 1,
+   "slice": null
+  }
  },
  "crowdPalette": {
   "note": "观众换色：key 图里衣服像素是下面 keys 之一，按索引替换为 liveries 里对应车的主色（player, ai01…ai09）；头色固定 (254,200,160)。",

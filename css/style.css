@@ -223,16 +223,54 @@ body:not(.ready) #btn-start { pointer-events: none; opacity: .7; }
 #launchReact { text-align: center; font-size: 16px; color: #fff; min-height: 18px; }
 .float.grey { color: #b8bcc6; }
 
-/* v1.3 §6.3.1 换胎时机条 */
-#pitGame { position: absolute; left: 0; right: 0; bottom: 0; top: 44px; background: #0a0c14; display: flex; flex-direction: column; justify-content: center; padding: 10px 12px; gap: 10px; z-index: 6; touch-action: manipulation; }
+/* v1.3 §6.3.1 换胎时机条（A17）：操作区内固定布局，对齐 art 网格 —— 条 art (6,330) = 逻辑 y 660，按钮 art (6,366) = 逻辑 y 732（操作区顶 = 844−338 = 506） */
+#pitGame { position: absolute; left: 0; right: 0; bottom: 0; top: 118px; background: rgba(10, 12, 20, 0.94); z-index: 6; touch-action: manipulation; }
 #pitGame.fade { opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-#pgTitle { text-align: center; color: #e8ecf4; font-size: 13px; }
+#pgTitle { position: absolute; left: 0; right: 0; top: 6px; text-align: center; color: #e8ecf4; font-size: 12px; }
 #pgTitle b { color: #2fe06a; } #pgTitle b.g { color: #ffd23a; }
-#pgBar { position: relative; height: 56px; background: #2a2f3d; border: 3px solid #000; box-shadow: inset 0 -6px 0 #1b1f29; }
-#pgGreen { position: absolute; top: 0; bottom: 0; background: #1fae4b; }
-#pgGold { position: absolute; top: 0; bottom: 0; background: #ffd23a; }
-#pgPtr { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 2px #000; }
-#pgRes { text-align: center; font-size: 18px; min-height: 22px; color: #fff; }
+#pgCanvas { position: absolute; left: 12px; top: 28px; width: 366px; height: 44px; image-rendering: pixelated; }
+#pgRes { position: absolute; left: 0; right: 0; top: 78px; text-align: center; font-size: 16px; color: #fff; }
 #pgRes.perfect { color: #ffd23a; } #pgRes.miss { color: #ff4a4a; }
+/* 「换胎！」大按钮：沿用 btn_launch 的槽位 / 尺寸（逻辑 366×96 = art 183×48）与配色，文字由代码绘制 */
+#btn-tyre { position: absolute; left: 12px; top: 108px; width: 366px; height: 96px; font-family: "FP12", sans-serif; font-size: 40px; letter-spacing: 6px; color: #fff6dc; text-shadow: 3px 3px 0 #1d2b53, -2px 0 0 #1d2b53, 2px 0 0 #1d2b53, 0 -2px 0 #1d2b53;
+  background: repeating-linear-gradient(-45deg, #ff8a1f 0 10px, #ff9a35 10px 20px); border: 4px solid #1d2b53; box-shadow: inset 0 0 0 3px #ffd23a, inset 0 -8px 0 #b9540a, 0 4px 0 #1d2b53; cursor: pointer; touch-action: manipulation; }
+#btn-tyre.go { animation: lbreathe 0.5s ease-in-out infinite; }
+#btn-tyre:active, #btn-tyre.pressed { transform: translateY(3px); box-shadow: inset 0 0 0 3px #ffd23a, inset 0 -4px 0 #b9540a, 0 1px 0 #1d2b53; }
+#btn-tyre.done { background: #cdc3a8; color: #7a6f58; text-shadow: none; box-shadow: inset 0 -8px 0 #a89c7e; animation: none; }
+/* 即将进站倒计时横幅（§6.3：距入口约 1.5 s） */
+#pitWarn { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); background: #1d2b53; border: 3px solid #ffd23a; color: #fff6dc; padding: 4px 14px; text-align: center; z-index: 4; white-space: nowrap; box-shadow: 0 3px 0 #000; }
+#pitWarn b { color: #ffd23a; font-size: 26px; margin-left: 8px; } #pitWarnTxt { font-size: 18px; } #pitWarn small { display: block; font-size: 11px; color: #c9cfdc; }
+#btn-pit.flash { animation: pflash 0.25s steps(2) infinite; }
+@keyframes pflash { 0% { filter: brightness(1.5); } 100% { filter: brightness(0.8); } }
+/* A16 美术图飘字：中心 art (97,66) = 逻辑 (194,132)；1.0→1.2→1.0（0.15 s）+ 上飘 24 逻辑 px + 末 0.2 s 淡出，共 0.9 s */
+.ifloat { position: absolute; transform: translate(-50%, -50%); image-rendering: pixelated; pointer-events: none; animation: ifloat 0.9s linear forwards; background-repeat: no-repeat; z-index: 7; }
+@keyframes ifloat { 0% { transform: translate(-50%, -50%) scale(1); } 8.3% { transform: translate(-50%, -55%) scale(1.2); } 16.7% { transform: translate(-50%, -60%) scale(1); } 77.8% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% - 24px)) scale(1); } }
+.ireact { position: absolute; left: 0; right: 0; text-align: center; font-family: "FP12", sans-serif; font-size: 24px; text-shadow: 2px 2px 0 #1d2b53; }
 #hand.locked { opacity: 0.45; filter: grayscale(1); pointer-events: none; }
-#pitGame.half { top: auto; height: 132px; }
+/* A16 美术模式（assets.json v13ui 存在时 body.v13art）：起步键 = btn_launch 帧图，art (6,366) = 操作区内 top 226（面板 top 44 → 182） */
+body.v13art #launchPanel { display: block; background: rgba(10, 12, 20, 0.78); }
+body.v13art #launchPanel.hidden { display: none; }
+body.v13art #launchInfo { position: absolute; left: 0; right: 0; top: 24px; }
+body.v13art #btn-launch { position: absolute; left: 12px; top: 182px; width: 366px; height: 96px; padding: 0; border: 0; box-shadow: none; color: transparent; font-size: 0; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: none; }
+body.v13art #btn-launch:active { transform: none; }
+body.v13art #launchReact { position: absolute; left: 0; right: 0; top: 128px; font-family: "FP12", sans-serif; font-size: 24px; text-shadow: 2px 2px 0 #1d2b53; }
+body.v13art #lights { background: none; border: 0; padding: 0; left: 106px; top: 48px; transform: none; width: 176px; height: 48px; background-repeat: no-repeat; image-rendering: pixelated; }
+body.v13art #lights i { display: none; }
+
+/* v1.3 Logo A（logo_A_x2 380×84，art y=64 = 逻辑 128，水平居中）；标题美术层仍烘有奶油面板（art y≈93–150），副标题放进面板 */
+#logoArt { display: none; }
+body.v13logo #logoArt { display: block; position: absolute; left: 5px; top: 128px; width: 380px; height: 84px; background-repeat: no-repeat; image-rendering: pixelated; z-index: 2; }
+body.v13logo #title-stage .logo { top: 236px; } body.v13logo #title-stage .logo .lt { display: none; }
+/* A17「即将进站」横幅 art (22,56) = 逻辑 (44,112)，0.15 s 从 y=52 滑入；数字 num_pit 帧 0「3」1「2」2「1」贴在横幅内 (116,3)×2；换数字时 ×2 约 0.06 s */
+#pitWarnNum { display: none; }
+body.v13pit #pitWarn { left: 44px; top: 112px; transform: none; width: 302px; height: 52px; padding: 0; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: pwIn 0.15s ease-out; }
+body.v13pit #pitWarn.out { animation: pwOut 0.15s ease-in forwards; }
+body.v13pit #pitWarn > span, body.v13pit #pitWarn > b, body.v13pit #pitWarn > small { display: none; }
+body.v13pit #pitWarnNum { display: block; position: absolute; left: 232px; top: 6px; width: 40px; height: 40px; background-repeat: no-repeat; image-rendering: pixelated; }
+body.v13pit #pitWarnNum.pop { animation: numPop 0.12s steps(1) 1; }
+@keyframes pwIn { from { transform: translateY(-60px); } to { transform: translateY(0); } }
+@keyframes pwOut { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }
+@keyframes numPop { 0% { transform: scale(2); } 50% { transform: scale(1); } }
+/* A17「换胎！」键 btn_pitstop 183×48×5（文字已烘进图）：同 btn_launch 槽位 art (6,366) */
+body.v13pit #btn-tyre { color: transparent; font-size: 0; text-shadow: none; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: none; }
+body.v13pit #btn-tyre:active, body.v13pit #btn-tyre.pressed { transform: none; }

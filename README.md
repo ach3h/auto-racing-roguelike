@@ -49,7 +49,7 @@ node tools/headless.mjs 1000 --plan S8-S8-S9 --tyr 80 --s07 each [--per-seed see
 - `--tyr`：护胎固定为该值，玩家磨损倍率只按 `max(0.5, 1 − 0.006 × (TYR − 50))` 算（忽略零件 / 套装 / S04 的磨损修正，自动玩家也不再用 S04/S08）；
 - `--s07 each|once|none`：预约进站时自动生效闪电进站（−3 s），视同“抽到”这张卡，受 S07 每局限一次约束：`each` 与 `once` 现在都最多一次（本局已抽到 S07 时不再注入，自动玩家用自己抽到的那张）；`none` 不注入；
 - `--launch perfect|normal|bad|jump|none`（v1.3）：自动玩家起步方式（反应 0.2 / 0.45 / 0.9 s、绿灯前 0.3 s 抢跑、不按 = 1.5 s 自动糟糕）；`--launch-react 0.25` 直接给反应秒数。默认 = `game.launch.autoPlayerReactionSec` 0.45 s（正常档）。
-- `--pitgame perfect|hit|miss`（v1.3）：换胎小游戏结果（点金区 ≈0.6 s / 点绿区左半 ≈0.84 s / 不点 2.0 s）；默认 = `pit.miniGame.autoPlayerResult` = hit。
+- `--pitgame perfect|hit|miss`（v1.3）：换胎小游戏结果（点金区 ≈0.6 s / 点绿区左半 ≈0.84 s / 不点 1.6 s）；默认 = `pit.miniGame.autoPlayerResult` = hit。
 - `--draws2`：纯每圈 2 抽对照（关闭「余额 ≥68 时第 3 抽」）。
 - 输出多了 `meanFinishT`（玩家平均完赛时间，秒）与 `stopsDist`；`--per-seed` 写出每局 seed / 名次 / 完赛时间，便于同种子配对比较。
 
@@ -113,8 +113,9 @@ game/
 - UI 9-slice：manifest `slice=[左,上,右,下]` → CSS `border-image`（顺序 上 右 下 左，宽度 ×2）。
 - 特效序列帧（水平条带）：`fx_trail_*_8x8x6`、`fx_streak_*_24x5`（nitro/chiyan/chain/gold）、`fx_spark_16x16x6`、`fx_pitsmoke_16x16x8`、`fx_tiresmoke_12x12x6`、`fx_speedlines_195x253x3`、`fx_confetti_4x4x24`；v1.2 新增 `fx_duel_spark_s/l`、`fx_fight_icon_16x16x2`、`fx_kerbdust_14x14x6`、`fx_speedlines_hi_195x253x6`（按 1/zoom 放大 = 屏幕 1:1）、`fx_crowd_stand(_key)_16x48x4`（+ `crowd_palette.json` 换色，内联进 assets.json）、`fx_pitcrew_36x46x10`（10 帧 5fps，叠在 `pit.garages[].pitBox`）。
 - 字体：Fusion Pixel 12/10px（OFL），sync_assets.py 按页面实际用字子集化为 woff（≈34/30KB），系统字体回退。
-- **v1.3 现状**：赛道缩到 3500 单位（geometryId morningstar-v1.3，导出图 1633×1753），美术 v1.2 成品图（2658×2891）尺寸 / geometryId 不符 → sync_assets 不接入，游戏回退程序烘焙（门架 / 看台 / 车库道具坐标也随之不用）。需要美术按新导出的中心线重出整图；门架灯板现为五灯条带，v1.3 规格四灯（A14），临时只用帧 1–4 + 6 绿。
-- 赛道底图（v1.2）：`assets/track/track_art_A_1.2px.png`（美术按开发 v1.2 中心线出的成品图，2658×2891，含草地 / 标线 / 看台底座 / 车库 / 立柱等全部装饰）→ `assets.json track.image`；sync_assets.py 只在尺寸 = 开发导出 `track_centerline_1.2px.json` 的 `sizePx` 且 geometryId 一致时接入，否则 `track.image = null` 回退程序烘焙。接入时不再画程序装饰（树 / 看台 / 路灯 / 区字母）；世界层整图每帧裁剪到视口 1 次 drawImage。`track_deco_A`（装饰层）同步备用，成品图已含故不叠加。
+- **v1.3 赛道**：成品图 `track_art_A_1.2px.png` 1633×1753（geometryId morningstar-v1.3，与 `?export=track` 导出同原点；美术对齐报告最大偏差 0.44px、车库 1.12px），不再叠 deco 层。`track_props_A_1.2px.json` 角度一律 `heading`（度）；门架灯板改四灯 `track/wide/gantry_lights4_40x10x6`（0 灭 / 1–4 红 / 5 绿），v1.2 五灯 `gantry_lights_48x10x7` 已废弃不再同步。起步计时只来自模拟（`race.redLit` / `greenAt`），世界层灯板与 UI 层四灯门架 `ui_gantry4` 显示同一状态。
+- **v1.3 UI 美术（A16 / A17 / Logo）**：`ui/launch/*`、`ui/pit_timing/*`、`ui/logo/logo_A_x2_380x84` → `assets.json v13ui`；坐标按 art 网格 195×422 ×2：门架 (106,48)、起步键 / 「换胎！」键 (12,732) 366×96、计时条 (12,660) 366×28（指针上下各探出 8）、「即将进站」横幅 (44,112) 302×52、飘字中心 (194,132) / 换胎飘字 y 560、Logo (5,128)。操作区内元素按「操作区贴底 338 px」换算，非 844 高屏同样对齐。缺图时回退 CSS 占位。fx：`fx_launch_smoke`（糟糕起步后轮）、`fx_jack_flash`（完美换胎）、`fx_pitcrew_fumble`（卡螺母）、`tag_ai_false_world`（AI 抢跑头标 0.8 s）。
+- 赛道底图（v1.2 历史）：`assets/track/track_art_A_1.2px.png`（美术按开发 v1.2 中心线出的成品图，2658×2891，含草地 / 标线 / 看台底座 / 车库 / 立柱等全部装饰）→ `assets.json track.image`；sync_assets.py 只在尺寸 = 开发导出 `track_centerline_1.2px.json` 的 `sizePx` 且 geometryId 一致时接入，否则 `track.image = null` 回退程序烘焙。接入时不再画程序装饰（树 / 看台 / 路灯 / 区字母）；世界层整图每帧裁剪到视口 1 次 drawImage。`track_deco_A`（装饰层）同步备用，成品图已含故不叠加。
 - 道具坐标 `track_props_A_1.2px.json`：门架（横梁 / 灯板 / 大屏按 beam/lights/screenLiftPx 向屏幕上方抬高，车 → 横梁 → 灯板 → 大屏；灯板 7 帧 0→5 跟起步灯、出发后帧 6 全绿 1s）、`standModules`（按看台分组预拼整段条带 × 4 帧，帧 3 = 欢呼，超车 / 过线时切换）、`pit.garages[].pitBox`（换胎动画位置）。
 - 赛道导出（`?export=track`，始终为程序烘焙）：`../assets/track/track_baked_1.2px.png`、`track_baked_plain_1.2px.png`（无装饰）、`track_centerline_1.2px.png`、`track_centerline_1.2px.json`（像素坐标中心线 + 段类型 + 宽度 + 理想走线 + 3 区判定点 / 标线起点 + 发车格 1–10 + 起终点 / 门架 + 维修区 / 10 车库 + 看台建议位置 + 缓冲区 / 距离牌 / 广告牌）。不写 `track_*_A_*` 与 `tiles/`。
 - HUD：超车区预告 `ui/styleA/hud/zone_tag_{A,B,C}_26x14`（判定点前 1.5s 至出区，赛区右缘）。
@@ -144,7 +145,8 @@ game/
 ## v1.3 实现说明
 
 15. **圈时 / 赛道**：基础圈 15 s，vRef = 3500/15 ≈ 233 单位/s；T_lap = 15 × (1 − kPaceRelative·(Pace−50)) + 轮胎 + 噪声。A/B/C 判定点 ≈ 328 / 1537 / 2257，B→C 720 单位 ≈ 3.09 s；维修入口 ≈ 3276、出口 ≈ 809（通道 ≈ 1033）。最小半径 ≈ 40.5 单位（发卡弯内缘 ≈ 12）。
-16. **车距**：发车格相邻 17.5 单位（同列前后 35，车长 30，留 5）；规格 followLockGapSec 0.06 s ≈ 14 单位短于车身，按 `max(followLockGapSec, minGapSec)` = 0.14 s ≈ 32.7 单位（留 2.7 单位）；仍小于 triggerGapSec 0.15 s（35 单位），超车判定能触发。
+16. **车距**：发车格相邻 17.5 单位（同列前后 35，车长 30，留 5）；规格 followLockGapSec 0.14 s ≈ 32.7 单位（留 2.7 单位；代码仍取 `max(followLockGapSec, minGapSec)` 兜底）；仍小于 triggerGapSec 0.15 s（35 单位），超车判定能触发。
 17. **起步（§2.4）**：4 红灯 0 / 0.5 / 1.0 / 1.5 s 点亮，随机 0.4–1.2 s 后转绿（`launch` 子流）。车在按「起步」时才出发：≤0.3 s 完美（×1.15 1.5 s + 1.0 s 特写 + 青白拖尾）、≤0.6 s 正常、更慢糟糕（×0.85 1.0 s + 后轮白烟），1.5 s 未按自动糟糕；绿灯前按 = 抢跑（按键作废，绿灯后 0.8 s 出发按糟糕）。AI 反应 0.18–0.4 s（激进型取两次较小，3% 抢跑等 0.8 s）。绿灯前抽签 / 进站锁定。起步后 `impl.startRampSec` 1.0 s smoothstep 起速。
-18. **换胎时机小游戏（§6.3.1 / D16）**：停进车位时操作区变时机条，指针 1.0 s 走一趟；绿区 20%（中心 45–75%，`pit` 子流）、金区 6%。一次机会：金区点击即出站、绿区点击 +0.3 s、其他 2.0 s。指针走动期间三选一倒计时暂停（此时时机条只占操作区下半，卡牌仍可选）、停车期间技能禁用；S07 −1.5 s 仍扣在通道时间上。AI 停车 0.7–1.1 s（激进型取两次较小）。点击按模拟步记入输入日志，可复现。
-19. **圈奖励（§12.2）**：第 n 次过线 +8 + 2·⌊(n−1)/4⌋，第 25 次过线（完赛）不发；全程 312 + 发车 10 = 322。
+18. **进站流程（§6.3 / §6.3.1，v1.3 试玩反馈后）**：① 已预约 / 锁定且距入口 ≤ `impl.pitWarnSec` 1.5 s 车程 → 顶部「即将进站 3·2·1」横幅（数字 0.5 s 一个，「1」结束 = 进通道）+ 进站键闪烁；② 进通道 → 卡区变 S/M/H 选胎（2 s，超时同胎种）；③ 选完到停车前，操作区显示「准备换胎」空条 + 呼吸的「换胎！」键（此时按无效）；④ 停稳 → 绿区出现、指针 1.0 s 走一趟，按「换胎！」或点操作区该面板任意处（pointerdown，手机 / 桌面都即时；桌面也可按空格），一次机会：金区即出站、绿区 +0.3 s、其他 1.6 s；⑤ 出站。选胎与时机条不会同时出现（`tools/test_pitgame.mjs` 覆盖快选 / 最后一刻选 / 不选三种）。指针走动期间三选一倒计时暂停、停车期间技能禁用；S07 −1.5 s 扣在通道时间上。AI 停车 0.7–1.1 s（激进型取两次较小）。点击按模拟步记入输入日志，可复现。
+19. **圈奖励（§12.2）**：第 n 次过线 +7 + 2·⌊(n−1)/4⌋，第 25 次过线（完赛）不发；全程 288 + 发车 10 = 298。
+20. **起步超车（§2.4 `launch.startPass`）**：绿灯后 2.5 s 内每 0.15 s 判定一次（`launch` 子流，不受超车区限制）：完美起步的玩家无视跟车锁定，对触发距离内、速度比自己慢的相邻前车 60% 并排超过；糟糕 / 未按 / 抢跑时，后方触发距离内、速度比玩家快的 AI 60% 超过玩家。`noOvertakeAfterStartSec` 只对 AI 之间生效。超车完成时间 passDurationSec 0.55 s，跟车锁定 0.14 s（≈32.7 单位）。

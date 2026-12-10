@@ -14,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.get('debug') === '1';
 const S = { screen: 'title', race: null, auto: null, speed: 1, paused: false, laps: 25, seed: null, infinite: false, lastOfferRef: null, buildSig: '', handSig: '', finishAt: 0 };
-let CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {};
+let CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {}, UIIMG = {};
 const TIRE_NAME = { S: '软', M: '中', H: '硬' };
 
 // ---------- 布局：390 基准，9:16–9:21 等比缩放 ----------
@@ -78,6 +78,16 @@ function showConfigError(e) {
   d.textContent = (e.configErrors ? '配置校验失败（config/cards.json / sets.json）：\n\n· ' + e.configErrors.join('\n· ') : String(e.stack || e)) + '\n\n改完后刷新；也可以在 game/ 下运行 node tools/validate_config.mjs';
   document.body.appendChild(d);
 }
+// v1.3 A16 起步 UI（门架四灯 + 起步键帧图）；缺图时保留 CSS 占位
+function injectV13Css(V) {
+  if (!V) return;
+  const bg = (a) => `background-image:url(${a.src});background-size:${a.w * (a.src.includes('_x2_') ? 1 : 2) * a.frames}px ${a.h * (a.src.includes('_x2_') ? 1 : 2)}px;`;
+  const css = [];
+  if (V.gantry4 && V.btn_launch) { css.push(`body.v13art #lights{${bg(V.gantry4)}} body.v13art #btn-launch{${bg(V.btn_launch)}}`); document.body.classList.add('v13art'); }
+  if (V.logo) { css.push(`body.v13logo #logoArt{${bg(V.logo)}}`); document.body.classList.add('v13logo'); }
+  if (V.btn_pitstop && V.banner_pit && V.num_pit) { css.push(`body.v13pit #btn-tyre{${bg(V.btn_pitstop)}} body.v13pit #pitWarn{${bg(V.banner_pit)}} body.v13pit #pitWarnNum{${bg(V.num_pit)}}`); document.body.classList.add('v13pit'); }
+  const st = document.createElement('style'); st.id = 'v13-css'; st.textContent = css.join('\n'); document.head.appendChild(st);
+}
 // ---------- 启动 ----------
 async function boot() {
   CFG = await loadConfig(browserFetchJson);
@@ -86,11 +96,13 @@ async function boot() {
   try { prepareConfig(CFG); } catch (e) { showConfigError(e); throw e; }
   for (const w of CFG._validation.warnings) console.warn('[config] ' + w);
   injectArtCss(CFG.assets);
+  injectV13Css(CFG.assets.v13ui);
   try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
   await preloadAll(CFG.assets);
   ART = await loadArt(CFG.assets);
   if (CFG.assets.track && CFG.assets.track.props) { try { ART.track.props = await browserFetchJson(CFG.assets.track.props); } catch (e) { ART.track.props = null; } }
   document.body.classList.add('ready'); $('btn-start').textContent = '开始比赛';
+  for (const k in CFG.assets.v13ui || {}) if (CFG.assets.v13ui[k].src) UIIMG[k] = await loadImage(CFG.assets.v13ui[k].src);
   for (const k in CFG.assets.icons) if (k.startsWith('ai_')) ICON_IMGS[k.slice(3)] = await loadImage(CFG.assets.icons[k]);
   TRACK = new Track(CFG.track);
   R = new Renderer($('world'), CFG, ART, Object.fromEntries(Object.entries(ICON_IMGS).map(([k, v]) => ['ai_' + k, v])));
@@ -195,6 +207,7 @@ function confetti() {
 // ---------- 交互 ----------
 function bindUI() {
   const tap = (el, fn) => el.addEventListener('click', (e) => { e.preventDefault(); sfx.ensure(); fn(e); });
+  const press0 = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.ensure(); fn(e); });
   tap($('btn-start'), () => startPrerace());
   tap($('btn-go'), () => startRace());
   tap($('prTires'), (e) => { const b = e.target.closest('button'); if (b) { S.startTire = b.dataset.t; renderTireChoice(); } });
@@ -205,9 +218,15 @@ function bindUI() {
   tap($('btn-skip'), () => act({ type: 'skip' }));
   tap($('cards'), (e) => { const c = e.target.closest('.card'); if (c) act({ type: 'pick', i: +c.dataset.i }); });
   tap($('btn-pit'), () => act({ type: 'pit' }));
-  tap($('btn-launch'), () => act({ type: 'launch' }));
-  tap($('pitGame'), () => act({ type: 'pitTap' }));
-  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && S.screen === 'race' && S.race && !S.race.launch.closed) { e.preventDefault(); act({ type: 'launch' }); } });
+  press0($('btn-launch'), () => act({ type: 'launch' }));
+  // 计时类按键用 pointerdown（click 在手机上有延迟）；按钮与整块面板都算一次点击（race.pitTap 只认第一次）
+  const press = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.ensure(); fn(e); });
+  press($('pitGame'), () => act({ type: 'pitTap' }));
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || S.screen !== 'race' || !S.race) return;
+    if (!S.race.launch.closed) { e.preventDefault(); e.stopImmediatePropagation(); act({ type: 'launch' }); }
+    else if (S.race.pitGame && S.race.pitGame.sweeping) { e.preventDefault(); e.stopImmediatePropagation(); act({ type: 'pitTap' }); }
+  }, true);
   tap($('tireBtns'), (e) => { const b = e.target.closest('button'); if (b) act({ type: 'tire', c: b.dataset.t }); });
   tap($('standings'), () => $('standings').classList.toggle('collapsed'));
   const snd = () => { sfx.setOn(!sfx.on); $('btn-sound').textContent = sfx.on ? '🔊' : '🔈'; $('btn-sound2').textContent = '声音：' + (sfx.on ? '开' : '关'); };
@@ -273,17 +292,17 @@ function onEvents(evs) {
   for (const e of evs) {
     switch (e.type) {
       case 'go': sfx.play('go'); banner('GO!', 900); break;
-      case 'pitGame':
-        if (e.result === 'perfect') { sfx.play('pass'); float('完美换胎!', 'gold big', 230); }
-        else if (e.result === 'hit') float('换胎完成', '', 240);
-        else { sfx.play('fail'); float('卡螺母!', 'bad big', 230); }
+      case 'pitGame': // A17 飘字：水平居中，条上方 40 art px（逻辑 y 560）
+        if (e.result === 'perfect') { sfx.play('pass'); imgFloat('float_pit_perfect', 195, opsY(560)) || float('完美换胎!', 'gold big', 230); }
+        else if (e.result === 'hit') imgFloat('float_pit_hit', 195, opsY(560)) || float('换胎完成', '', 240);
+        else { sfx.play('fail'); imgFloat('float_pit_miss', 195, opsY(560)) || float('卡螺母!', 'bad big', 230); }
         break;
-      case 'launch': if (e.player) {
-          if (e.result === 'perfect') { sfx.play('pass'); float(e.text, 'gold big', 230); }
+      case 'launch': if (e.player) { // A16 飘字中心 art (97,66) = 逻辑 (194,132)
+          if (e.result === 'perfect') { sfx.play('pass'); imgFloat('float_launch_perfect', 195, 132) || float(e.text, 'gold big', 230); }
           else if (e.result === 'normal') float(`${e.reaction.toFixed(3)} s`, '', 240);
-          else if (e.result === 'jump') { sfx.play('fail'); float(e.text, 'bad big', 230); }
-          else { sfx.play('fail'); float(e.text, 'grey big', 230); }
-        } else float(`${r.cars[e.car].name} ${e.text}`, 'bad', 190);
+          else if (e.result === 'jump') { sfx.play('fail'); imgFloat('float_launch_jump', 195, 132) || float(e.text, 'bad big', 230); }
+          else { sfx.play('fail'); imgFloat('float_launch_bad', 195, 132) || float(e.text, 'grey big', 230); }
+        } else if (!(CFG.assets.fx && CFG.assets.fx.tag_ai_false)) float(`${r.cars[e.car].name} ${e.text}`, 'bad', 190); // 有美术时由渲染器在 AI 车头顶画「抢跑」
         break;
       case 'offer': sfx.play('draw'); break;
       case 'pick': sfx.play('pick'); float(e.label, 'good', 330); break;
@@ -310,14 +329,15 @@ let hudCache = {};
 function setText(id, t) { if (hudCache[id] !== t) { hudCache[id] = t; $(id).textContent = t; } }
 function updateHUD(now) {
   const r = S.race, p = r.player, D = r.draw, M = CFG.cards.meta;
-  // 灯（v1.3 §2.4：4 红灯每 0.5 s 一盏 → 随机延迟后同时转绿）+ 起步键
-  const LC = CFG.game.launch || {}, sinceGreen = r.lightsT - r.greenAt;
+  // 灯（v1.3 §2.4：4 红灯每 0.5 s 一盏 → 随机延迟后同时转绿）+ 起步键；有 A16 美术时用 UI 层四灯门架 ui_gantry4（帧 0 灭 / 1–4 红 / 5 绿）
+  const LC = CFG.game.launch || {}, sinceGreen = r.lightsT - r.greenAt, V = CFG.assets.v13ui || {};
   const showLights = S.screen === 'race' && !S.tutorial && (r.phase === 'lights' || (r.phase === 'race' && sinceGreen < 1.0));
   if (showLights) {
     $('lights').classList.remove('hidden');
     const green = r.phase !== 'lights', n = green ? LC.redLights : (r.redLit || 0);
     if (n !== S.lightsShown || green !== S.greenShown) { if (!green) sfx.play('light'); S.lightsShown = n; S.greenShown = green; }
-    [...$('lights').children].forEach((el, i) => { el.classList.toggle('on', !green && i < n); el.classList.toggle('green', green); });
+    if (V.gantry4) $('lights').style.backgroundPosition = `${-(green ? 5 : Math.min(4, n)) * V.gantry4.w * 2}px 0`;
+    else [...$('lights').children].forEach((el, i) => { el.classList.toggle('on', !green && i < n); el.classList.toggle('green', green); });
   } else $('lights').classList.add('hidden');
   if (S.screen === 'race' && LC.enabled && !S.demo) {
     const L = r.launch, lp = $('launchPanel'), btn = $('btn-launch');
@@ -325,22 +345,51 @@ function updateHUD(now) {
     lp.classList.toggle('hidden', !visible && lp.classList.contains('fade'));
     if (visible) lp.classList.remove('hidden');
     lp.classList.toggle('fade', L.closed && r.raceT > 0.8);
+    const bad = L.result === 'jump' || L.result === 'bad' || L.result === 'auto';
     const st = L.result === 'jump' ? 'jump' : L.closed ? 'done' : r.phase === 'lights' ? 'wait' : 'go';
     if (btn.className !== st) btn.className = st;
     setText('btn-launch', st === 'jump' ? '抢 跑' : st === 'done' ? '起步！' : '起 步');
+    if (V.btn_launch) { // 帧：红灯中 0/3 交替 2 fps；绿灯 4；按下 1；抢跑 / 失误 2（禁用）
+      const f = bad ? 2 : L.closed ? 1 : r.phase === 'lights' ? (Math.floor(now / 500) % 2 ? 3 : 0) : 4;
+      btn.style.backgroundPosition = `${-f * V.btn_launch.w * 2}px 0`;
+    }
     const RT = { perfect: '完美起步!', normal: '正常起步', bad: '起步失误', auto: '起步失误（自动）', jump: '抢跑（等 0.8 s）' };
-    setText('launchReact', L.reaction != null ? `${L.reaction.toFixed(3)} s · ${RT[L.result]}` : L.result ? RT[L.result] : '');
+    const RC = { perfect: '#ffd23a', normal: '#fff1d8', bad: '#bfc4cc', auto: '#bfc4cc', jump: '#ff4a3a' };
+    setText('launchReact', L.reaction != null && L.result !== 'auto' ? `${L.reaction.toFixed(3)} s · ${RT[L.result]}` : L.result ? RT[L.result] : '');
+    $('launchReact').style.color = RC[L.result] || '#fff';
   } else $('launchPanel').classList.add('hidden');
-  // 换胎时机条（§6.3.1）：停车即弹出，出站后淡出
+  // 即将进站（§6.3：已预约 / 锁定、距入口约 1.5 s 车程）：顶部「即将进站 3·2·1」横幅 + 进站键闪烁。
+  // 数字按倒计时窗口等分（pitWarnSec / 3 ≈ 0.5 s 一个），「1」结束 = 进入维修通道 → 横幅滑走、卡区换成选胎
+  const pw = r.pitWarn ? r.pitWarn() : null, pwEl = $('pitWarn'), PWS = CFG.impl.pitWarnSec || 1.5;
+  if (S.screen === 'race' && pw != null && !S.demo) {
+    if (pwEl.classList.contains('hidden') || pwEl.classList.contains('out')) { pwEl.classList.remove('hidden', 'out'); void pwEl.offsetWidth; }
+    const n = Math.max(1, Math.min(3, Math.ceil(pw / (PWS / 3) - 1e-6)));
+    setText('pitWarnN', String(n));
+    if (S.pwN !== n) { S.pwN = n; const ne = $('pitWarnNum'); if (V.num_pit) ne.style.backgroundPosition = `${-(3 - n) * V.num_pit.w * 2}px 0`; ne.classList.remove('pop'); void ne.offsetWidth; ne.classList.add('pop'); }
+  } else if (!pwEl.classList.contains('hidden') && !pwEl.classList.contains('out')) {
+    S.pwN = null; pwEl.classList.add('out'); clearTimeout(S.pwT); S.pwT = setTimeout(() => { if (pwEl.classList.contains('out')) pwEl.classList.add('hidden'); }, 180);
+  }
+  $('btn-pit').classList.toggle('flash', pw != null);
+  // 换胎面板（§6.3.1，A17）：选胎结束后（通道后段）先显示「准备」状态（空条 + 呼吸按钮），停稳后绿区出现、指针开始走；出站后淡出。
+  // 选胎（pit.state === 'choose'）期间绝不显示，二者不同时出现
   const PG = r.pitGame, MGc = CFG.game.pit.miniGame || {};
-  if (S.screen === 'race' && PG && !S.demo && (!PG.done || r.player.inPit && r.player.pitPhase === 'out' && (r.player.pitProg - (S.pgDoneProg ?? (S.pgDoneProg = r.player.pitProg))) < 60)) {
-    const el = $('pitGame'); el.classList.remove('hidden'); el.classList.toggle('fade', !!PG.done); el.classList.toggle('half', !!r.draw.offer); // 三选一仍显示（倒计时暂停）→ 时机条只占操作区下半
-    if (S.pgSig !== PG) { S.pgSig = PG; S.pgDoneProg = null; const gw = MGc.greenWidth * 100, gd = MGc.goldWidth * 100;
-      Object.assign($('pgGreen').style, { left: (PG.center * 100 - gw / 2) + '%', width: gw + '%' }); Object.assign($('pgGold').style, { left: ((gw - gd) / 2 / gw * 100) + '%', width: (gd / gw * 100) + '%' }); }
-    if (!PG.done) S.pgDoneProg = null;
-    $('pgPtr').style.left = Math.min(100, (PG.tapT ?? PG.t) / MGc.sweepSec * 100) + '%';
+  const ready = p.inPit && p.pitPhase === 'lane' && r.pit.state === 'inPit';
+  const cur = PG && p.inPit && (p.pitPhase === 'stop' || (p.pitPhase === 'out' && PG.done)) ? PG : null;
+  const pgShow = S.screen === 'race' && !S.demo && r.pit.state !== 'choose' && MGc.enabled && (ready || (cur && (!cur.done || (p.pitProg - (S.pgDoneProg ?? (S.pgDoneProg = p.pitProg))) < 60)));
+  if (pgShow) {
+    const el = $('pitGame'); el.classList.remove('hidden'); el.classList.toggle('fade', !!(cur && cur.done));
+    if (!cur || !cur.done) S.pgDoneProg = null;
+    drawPitBar(cur, MGc, V);
     const RT = { perfect: '完美换胎!', hit: '换胎完成', miss: '卡螺母!' };
-    setText('pgRes', PG.result ? `${RT[PG.result]} · 停车 ${PG.stopSec.toFixed(2)} s` : ''); $('pgRes').className = PG.result || '';
+    setText('pgTitle', ready ? '准备换胎：车停稳后指针开始走' : '指针进绿区时按「换胎！」（点这块任意处也算）');
+    setText('pgRes', cur && cur.result ? `${RT[cur.result]} · 停车 ${cur.stopSec.toFixed(2)} s` : ready ? '先别按 · 停稳再按' : ''); $('pgRes').className = (cur && cur.result) || '';
+    const bt = $('btn-tyre'), bc = ready ? 'ready' : cur.sweeping ? 'go' : 'done'; if (bt.className !== bc) bt.className = bc;
+    setText('btn-tyre', ready ? '准备…' : cur.sweeping ? '换胎！' : cur.result === 'miss' ? '卡螺母…' : '出站！');
+    if (V.btn_pitstop) { // 帧：准备 0/3 交替 2 fps；指针走动 4；刚按下 1（0.15 s）；结果后到出站 2
+      if (cur && cur.tapT != null && S.pgTapSig !== cur) { S.pgTapSig = cur; S.pgTapAt = now; }
+      const f = ready ? (Math.floor(now / 500) % 2 ? 3 : 0) : cur.sweeping ? 4 : (cur.tapT != null && now - (S.pgTapAt || 0) < 150) ? 1 : 2;
+      bt.style.backgroundPosition = `${-f * V.btn_pitstop.w * 2}px 0`;
+    }
   } else $('pitGame').classList.add('hidden');
   $('hand').classList.toggle('locked', !!(r.skillsLocked && r.skillsLocked()));
   const lap = r.curLap();
@@ -408,10 +457,35 @@ function updateHUD(now) {
   setText('tireLeft', w >= 0.8 ? '已进入衰退期' : `约剩 ${left.toFixed(1)} 圈`);
   // 进站键
   const ps = r.pit.state, can = r.canPit();
-  const pitTxt = { idle: can ? '进 站' : '最后一圈', booked: '下圈进站 · 点击取消', locked: '已锁定 · 即将进站', choose: '请选胎', inPit: p.pitPhase === 'stop' ? `换胎中 ${Math.max(0, p.pitTimer).toFixed(1)}s` : '维修通道' }[ps];
+  const pitTxt = { idle: can ? '进 站' : '最后一圈', booked: '下圈进站 · 点击取消', locked: '已锁定 · 即将进站', choose: '请选胎', inPit: p.pitPhase === 'stop' ? (isFinite(p.pitTimer) ? `换胎中 ${Math.max(0, p.pitTimer).toFixed(1)}s` : '换胎！') : '维修通道' }[ps];
   setText('btn-pit', pitTxt); $('btn-pit').className = 'pit-' + ps + (ps === 'idle' && w >= 0.8 ? ' breathe' : '');
   $('btn-pit').disabled = ps === 'idle' && (!can || p.inPit);
 }
+// A17 计时条：底槽水平 9-slice（端帽 6px）拉到 183 art px；内宽 177（左右 inset 3）；绿 / 金区按游戏判定比例画（端帽 3px）；指针锚点 (4,11)，帧 1 = 命中闪白
+function drawPitBar(PG, MG, V) {
+  const cv = $('pgCanvas'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
+  if (!PG) PG = { center: null, t: 0, tapT: null, result: null }; // 准备状态：只有空槽 + 指针在起点（绿区停稳后才随机出来）
+  const W = 183, IN = 3, IW = W - 2 * IN, SY = 4, I = (k) => V[k] && UIIMG[k];
+  const nine = (img, x, y, w, h, cap) => { if (!img) return; const sw = img.width; cap = Math.min(cap, Math.floor(w / 2));
+    g.drawImage(img, 0, 0, cap, h, x, y, cap, h); g.drawImage(img, sw - cap, 0, cap, h, x + w - cap, y, cap, h);
+    if (w > 2 * cap) g.drawImage(img, cap, 0, sw - 2 * cap, h, x + cap, y, w - 2 * cap, h); };
+  const gw = IW * MG.greenWidth, dw = IW * MG.goldWidth, gx = IN + IW * PG.center - gw / 2, dx = IN + IW * PG.center - dw / 2;
+  if (I('pt_slot')) nine(I('pt_slot'), 0, SY, W, 14, (V.pt_slot.slice && V.pt_slot.slice.left) || 6); else { g.fillStyle = '#12193a'; g.fillRect(0, SY, W, 14); }
+  if (PG.center != null) { if (I('pt_green')) nine(I('pt_green'), Math.round(gx), SY + 2, Math.round(gw), 10, 3); else { g.fillStyle = '#3fb34f'; g.fillRect(gx, SY + 2, gw, 10); }
+  if (I('pt_gold')) nine(I('pt_gold'), Math.round(dx), SY + 2, Math.max(6, Math.round(dw)), 10, 3); else { g.fillStyle = '#ffd23a'; g.fillRect(dx, SY + 2, dw, 10); } }
+  const prog = Math.min(1, (PG.tapT ?? PG.t) / MG.sweepSec), px = Math.round(IN + IW * prog), pi = I('pt_pointer');
+  const flash = PG.result && PG.result !== 'miss';
+  if (pi) g.drawImage(pi, flash ? 9 : 0, 0, 9, 22, px - 4, 0, 9, 22); else { g.fillStyle = flash ? '#fff' : '#ff8a1f'; g.fillRect(px - 2, 0, 4, 22); }
+}
+// A16 / A17 美术飘字（图片）：中心逻辑 (cx, cy)，相对 #app；0.9 s
+function imgFloat(key, cx, cy) {
+  const V = CFG.assets.v13ui || {}, a = V[key]; if (!a) return false;
+  const d = document.createElement('div'); d.className = 'ifloat';
+  Object.assign(d.style, { left: cx + 'px', top: cy + 'px', width: a.w * 2 + 'px', height: a.h * 2 + 'px', backgroundImage: `url(${a.src})`, backgroundSize: `${a.w * 2}px ${a.h * 2}px` });
+  $('app').appendChild(d); setTimeout(() => d.remove(), 950); return true;
+}
+// 操作区内的逻辑 y（art 网格按 844 高设计；操作区贴底 338 px）→ #app 坐标
+const opsY = (yArt844) => ($('app').offsetHeight - 338) + (yArt844 - (844 - 338));
 function estWearMul(r) {
   const p = r.player; const A = CFG.game.attributes;
   return Math.max(A.minWearMul, 1 - A.tyrWearCoef * (p.st ? p.st.TYR - A.base : 0)) * r.build.mods.wearMul * r.buffMul(p, 'wearMul');

@@ -28,6 +28,7 @@
       <div id="banner" class="hidden"></div>
       <div id="floaters"></div>
       <div id="lights" class="hidden"><i></i><i></i><i></i><i></i></div>
+      <div id="pitWarn" class="hidden"><span id="pitWarnTxt">即将进站</span><b id="pitWarnN">3</b><i id="pitWarnNum"></i><small>先选胎 → 到车位按「换胎！」</small></div>
     </div>
     <!-- 操作区（下 40%） -->
     <div id="ops">
@@ -56,9 +57,10 @@
       </div>
       <!-- v1.3 §6.3.1 换胎时机条：停进车位时占满操作区；点操作区任意处 = 一次点击 -->
       <div id="pitGame" class="hidden">
-        <div id="pgTitle">换胎！指针进<b>绿区</b>时点击 · <b class="g">金区</b>立刻出站</div>
-        <div id="pgBar"><div id="pgGreen"><div id="pgGold"></div></div><div id="pgPtr"></div></div>
+        <div id="pgTitle">指针进<b>绿区</b>时按「换胎！」（或点这块任意处）· <b class="g">金区</b>立刻出站</div>
+        <canvas id="pgCanvas" width="183" height="22"></canvas>
         <div id="pgRes"></div>
+        <button id="btn-tyre">换胎！</button>
       </div>
       <!-- v1.3 §2.4 起步键：发车画面占满操作区底部；按下后淡出 -->
       <div id="launchPanel" class="hidden">
@@ -70,7 +72,8 @@
     <!-- 覆盖层 -->
     <div id="screen-title" class="screen">
       <div class="stage" id="title-stage">
-        <div class="logo">圈速<span>狂飙</span><div class="subtitle">25 圈 · 末位发车 · 实时抽卡构筑</div></div>
+        <div id="logoArt" role="img" aria-label="圈速狂飙"></div>
+        <div class="logo"><span class="lt">圈速<span>狂飙</span></span><div class="subtitle">25 圈 · 末位发车 · 实时抽卡构筑</div></div>
         <button id="btn-start" class="art-btn big">加载中…</button>
         <button id="btn-sound2" class="art-btn small s1">声音：关</button>
         <button id="btn-tut" class="art-btn small s2">重看教程</button>

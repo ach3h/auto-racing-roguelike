@@ -57,11 +57,28 @@ fx['pitsmoke'] = cp('fx/fx_pitsmoke_16x16x8.png'); fx['tiresmoke'] = cp('fx/fx_t
 for k, rel in [('duel_spark_s', 'fx/fx_duel_spark_s_12x12x6.png'), ('duel_spark_l', 'fx/fx_duel_spark_l_20x20x8.png'), ('fight', 'fx/fx_fight_icon_16x16x2.png'),
                ('kerbdust', 'fx/fx_kerbdust_14x14x6.png'), ('crowd', 'fx/fx_crowd_stand_16x48x4.png'), ('crowd_fence', 'fx/fx_crowd_fence_8x32x3.png'), ('pitcrew', 'fx/fx_pitcrew_36x46x10.png'), ('spark_big', 'fx/fx_spark_big_32x32x10.png')]:
     fx[k] = cp(rel)
+# v1.3 A16 / A17 特效 + AI 抢跑世界层头标
+for k, rel in [('launch_smoke', 'fx/fx_launch_smoke_24x20x8.png'), ('jack_flash', 'fx/fx_jack_flash_32x24x6.png'), ('pitcrew_fumble', 'fx/fx_pitcrew_fumble_36x46x2.png'), ('tag_ai_false', 'ui/launch/tag_ai_false_world_29x15.png')]:
+    fx[k] = cp(rel)
 fx = {k: v for k, v in fx.items() if v}
+# v1.3 A16 起步 UI / A17 换胎计时条（DOM 层；坐标见 launch_ui.json / pit_timing_ui.json，art 网格 ×2 = 逻辑 px）
+v13ui = {}
+for k, rel in [('gantry4', 'ui/launch/ui_gantry4_88x24x6.png'), ('btn_launch', 'ui/launch/btn_launch_183x48x5.png'),
+               ('float_launch_perfect', 'ui/launch/float_launch_perfect_59x17.png'), ('float_launch_bad', 'ui/launch/float_launch_bad_55x17.png'), ('float_launch_jump', 'ui/launch/float_launch_false_29x17.png'),
+               ('pt_slot', 'ui/pit_timing/pit_timing_slot_9s_24x14.png'), ('pt_green', 'ui/pit_timing/pit_timing_green_9s_16x10.png'), ('pt_gold', 'ui/pit_timing/pit_timing_gold_9s_12x10.png'),
+               ('pt_pointer', 'ui/pit_timing/pit_timing_pointer_9x22x2.png'),
+               ('btn_pitstop', 'ui/pit_timing/btn_pitstop_183x48x5.png'), ('banner_pit', 'ui/pit_timing/banner_pit_incoming_151x26.png'), ('num_pit', 'ui/pit_timing/num_pit_countdown_20x20x3.png'),
+               ('logo', 'ui/logo/logo_A_x2_380x84.png'),
+               ('float_pit_perfect', 'ui/pit_timing/float_pit_perfect_59x17.png'), ('float_pit_hit', 'ui/pit_timing/float_pit_ok_55x17.png'), ('float_pit_miss', 'ui/pit_timing/float_pit_fail_46x17.png')]:
+    p = cp(rel)
+    if p:
+        m = re.search(r'_(\d+)x(\d+)(?:x(\d+))?\.png$', rel)
+        v13ui[k] = {'src': p, 'w': int(m.group(1)), 'h': int(m.group(2)), 'frames': int(m.group(3) or 1), 'slice': sl(rel)}
+# 布局坐标（launch_ui.json / pit_timing_ui.json）已按 art 网格写进 css/style.css 与 main.js；不内联（其中的文件名会被预加载器当成路径）
 # v1.2 宽赛道地面件（track/wide/*，几何无关，按文件名主干索引；烘焙 / 实时叠加用）
 wide = {}
 for rel in sorted(files):
-    if rel.startswith('track/wide/') and rel.endswith('.png'):
+    if rel.startswith('track/wide/') and rel.endswith('.png') and '废弃' not in str(files[rel].get('status', '')):  # 已废弃条目（v1.2 五灯灯板）不再同步
         p = cp(rel)
         if p:
             b = os.path.basename(rel)[:-4]
@@ -141,7 +158,7 @@ if have(_rel):
     if ok:
         track_out['image'] = cp(_rel); track_out['sizePx'] = sz
         if have('track/track_props_A_1.2px.json'): track_out['props'] = cp('track/track_props_A_1.2px.json')
-        if have('track/track_deco_A_1.2px.png'): track_out['deco'] = cp('track/track_deco_A_1.2px.png')  # 装饰层（成品图已含；仅备用：plain + deco 叠加）
+        # v1.3：成品图已含全部装饰，不再同步 deco 层
     else:
         track_out['skipped'] = f'{_rel}: size {sz} / 期望 {_expect}（geometryId {_gid}）不一致，回退程序烘焙'
 out = {
@@ -151,6 +168,7 @@ out = {
   'liveryColors': {'player': '#f2f2f0', 'ai': ['#b9bfcc', '#ff8a1f', '#8a5cf6', '#2f4fa8', '#ff5fa2', '#3a3d46', '#2c6b3a', '#c9a227', '#8a1a2c']},
   'icons': icons, 'fx': fx, 'fonts': fonts, 'themes': themes,
   'track': track_out,
+  'v13ui': v13ui,
   # 观众换色表（美术 fx/crowd_palette.json 未列入 manifest → 内联数据，不复制文件，避免 404）
   'crowdPalette': (lambda p: json.load(open(p)) if os.path.exists(p) else None)(os.path.join(ART, 'fx', 'crowd_palette.json')),
 }
