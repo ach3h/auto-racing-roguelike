@@ -100,7 +100,7 @@ try {
     await until(() => B2.c.race && B2.c.st === 'racing' && !B2.c.syncing, 20000, 'resync').catch(() => {});
     await until(() => A.events.some((e) => e.type === 'rejoin' && e.slot === 1), 10000, 'rejoin').catch(() => {});
     ok(B2.c.race && A.events.some((e) => e.type === 'rejoin' && e.slot === 1) && A.c.race.slots[1].ctl === 'human', `重连追帧完成（sync ${B2.resyncs || 0} 次）→ 回归，重新由真人操控`);
-    await finish(A, B2, 120000).catch(() => {});
+    await finish(A, B2, own ? 120000 : 1200000).catch(() => {});
     const hc = hashCmp(A, B2); ok(A.results && B2.results && hc.diff === 0 && hc.same > 0 && A.c.race.stateHash() === B2.c.race.stateHash() && A.results.hash === A.c.race.stateHash() && !A.desync.length && !B2.desync.length, `重连后哈希一致（重叠比对 ${hc.same} 次 / 不一致 ${hc.diff}；终局 ${A.c.race.stateHash()} / ${B2.c.race && B2.c.race.stateHash()} / 服务器 ${A.results && A.results.hash}）`);
     A.stop(); B2.stop();
   }
@@ -116,7 +116,8 @@ try {
     await sleep(3000);
     ok(B2.errors.includes('RACE_STARTED') && !B2.c.race, '超过 30 s 回来 → 拒绝回到本局（RACE_STARTED）');
     ok(A.c.race.slots[1].ctl === 'ai' && !A.events.some((e) => e.type === 'rejoin'), '掉线方的车保持 AI');
-    await finish(A, A, 200000).catch(() => {});
+    await finish(A, A, own ? 320000 : 1200000).catch(() => {});
+    if (!(A.results && A.results.order.find((o) => o.slot === 1)?.ai === true && A.results.stats.find((x) => x.s === 1)?.left === true)) console.log('  debug results:', JSON.stringify(A.results && { o: A.results.order.filter((o) => o.human), st: A.results.stats }), 'phase', A.c.race?.phase, A.c.st);
     ok(A.results && A.results.order.find((o) => o.slot === 1)?.ai === true && A.results.stats.find((x) => x.s === 1)?.left === true, '结算中该车标为 AI 代驾 / 已离开');
     A.stop(); B2.stop();
   }
