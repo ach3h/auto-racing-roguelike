@@ -121,9 +121,10 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 // ---------- 屏幕 ----------
-function show(id) { for (const s of ['screen-title', 'screen-prerace', 'screen-result', 'screen-online']) $(s).classList.toggle('hidden', s !== id); }
+function show(id) { if (id === 'screen-online') closeTutorial(); for (const s of ['screen-title', 'screen-prerace', 'screen-result', 'screen-online']) $(s).classList.toggle('hidden', s !== id); }
 // v1.4 联机比赛：模拟由 NetClient / Lockstep 推进（main 循环只渲染）；不进教程、不倍速、不暂停
 function startNetRace(race) {
+  closeTutorial();
   S.screen = 'race'; show(null); S.net = race; S.race = race; S.auto = null; S.demo = false; S.tutorial = false; S.paused = false;
   R.setRace(race); R.handleEvents([]);
   S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1; S.greenShown = null;
@@ -165,7 +166,7 @@ function tireIcon(t) { const u = CFG.assets.icons['tire_' + t]; return u ? `<img
 function startRace() {
   S.screen = 'race'; show(null);
   newRace({ seed: S.seed, startTire: S.startTire });
-  if (tutorialDue() && !S.autoOn && Q.get('tut') !== '0') runTutorial(false); else S.tutorial = false;
+  if (tutorialDue() && !S.autoOn && !inOnline() && Q.get('tut') !== '0') runTutorial(false); else S.tutorial = false;
   sfx.setOn(sfx.on);
 }
 // ---------- 新手教程（js/ui/tutorial.js + config/tutorial.json）----------
@@ -173,8 +174,14 @@ let TUT = null;
 const tutSeen = () => localStorage.getItem('ar.tut') === String(CFG.tutorial ? CFG.tutorial.version : 0);
 const tutorialDue = () => !!CFG.tutorial && !tutSeen();
 // fromTitle = true：标题页「教程」按钮，进入一场只用来演示的发车画面，看完 / 跳过回标题
+// 联机（菜单内房间 / 大厅 / 比赛 / 结算 / 再来一局）任何时候都不弹教程；只有单机比赛自动触发，标题页「玩法教程」按钮仍可手动打开
+const inOnline = () => !!S.net || document.body.classList.contains('online') || (!!OL && !!OL.client && (!!OL.client.roomCode || ['lobby', 'countdown', 'loading', 'racing', 'result', 'reconnecting'].includes(OL.client.st)));
+function closeTutorial() { // 强制收起（不写 seen 标记、不回标题）；联机流程进入时调用
+  if (TUT && TUT.active) { TUT.active = false; $('tutorial').classList.add('hidden'); document.body.classList.remove('tut-on', 'tut-launch'); }
+  S.tutorial = false;
+}
 function runTutorial(fromTitle) {
-  if (!CFG.tutorial) { S.tutorial = false; return; }
+  if (!CFG.tutorial || inOnline()) { S.tutorial = false; return; }
   if (!TUT) TUT = new Tutorial({ data: CFG.tutorial, vars: tutorialVars(CFG), root: $('tutorial'), app: $('app'),
     onClose: (completed, ft) => {
       S.tutorial = false; try { localStorage.setItem('ar.tut', String(CFG.tutorial.version)); } catch (e) {}
