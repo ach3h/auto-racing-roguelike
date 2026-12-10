@@ -1,4 +1,6 @@
-# 自动赛车肉鸽 · MVP 网页版
+# 《圈速狂飙》 · MVP 网页版
+
+正式名称见规格 C10；英文名待定，暂用 Lap Rush（仓库名 auto-racing-roguelike 不变）。
 
 竖屏 HTML5（手机优先，桌面可玩）。纯静态、无后端、零运行时依赖（原生 ES Modules + Canvas2D + DOM）。
 规格：`docs/mvp_spec.md` v1.3（15s 圈、赛道 3500 单位、按比例放置的 3 个超车区 + 维修区、起步反应、换胎时机小游戏、圈奖励递增）；美术：风格 A「晨星日间」（`assets/manifest.json`）。
@@ -65,7 +67,7 @@ cd design_tools && python3 tire_calc.py --wear-mul 0.82 --pit 7 && python3 race_
 
 | 文件 | 内容 |
 |---|---|
-| `config/game.json` | 规格 v1.3 §12.1 原文 JSON（逐字一致；含 launch、pit.miniGame、draw.lapReward、overtake.zones[3]、track.zonePosRatio、camera） |
+| `config/game.json` | 规格 v1.3 §12.1 原文 JSON（逐字一致；含 launch、pit.miniGame、draw.lapReward、environment（v1.3 占位，enabled:false，代码不读取、不产生效果）、overtake.zones[3]、track.zonePosRatio、camera） |
 | `config/cards.json` | 25 张卡（15 部件 + 10 技能，持续时间按 §5.4 v1.3 秒数）+ meta（稀有度/品牌色/槽位）。**纯数据，代码里不写卡 ID**，见下方「增改卡牌」 |
 | `config/sets.json` | 4 品牌 × 2/3 件套效果 |
 | `config/track.json` | 晨星环道（geometryId morningstar-v1.3）：30 个控制点（等比缩放到 game.track.lengthUnits 3500）+ 段类型 + 超车区 A/B/C（判定点按 zonePosRatio × L 放置，区长沿用）+ 维修区（入口 / 出口按 pitEntryRatio / pitExitRatio）+ 理想走线参数 + 环境放置；恒宽 56.8 单位 |

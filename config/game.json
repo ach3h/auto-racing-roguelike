@@ -24,6 +24,13 @@
     "lockDrawUntilGreen": true,
     "autoPlayerReactionSec": 0.45
   },
+  "environment": {
+    "_note": "v1.3 只做占位，不产生任何玩法效果；未来扩展见 §13.2（天气 / 气温 / 路面，参考开罗《冲刺赛车物语 2》）",
+    "enabled": false,
+    "weather": "clear",
+    "temperature": "normal",
+    "surface": "dry"
+  },
   "debug": {
     "enabled": false,
     "simSpeedOptions": [1, 2, 4, 8],
