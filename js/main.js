@@ -84,8 +84,8 @@ function injectV13Css(V) {
   const bg = (a) => `background-image:url(${a.src});background-size:${a.w * (a.src.includes('_x2_') ? 1 : 2) * a.frames}px ${a.h * (a.src.includes('_x2_') ? 1 : 2)}px;`;
   const css = [];
   if (V.gantry4 && V.btn_launch) { css.push(`body.v13art #lights{${bg(V.gantry4)}} body.v13art #btn-launch{${bg(V.btn_launch)}}`); document.body.classList.add('v13art'); }
-  if (V.logo) { css.push(`body.v13logo #logoArt{${bg(V.logo)}}`); document.body.classList.add('v13logo'); }
-  if (V.btn_pitstop && V.banner_pit && V.num_pit) { css.push(`body.v13pit #btn-tyre{${bg(V.btn_pitstop)}} body.v13pit #pitWarn{${bg(V.banner_pit)}} body.v13pit #pitWarnNum{${bg(V.num_pit)}}`); document.body.classList.add('v13pit'); }
+  if (V.logo) { css.push(`body.v13logo #logoArt{${bg(V.logo)}}`); if (V.tagline_plate) css.push(`body.v13logo #taglinePlate{background-image:url(${V.tagline_plate.src})}`); document.body.classList.add('v13logo'); }
+  if (V.btn_pitstop && V.banner_pit && V.num_pit) { css.push(`body.v13pit #btn-tyre{${bg(V.btn_pitstop)}} body.v13pit #pitWarn{${bg(V.banner_pit)}} body.v13pit #pitWarnNum{${bg(V.num_pit)}}` + (V.num_pit_pop ? ` body.v13pit #pitWarnNum.pop{${bg(V.num_pit_pop)}}` : '')); document.body.classList.add('v13pit'); }
   const st = document.createElement('style'); st.id = 'v13-css'; st.textContent = css.join('\n'); document.head.appendChild(st);
 }
 // ---------- 启动 ----------
@@ -120,7 +120,7 @@ function best() { try { return JSON.parse(localStorage.getItem('ar.best') || 'nu
 function showTitle() {
   S.screen = 'title'; show('screen-title');
   const b = best();
-  $('best-record').textContent = b ? `最好名次 P${b.pos}　最快圈 ${fmt(b.fastest)}` : '还没有比赛记录';
+  $('best-record').innerHTML = b ? `<span>最好名次 P${b.pos}</span><span>最快圈 ${fmt(b.fastest)}</span>` : '<span>还没有比赛记录</span>'; // 两行，顶 y=711 / 728
   // 标题背景：一场 AI 演示赛
   newRace({ seed: 7, demo: true });
 }
@@ -359,15 +359,18 @@ function updateHUD(now) {
     $('launchReact').style.color = RC[L.result] || '#fff';
   } else $('launchPanel').classList.add('hidden');
   // 即将进站（§6.3：已预约 / 锁定、距入口约 1.5 s 车程）：顶部「即将进站 3·2·1」横幅 + 进站键闪烁。
-  // 数字按倒计时窗口等分（pitWarnSec / 3 ≈ 0.5 s 一个），「1」结束 = 进入维修通道 → 横幅滑走、卡区换成选胎
-  const pw = r.pitWarn ? r.pitWarn() : null, pwEl = $('pitWarn'), PWS = CFG.impl.pitWarnSec || 1.5;
+  // 共 1.5 s：数字 0.5 s 一个，0.12 s 滑入，1.38 s 起 0.12 s 收起；「1」结束 = 进入维修通道 → 卡区换成 2 s 选胎
+  const pw = r.pitWarn ? r.pitWarn() : null, pwEl = $('pitWarn'), PWS = CFG.impl.pitWarnSec || 1.5, OUTS = 0.12;
   if (S.screen === 'race' && pw != null && !S.demo) {
-    if (pwEl.classList.contains('hidden') || pwEl.classList.contains('out')) { pwEl.classList.remove('hidden', 'out'); void pwEl.offsetWidth; }
+    if (pwEl.classList.contains('hidden')) { pwEl.classList.remove('hidden', 'out'); void pwEl.offsetWidth; }
+    if (pw <= OUTS && !pwEl.classList.contains('out')) pwEl.classList.add('out'); // 最后 0.12 s 收起，到进站口时完全移出
     const n = Math.max(1, Math.min(3, Math.ceil(pw / (PWS / 3) - 1e-6)));
     setText('pitWarnN', String(n));
-    if (S.pwN !== n) { S.pwN = n; const ne = $('pitWarnNum'); if (V.num_pit) ne.style.backgroundPosition = `${-(3 - n) * V.num_pit.w * 2}px 0`; ne.classList.remove('pop'); void ne.offsetWidth; ne.classList.add('pop'); }
-  } else if (!pwEl.classList.contains('hidden') && !pwEl.classList.contains('out')) {
-    S.pwN = null; pwEl.classList.add('out'); clearTimeout(S.pwT); S.pwT = setTimeout(() => { if (pwEl.classList.contains('out')) pwEl.classList.add('hidden'); }, 180);
+    if (S.pwN !== n) { S.pwN = n; const ne = $('pitWarnNum'); if (V.num_pit) ne.style.backgroundPosition = `${-(3 - n) * V.num_pit.w * 2}px 0`;
+      ne.classList.add('pop'); clearTimeout(S.popT); S.popT = setTimeout(() => ne.classList.remove('pop'), 40); } // 闪白帧约 0.04 s
+  } else if (!pwEl.classList.contains('hidden')) {
+    S.pwN = null; if (!pwEl.classList.contains('out')) pwEl.classList.add('out');
+    if (!S.pwT) S.pwT = setTimeout(() => { S.pwT = null; if (pwEl.classList.contains('out')) pwEl.classList.add('hidden'); }, 130);
   }
   $('btn-pit').classList.toggle('flash', pw != null);
   // 换胎面板（§6.3.1，A17）：选胎结束后（通道后段）先显示「准备」状态（空条 + 呼吸按钮），停稳后绿区出现、指针开始走；出站后淡出。

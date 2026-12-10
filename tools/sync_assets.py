@@ -68,7 +68,7 @@ for k, rel in [('gantry4', 'ui/launch/ui_gantry4_88x24x6.png'), ('btn_launch', '
                ('pt_slot', 'ui/pit_timing/pit_timing_slot_9s_24x14.png'), ('pt_green', 'ui/pit_timing/pit_timing_green_9s_16x10.png'), ('pt_gold', 'ui/pit_timing/pit_timing_gold_9s_12x10.png'),
                ('pt_pointer', 'ui/pit_timing/pit_timing_pointer_9x22x2.png'),
                ('btn_pitstop', 'ui/pit_timing/btn_pitstop_183x48x5.png'), ('banner_pit', 'ui/pit_timing/banner_pit_incoming_151x26.png'), ('num_pit', 'ui/pit_timing/num_pit_countdown_20x20x3.png'),
-               ('logo', 'ui/logo/logo_A_x2_380x84.png'),
+               ('logo', 'ui/logo/logo_A_x2_380x84.png'), ('tagline_plate', 'ui/logo/title_tagline_plate_121x14.png'), ('num_pit_pop', 'ui/pit_timing/num_pit_countdown_pop_20x20x3.png'),
                ('float_pit_perfect', 'ui/pit_timing/float_pit_perfect_59x17.png'), ('float_pit_hit', 'ui/pit_timing/float_pit_ok_55x17.png'), ('float_pit_miss', 'ui/pit_timing/float_pit_fail_46x17.png')]:
     p = cp(rel)
     if p:
@@ -103,10 +103,13 @@ for sid, name in [('A', '晨星日间')]:  # 美术定稿：仅风格 A
     for rel_name in ['panel_9s', 'hud/topbar', 'hud/rank_table_bg', 'hud/gap_plate', 'hud/bar_bg', 'hud/bar_countdown_fill', 'hud/bar_wear_ok', 'hud/bar_wear_warn', 'hud/bar_wear_cliff',
                      'hud/skill_slot', 'hud/skill_slot_empty', 'hud/skill_cooldown_32x32x8', 'hud/slot_cell_empty', 'hud/set_chip_off',
                      'buttons/btn_primary_on', 'buttons/btn_primary_off', 'buttons/btn_skip', 'buttons/btn_pit_idle', 'buttons/btn_pit_booked', 'buttons/btn_pit_lock', 'buttons/btn_pit_select',
-                     'screens/screen_title_art', 'screens/screen_result_art', 'screens/podium_p1_22x16x11', 'screens/podium_p2_22x16x7', 'screens/podium_p3_22x16x5'] + \
+                     'screens/screen_result_art', 'screens/podium_p1_22x16x11', 'screens/podium_p2_22x16x7', 'screens/podium_p3_22x16x5'] + \
                     [f'hud/zone_tag_{z}_26x14' for z in 'ABC'] + [f'hud/slot_cell_{b}' for b in BR] + [f'hud/set_chip_{b}' for b in BR] + [f'hud/pip_on_{b}' for b in BR] + ['hud/pip_off']:
         rel = f'ui/{st}/{rel_name}.png'; p = cp(rel)
         if p: ui[rel_name.split('/')[-1]] = {'src': p, 'slice': sl(rel)}
+    # v1.3 标题底图（无奶油面板 / 无 Logo / 无字）优先；旧 screen_title_art 仅在新图缺失时兜底
+    p = cp(f'ui/{st}/screens/screen_title_art_v13.png')
+    if p: ui['screen_title_art'] = {'src': p, 'slice': None}
     props = {}
     for f in glob.glob(os.path.join(ART, 'props', st, '*.png')):
         rel = os.path.relpath(f, ART); p = cp(rel)

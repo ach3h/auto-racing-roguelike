@@ -261,16 +261,25 @@ body.v13art #lights i { display: none; }
 #logoArt { display: none; }
 body.v13logo #logoArt { display: block; position: absolute; left: 5px; top: 128px; width: 380px; height: 84px; background-repeat: no-repeat; image-rendering: pixelated; z-index: 2; }
 body.v13logo #title-stage .logo { top: 236px; } body.v13logo #title-stage .logo .lt { display: none; }
-/* A17「即将进站」横幅 art (22,56) = 逻辑 (44,112)，0.15 s 从 y=52 滑入；数字 num_pit 帧 0「3」1「2」2「1」贴在横幅内 (116,3)×2；换数字时 ×2 约 0.06 s */
+/* A17「即将进站」横幅 art (22,56) = 逻辑 (44,112)：0.12 s ease-out 从 y=52 滑入，1.38 s 起 0.12 s ease-in 收起，1.50 s 完全移出；数字 num_pit 帧 0「3」1「2」2「1」贴在横幅内 (116,3)×2，每 0.5 s 一个，换数字时先显示 num_pit_countdown_pop 闪白帧约 0.04 s（不缩放） */
 #pitWarnNum { display: none; }
-body.v13pit #pitWarn { left: 44px; top: 112px; transform: none; width: 302px; height: 52px; padding: 0; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: pwIn 0.15s ease-out; }
-body.v13pit #pitWarn.out { animation: pwOut 0.15s ease-in forwards; }
+body.v13pit #pitWarn { left: 44px; top: 112px; transform: none; width: 302px; height: 52px; padding: 0; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: pwIn 0.12s ease-out; }
+body.v13pit #pitWarn.out { animation: pwOut 0.12s ease-in forwards; }
 body.v13pit #pitWarn > span, body.v13pit #pitWarn > b, body.v13pit #pitWarn > small { display: none; }
 body.v13pit #pitWarnNum { display: block; position: absolute; left: 232px; top: 6px; width: 40px; height: 40px; background-repeat: no-repeat; image-rendering: pixelated; }
-body.v13pit #pitWarnNum.pop { animation: numPop 0.12s steps(1) 1; }
 @keyframes pwIn { from { transform: translateY(-60px); } to { transform: translateY(0); } }
 @keyframes pwOut { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }
-@keyframes numPop { 0% { transform: scale(2); } 50% { transform: scale(1); } }
 /* A17「换胎！」键 btn_pitstop 183×48×5（文字已烘进图）：同 btn_launch 槽位 art (6,366) */
 body.v13pit #btn-tyre { color: transparent; font-size: 0; text-shadow: none; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: none; }
 body.v13pit #btn-tyre:active, body.v13pit #btn-tyre.pressed { transform: none; }
+
+/* v1.3 标题页（title_layout.json，逻辑坐标）：底图 screen_title_art_v13；Logo (4,128) 380×84；副标语底条 (74,224) 242×28，字 12px #FFF1D8 顶 y=232；
+   按钮字中心 开始比赛 (195,604)、左 (135,662)、右 (255,662)（与原槽位一致）；记录两行顶 y=711 / 728；页脚顶 y=820 */
+#taglinePlate { display: none; }
+body.v13logo #logoArt { left: 4px; top: 128px; }
+body.v13logo #taglinePlate { display: block; position: absolute; left: 74px; top: 224px; width: 242px; height: 28px; background-repeat: no-repeat; background-size: 242px 28px; image-rendering: pixelated; }
+body.v13logo #title-stage .logo { left: 0; top: 232px; width: 390px; font-size: 12px; line-height: 12px; }
+body.v13logo #title-stage .subtitle { margin: 0; color: #fff1d8; font-size: 12px; line-height: 12px; text-shadow: none; }
+body.v13logo #best-record { top: 711px; height: auto; line-height: 17px; }
+body.v13logo #best-record span { display: block; height: 17px; }
+body.v13logo #title-stage .credits { top: 820px; line-height: 10px; }

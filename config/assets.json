@@ -552,10 +552,6 @@
      "src": "assets/ui/styleA/buttons/btn_pit_select.png",
      "slice": null
     },
-    "screen_title_art": {
-     "src": "assets/ui/styleA/screens/screen_title_art.png",
-     "slice": null
-    },
     "screen_result_art": {
      "src": "assets/ui/styleA/screens/screen_result_art.png",
      "slice": null
@@ -674,6 +670,10 @@
     },
     "pip_off": {
      "src": "assets/ui/styleA/hud/pip_off.png",
+     "slice": null
+    },
+    "screen_title_art": {
+     "src": "assets/ui/styleA/screens/screen_title_art_v13.png",
      "slice": null
     }
    },
@@ -1116,6 +1116,20 @@
    "w": 380,
    "h": 84,
    "frames": 1,
+   "slice": null
+  },
+  "tagline_plate": {
+   "src": "assets/ui/logo/title_tagline_plate_121x14.png",
+   "w": 121,
+   "h": 14,
+   "frames": 1,
+   "slice": null
+  },
+  "num_pit_pop": {
+   "src": "assets/ui/pit_timing/num_pit_countdown_pop_20x20x3.png",
+   "w": 20,
+   "h": 20,
+   "frames": 3,
    "slice": null
   },
   "float_pit_perfect": {
