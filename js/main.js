@@ -11,11 +11,16 @@ import { TrackArt } from './render/trackart.js';
 import { applyBalance } from './core/balance.js';
 import { Tutorial, tutorialVars } from './ui/tutorial.js';
 import { Online } from './ui/online.js';
+import { webPlatform } from './net/platform.js';
+import { MetaUI } from './ui/meta.js';
+import { buildRaceConfig, install as metaInstall } from './meta/patch.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.get('debug') === '1';
 const S = { screen: 'title', race: null, auto: null, speed: 1, paused: false, laps: 25, seed: null, infinite: false, lastOfferRef: null, buildSig: '', handSig: '', finishAt: 0 };
+const PLAT = webPlatform(); // v2.0：本地存储一律走平台层（ar.best / ar.tut / ar.meta.save）
+let META = null;
 let OL = null, CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {}, UIIMG = {};
 const TIRE_NAME = { S: '软', M: '中', H: '硬' };
 
@@ -115,6 +120,8 @@ async function boot() {
   bindUI(); window.__game = S; // 自检脚本读取比赛状态（只读）
   // v1.4 联机（D23）：菜单 / 加入 / 大厅 / 赛中网络 UI / 结算；单机流程不经过这里
   if (Q.get('online') !== '0') { try { OL = new Online({ CFG, R, ART, S, sfx, show, showTitle, startNetRace, endNetRace, handleEvents: (ev) => { R.handleEvents(ev); onEvents(ev); }, imgFloat, banner, fmt }); await OL.init(); window.__online = OL; } catch (e) { console.error('[online] 初始化失败', e); OL = null; } }
+  // v2.0 局外成长（车队 / 每日挑战 / 联赛）：?meta=0 关闭
+  if (Q.get('meta') !== '0') { try { META = await new MetaUI({ CFG, TRACK, Q, $, platform: PLAT, show, showTitle, startMetaRace: (tk) => { S.metaTk = tk; startPrerace(); } }).init(); window.__meta = META; } catch (e) { console.error('[meta] 初始化失败', e); META = null; if ($('btn-meta')) $('btn-meta').classList.add('hidden'); } }
   if (DEBUG) buildDebug();
   showTitle();
   document.body.classList.add('booted'); // 启动画面（css/online.css）→ 最终菜单：只淡入新出现的内容
@@ -122,7 +129,7 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 // ---------- 屏幕 ----------
-function show(id) { if (id === 'screen-online') closeTutorial(); for (const s of ['screen-title', 'screen-prerace', 'screen-result', 'screen-online']) $(s).classList.toggle('hidden', s !== id); }
+function show(id) { if (id === 'screen-online') closeTutorial(); for (const s of ['screen-title', 'screen-prerace', 'screen-result', 'screen-online', 'screen-meta']) { const el = $(s); if (el) el.classList.toggle('hidden', s !== id); } if (id !== 'screen-meta' && META) META.close(); }
 // v1.4 联机比赛：模拟由 NetClient / Lockstep 推进（main 循环只渲染）；不进教程、不倍速、不暂停
 function startNetRace(race) {
   closeTutorial();
@@ -133,7 +140,7 @@ function startNetRace(race) {
   drawMini(true); sfx.setOn(sfx.on);
 }
 function endNetRace() { S.net = null; }
-function best() { try { return JSON.parse(localStorage.getItem('ar.best') || 'null'); } catch (e) { return null; } }
+function best() { try { return JSON.parse(PLAT.storage.get('ar.best') || 'null'); } catch (e) { return null; } }
 function showTitle() {
   S.screen = 'title'; show('screen-title');
   const b = best();
@@ -143,8 +150,12 @@ function showTitle() {
 }
 function newRace(o = {}) {
   const seed = o.seed ?? (S.seed != null ? S.seed : (CFG.game.debug.seed ?? null));
-  S.race = new Race(CFG, { seed, laps: DEBUG ? S.laps : CFG.game.race.laps, startTire: o.startTire || S.startTire || CFG.game.tires.defaultStart, simSpeed: S.speed, infinitePoints: S.infinite, track: TRACK });
-  S.auto = (o.demo || S.autoOn) ? new AutoPlayer(S.race) : null;
+  // v2.0：每日挑战 = S.metaTk（buildRaceConfig 克隆配置 + install 实例补丁）；标题演示 / 自由赛 / 教程 / 联机一律标准车（meta === null，逐位同 v1.4）
+  const tk = !o.demo && S.metaTk ? S.metaTk : null;
+  const cfg = tk ? buildRaceConfig(CFG, META.M, tk) : CFG;
+  S.race = new Race(cfg, { seed: tk ? tk.seed : seed, laps: tk && tk.laps ? tk.laps : (DEBUG ? S.laps : CFG.game.race.laps), startTire: o.startTire || S.startTire || CFG.game.tires.defaultStart, simSpeed: S.speed, infinitePoints: S.infinite, track: TRACK });
+  const mi = tk ? metaInstall(S.race, META.M, tk) : null; S.metaHook = mi ? mi.hook : null;
+  S.auto = (o.demo || S.autoOn) ? new AutoPlayer(S.race, mi ? { launchReact: Math.max(0.05, cfg.game.launch.autoPlayerReactionSec - mi.launchComp) } : {}) : null;
   S.demo = !!o.demo;
   R.setRace(S.race); R.handleEvents([]);
   S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1; S.greenShown = null;
@@ -172,7 +183,7 @@ function startRace() {
 }
 // ---------- 新手教程（js/ui/tutorial.js + config/tutorial.json）----------
 let TUT = null;
-const tutSeen = () => localStorage.getItem('ar.tut') === String(CFG.tutorial ? CFG.tutorial.version : 0);
+const tutSeen = () => PLAT.storage.get('ar.tut') === String(CFG.tutorial ? CFG.tutorial.version : 0);
 const tutorialDue = () => !!CFG.tutorial && !tutSeen();
 // fromTitle = true：标题页「教程」按钮，进入一场只用来演示的发车画面，看完 / 跳过回标题
 // 联机（菜单内房间 / 大厅 / 比赛 / 结算 / 再来一局）任何时候都不弹教程；只有单机比赛自动触发，标题页「玩法教程」按钮仍可手动打开
@@ -185,7 +196,7 @@ function runTutorial(fromTitle) {
   if (!CFG.tutorial || inOnline()) { S.tutorial = false; return; }
   if (!TUT) TUT = new Tutorial({ data: CFG.tutorial, vars: tutorialVars(CFG), root: $('tutorial'), app: $('app'),
     onClose: (completed, ft) => {
-      S.tutorial = false; try { localStorage.setItem('ar.tut', String(CFG.tutorial.version)); } catch (e) {}
+      S.tutorial = false; PLAT.storage.set('ar.tut', String(CFG.tutorial.version));
       if (ft) showTitle();
     } });
   S.tutorial = true; TUT.start(fromTitle);
@@ -200,7 +211,7 @@ function showResult() {
   const b = best() || {};
   const nb = { pos: Math.min(b.pos || 99, res.pos), fastest: Math.min(b.fastest || 1e9, res.fastestLap || 1e9) };
   const newBest = !b.pos || res.pos < b.pos;
-  try { localStorage.setItem('ar.best', JSON.stringify(nb)); } catch (e) {}
+  if (!S.metaTk) PLAT.storage.set('ar.best', JSON.stringify(nb)); // 每日挑战（局外加成）不计入自由赛最好成绩
   const title = res.outcome === 'win' ? '胜利！' : res.outcome === 'podium' ? '领奖台！' : '完赛';
   $('res-title').textContent = `${title} · 第 ${res.pos} 名`;
   const top = res.order.slice(0, 3);
@@ -215,6 +226,9 @@ function showResult() {
   $('res-sets').innerHTML = '套装：' + (bd.sets.length ? bd.sets.map((s) => `<span style="color:${M.brands[s.brand].color};text-shadow:1px 1px 0 #1d2b53">${M.brands[s.brand].name}${s.tier}件</span> ${s.text}`).join('；') : '无');
   // 构筑条：美术层 6 个槽位图标，代码在下方叠加部件等级
   $('res-build').innerHTML = CFG.game.build.partSlots.map((sl, i) => { const p = bd.slots[sl]; return `<div class="sl" style="left:${22 + i * 58}px">${p ? 'Lv' + p.lv : '—'}</div>`; }).join('');
+  const old = $('result-stage').querySelector('.m-reward'); if (old) old.remove();
+  if (S.metaTk && META) { $('result-stage').insertAdjacentHTML('beforeend', META.finish(res)); S.metaTk = null; S.metaDone = true; document.body.classList.add('meta-res'); $('btn-again').textContent = '回车队'; $('btn-home').textContent = '返回标题'; }
+  else { S.metaDone = false; document.body.classList.remove('meta-res'); $('btn-again').textContent = '再来一局'; }
   if (res.outcome !== 'finish') { confetti(); sfx.play('win'); }
 }
 function confetti() {
@@ -237,8 +251,9 @@ function bindUI() {
   tap($('btn-start'), () => startPrerace());
   tap($('btn-go'), () => startRace());
   tap($('prTires'), (e) => { const b = e.target.closest('button'); if (b) { S.startTire = b.dataset.t; renderTireChoice(); } });
-  tap($('btn-again'), () => startPrerace());
-  tap($('btn-home'), () => showTitle());
+  tap($('btn-again'), () => { if (S.metaDone && META) { S.metaDone = false; META.open('race'); } else startPrerace(); });
+  tap($('btn-home'), () => { S.metaDone = false; S.metaTk = null; showTitle(); });
+  if ($('btn-meta')) tap($('btn-meta'), () => { if (META) META.open('team'); });
   tap($('btn-tut'), () => openTutorialFromTitle());
   tap($('btn-draw'), () => act({ type: 'draw' }));
   tap($('btn-skip'), () => act({ type: 'skip' }));
@@ -290,13 +305,13 @@ function loop(now) {
       let n = 0;
       while (acc >= DT && n < 600) {
         if (S.auto) S.auto.tick();
-        r.step(); acc -= DT; n++;
+        r.step(); if (S.metaHook && S.screen === 'race') S.metaHook(r.events); acc -= DT; n++;
         const ev = r.drainEvents(); R.handleEvents(ev); if (S.screen === 'race') onEvents(ev);
         if (S.screen === 'title' && r.phase === 'done') { newRace({ seed: (r.seed + 1) % 1000, demo: true }); break; }
       }
       // 玩家完赛后快进到全部完赛
       if (S.screen === 'race' && r.player.finished && r.phase !== 'done') {
-        for (let i = 0; i < 4000 && r.phase !== 'done'; i++) { r.step(); const ev = r.drainEvents(); onEvents(ev); }
+        for (let i = 0; i < 4000 && r.phase !== 'done'; i++) { r.step(); if (S.metaHook) S.metaHook(r.events); const ev = r.drainEvents(); onEvents(ev); }
       }
       if (S.screen === 'race' && r.phase === 'done') { if (!S.finishAt) S.finishAt = now + 1500; else if (now > S.finishAt) showResult(); }
     } else acc = 0;
@@ -319,6 +334,7 @@ function onEvents(evs) {
   for (const e of evs) {
     switch (e.type) {
       case 'go': sfx.play('go'); banner('GO!', 900); break;
+      case 'meta': banner(e.skill ? '被动 · ' + e.text : e.text, 1200, 'meta'); break; // v2.0 被动技能 / 环境提示
       case 'pitGame': // A17 飘字：水平居中，条上方 40 art px（逻辑 y 560）
         if (e.result === 'perfect') { sfx.play('pass'); imgFloat('float_pit_perfect', 195, opsY(560)) || float('完美换胎!', 'gold big', 230); }
         else if (e.result === 'hit') imgFloat('float_pit_hit', 195, opsY(560)) || float('换胎完成', '', 240);

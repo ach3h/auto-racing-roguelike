@@ -8,6 +8,7 @@
 <title>圈速狂飙 · Lap Rush</title>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/online.css">
+<link rel="stylesheet" href="css/meta.css">
 <!-- 启动画面与加载完成后的主菜单同底图 / 同 Logo / 同字体：首屏前预载，避免加载中 → 加载完的跳变 -->
 <script>if (/[?&]online=0(&|$)/.test(location.search)) document.documentElement.classList.add("noonline");</script>
 <link rel="preload" href="assets/ui/online/screen_title_online_art.png" as="image">
@@ -91,6 +92,7 @@
         <div id="logoArt" role="img" aria-label="圈速狂飙"></div>
         <div id="taglinePlate"></div>
         <div class="logo"><span class="lt">圈速<span>狂飙</span></span><div class="subtitle">25 圈 · 末位发车 · 实时抽卡构筑</div></div>
+        <button id="btn-meta">车队 · 挑战</button>
         <button id="btn-start" class="art-btn big">加载中…</button>
         <button id="btn-create" class="art-btn ol-menu hidden">创建房间</button>
         <button id="btn-join" class="art-btn ol-menu hidden">加入房间</button>
@@ -111,6 +113,8 @@
       </div>
     </div>
     <div id="tutorial" class="hidden"></div>
+    <!-- v2.0 局外：车队 / 比赛 / 联赛 / 星探 / 商店（js/ui/meta.js） -->
+    <div id="screen-meta" class="screen hidden"></div>
     <div id="screen-result" class="screen hidden">
       <div class="stage" id="result-stage">
         <canvas id="confetti"></canvas>
