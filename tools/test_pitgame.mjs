@@ -26,7 +26,7 @@ function stopLen(r, ap, tapFrac) {
 }
 const seed = 3, { r: r0 } = toStop(seed), c = r0.pitGame.center;
 ok(c >= MG.greenCenterRange[0] && c <= MG.greenCenterRange[1], `绿区中心 ${c.toFixed(3)} ∈ [0.45, 0.75]`);
-const cases = [[c, 'perfect', c * MG.sweepSec], [c + 0.012, "perfect", (c + 0.012) * MG.sweepSec], [c - 0.07, 'hit', (c - 0.07) * MG.sweepSec + 0.3], [c + 0.075, "hit", (c + 0.075) * MG.sweepSec + 0.3], [c - 0.13, 'miss', 2.0], [0.05, 'miss', 2.0], [null, 'miss', 2.0]];
+const cases = [[c, 'perfect', c * MG.sweepSec], [c + 0.012, "perfect", (c + 0.012) * MG.sweepSec], [c - 0.07, 'hit', (c - 0.07) * MG.sweepSec + 0.3], [c + 0.075, "hit", (c + 0.075) * MG.sweepSec + 0.3], [c - 0.13, 'miss', MG.missStationarySec], [0.05, 'miss', MG.missStationarySec], [null, 'miss', MG.missStationarySec]];
 for (const [f, want, exp] of cases) {
   const { r, ap } = toStop(seed), T = stopLen(r, ap, f), g = r.pitGames.at(-1);
   ok(g.result === want && Math.abs(T - exp) <= 2 / 60 + 1e-9, `点在 ${f == null ? '（没点）' : (f * 100).toFixed(1) + '%'} → ${g.result}，停车 ${T.toFixed(3)} s（期望 ${want} ≈${exp.toFixed(3)}）`);
@@ -57,5 +57,27 @@ for (const [d, want] of [[0.03, 'perfect'], [0.0301, 'hit'], [-0.03, 'perfect'],
   }
   const ts = a.map((x) => x[0]), mn = Math.min(...ts), mx = Math.max(...ts), mean = (k) => { const q = a.filter((x) => (k ? x[1] === 'aggressive' : x[1] !== 'aggressive')).map((x) => x[0]); return q.reduce((x, y) => x + y, 0) / q.length; };
   ok(mn >= 0.7 - 1e-9 && mx <= 1.1 + 2 / 60, `AI 停车 ${a.length} 次 ∈ [${mn.toFixed(3)}, ${mx.toFixed(3)}] s；激进型均值 ${mean(true).toFixed(3)} < 其他 ${mean(false).toFixed(3)}`);
+}
+// 进站顺序（§6.3 / §6.3.1）：即将进站倒计时 → 通道内选胎（2 s）→ 车位时机条 → 出站；选胎与时机条不能同时出现
+for (const mode of ['quick', 'late', 'timeout']) {
+  let overlap = 0, stops = 0, warnOk = 0, warnLen = [], orderBad = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const r = new Race(cfg, { seed, track, startTire: 'M' }), ap = new AutoPlayer(r, { pitGame: 'hit' });
+    const inp = r.input.bind(r); r.input = (a) => { if (a.type === 'tire' && mode !== 'quick') return; inp(a); };
+    let warnT = 0, sawChoose = false, prevSt = null;
+    while (r.phase !== 'done') {
+      ap.tick();
+      if (mode === 'late' && r.pit.state === 'choose' && r.pit.choiceT <= 0.1) inp({ type: 'tire', c: 'H' });
+      r.step(); r.events.length = 0;
+      const pg = r.pitGame && r.pitGame.sweeping;
+      if (r.pit.state === 'choose' && (pg || r.player.pitPhase === 'stop')) overlap++;
+      if (r.pitWarn() != null) warnT += 1 / 60;
+      if (r.pit.state === 'choose' && prevSt !== 'choose') { sawChoose = true; if (warnT > 1.0) warnOk++; warnLen.push(warnT); warnT = 0; }
+      if (r.player.pitPhase === 'stop' && r.pitGame && r.pitGame.t === 0 && r.pitGame.sweeping) { stops++; if (!sawChoose) orderBad++; sawChoose = false; }
+      prevSt = r.pit.state;
+    }
+  }
+  const avgW = warnLen.reduce((a, b) => a + b, 0) / Math.max(1, warnLen.length);
+  ok(overlap === 0 && orderBad === 0 && stops > 0 && warnOk === warnLen.length, `进站顺序（选胎 ${mode}）：${stops} 次停车，选胎与时机条重叠 ${overlap} 帧，顺序错误 ${orderBad}，进通道前「即将进站」平均 ${avgW.toFixed(2)} s（${warnOk}/${warnLen.length} 次 >1 s）`);
 }
 console.log(fail ? `FAIL ${fail}` : 'PASS'); process.exit(fail ? 1 : 0);

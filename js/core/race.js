@@ -351,6 +351,7 @@ export class Race {
     }
     this.computeTargets();
     this.relations();
+    this.startPasses();
     this.overtakes();
     this.move(dt);
     this.updateOrder();
@@ -458,9 +459,10 @@ export class Race {
   // 超车判定（§3.3）
   overtakes() {
     const O = this.g.overtake, tr = this.track;
-    if (this.raceT < this.g.race.noOvertakeAfterStartSec) return;
+    const early = this.raceT < this.g.race.noOvertakeAfterStartSec; // v1.3：起步免判定窗口只对 AI 之间生效
     for (const c of this.cars) {
       if (!this.onTrack(c)) { c.inZone = -1; continue; }
+      if (early && !c.isPlayer && !(c.ahead && c.ahead.isPlayer)) continue;
       const z = tr.zoneAt(c.dist);
       const zi = z ? z.idx : -1;
       if (zi !== c.inZone) { if (zi >= 0) c.zoneState[zi] = { rolled: new Set(), closed: false }; c.inZone = zi; }
@@ -471,6 +473,40 @@ export class Race {
       zs.rolled.add(a.idx);
       this.rollPass(c, a, z);
     }
+  }
+  // ---------- 起步超车（v1.3 §2.4 launch.startPass）----------
+  // 绿灯后 windowSec 内每 checkIntervalSec 判定一次（不受超车区限制，随机数取 launch 子流）：
+  //   完美起步的玩家无视跟车锁定，对速度比自己慢、在触发距离内的相邻前车判定 perfectPassChancePerCheck；
+  //   糟糕 / 自动 / 抢跑起步的玩家，后方速度更快、在触发距离内的 AI 判定 badBePassedChancePerCheck 超过玩家。
+  startPassMode() {
+    const SP = this.launchCfg && this.launchCfg.startPass, res = this.launch.result;
+    if (!SP || !this.launchCfg.enabled || this.phase !== 'race' || this.raceT > SP.windowSec + 1e-9) return null;
+    return res === 'perfect' ? 'perfect' : (res === 'bad' || res === 'auto' || res === 'jump') ? 'bad' : null;
+  }
+  startPasses() {
+    const mode = this.startPassMode(); if (!mode) return;
+    const SP = this.launchCfg.startPass, O = this.g.overtake, p = this.player;
+    if (this._spNext == null) this._spNext = SP.checkIntervalSec;
+    if (this.raceT < this._spNext - 1e-9) return;
+    this._spNext += SP.checkIntervalSec;
+    if (!this.onTrack(p) || this.raceT < (p.startDelay ?? 0)) return;
+    if (mode === 'perfect') {
+      const a = p.ahead;
+      if (!a || p.passT > 0 || a.v >= p.v || p.gapAhead > O.triggerGapSec) return;
+      if (this.rng.launch.float() < SP.perfectPassChancePerCheck) this.doStartPass(p, a, SP.perfectPassChancePerCheck);
+    } else {
+      const b = p.behind;
+      if (!b || b.isPlayer || b.passT > 0 || b.v <= p.v || p.gapBehind > O.triggerGapSec || this.raceT < (b.startDelay ?? 0)) return;
+      if (this.rng.launch.float() < SP.badBePassedChancePerCheck) this.doStartPass(b, p, SP.badBePassedChancePerCheck);
+    }
+  }
+  doStartPass(c, a, p) {
+    const O = this.g.overtake, I = this.impl;
+    c.passTarget = a.idx; c.passT = O.passDurationSec;
+    c.passBoost = (c === this.player ? c.gapAhead : a.gapBehind) * this.vRef / O.passDurationSec + I.passClearanceSec * this.vRef / O.passDurationSec;
+    if (!c.pullSide) c.pullSide = a.lateral > 0 ? -1 : 1;
+    c.stats.passes++; a.stats.passedBy++;
+    this.emit({ type: 'pass', by: c.idx, on: a.idx, p, zone: 'start', special: false, npc: !c.isPlayer && !a.isPlayer, start: true });
   }
   passProb(c, a, z = this.track.zoneAt(c.dist)) {
     const O = this.g.overtake;
@@ -577,7 +613,7 @@ export class Race {
         const passing = c.passT > 0 && c.ahead && c.ahead.idx === c.passTarget;
         if (c.passT > 0) { v += c.passBoost; c.passT -= dt; }
         // 跟车锁定：追到 0.25s 内又没赢下判定 → 速度不超过前车
-        if (c.ahead && !passing && c.passTarget !== c.ahead.idx) {
+        if (c.ahead && !passing && c.passTarget !== c.ahead.idx && !(c.isPlayer && this.startPassMode() === 'perfect' && this.launchCfg.startPass.ignoreFollowLock)) {
           // 同一条线（横向重叠）：followLockGapSec 内速度不超过前车；横向错开：可开到并排，但没赢判定不能领先（硬约束见下）
           // v1.3：followLockGapSec 0.06 s ≈ 14 单位 < 车长 30 → 锁定距离下限取车身硬间距（minGapSec·vRef）+ lockMarginU
           const lockSec = Math.max(O.followLockGapSec, I.minGapSec + (I.followLockMarginU || 0) / this.vRef);
@@ -754,6 +790,13 @@ export class Race {
     p.pitTimer = Math.max(0, total - G.t);
     this.pitGames.push({ result: res, stopSec: +total.toFixed(3), tap: tapT != null ? +(tapT / MG.sweepSec).toFixed(3) : null, center: +G.center.toFixed(3) });
     this.emit({ type: 'pitGame', result: res, stopSec: total, tap: tapT });
+  }
+  // 即将进站（§6.3 v1.3 试玩反馈）：已预约 / 锁定、未进通道、距入口 ≤ pitWarnSec 车程 → 返回剩余秒数（纯读取，不影响模拟）
+  pitWarn() {
+    const p = this.player, st = this.pit.state;
+    if ((st !== 'booked' && st !== 'locked') || p.inPit || p.finished || this.phase !== 'race') return null;
+    const d = fwd(wrap(p.dist, this.L), this.track.pit.entry, this.L), v = Math.max(1, p.v || this.vRef), t = d / v;
+    return t <= (this.impl.pitWarnSec ?? 1.5) ? t : null;
   }
   // 技能手牌禁用：停在车位换胎期间（§6.3.1）
   skillsLocked() { const p = this.player, MG = this.g.pit.miniGame; return !!(MG && MG.enabled && p.inPit && p.pitPhase === 'stop'); }

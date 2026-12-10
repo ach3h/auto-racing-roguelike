@@ -71,5 +71,7 @@
   "trailColors": {
     "nitroCyanWhite": "#3cf0ff"
   },
-  "_v13": "v1.3：起步灯/反应参数取 game.json launch（§2.4），startLights 已删除；startRampSec 起步加速 2→1 s（秒级门槛减半）；skillCooldownMinSec = P13 后冷却下限 0.3 s（§5.2）；followLockMarginU：跟车锁定距离下限 = 车身硬间距 minGapSec·vRef（0.14 s ≈ 32.7 单位 ≥ 车长 30；规格 followLockGapSec 0.06 s ≈ 14 单位 < 车长，会叠车）+ 余量 0（余量不能让锁定距离超过 triggerGapSec 0.15 s ≈ 35 单位，否则永远进不了判定）；autoplayer.thirdDrawMinPoints = §14.2 D13 第 3 抽余额门槛（launchReactionSec null = 取 game.launch.autoPlayerReactionSec）"
+  "_v13": "v1.3：起步灯/反应参数取 game.json launch（§2.4），startLights 已删除；startRampSec 起步加速 2→1 s（秒级门槛减半）；skillCooldownMinSec = P13 后冷却下限 0.3 s（§5.2）；followLockMarginU：跟车锁定距离下限 = 车身硬间距 minGapSec·vRef（0.14 s ≈ 32.7 单位 ≥ 车长 30；规格 followLockGapSec 0.06 s ≈ 14 单位 < 车长，会叠车）+ 余量 0（余量不能让锁定距离超过 triggerGapSec 0.15 s ≈ 35 单位，否则永远进不了判定）；autoplayer.thirdDrawMinPoints = §14.2 D13 第 3 抽余额门槛（launchReactionSec null = 取 game.launch.autoPlayerReactionSec）",
+  "pitWarnSec": 1.5,
+  "_v13pit": "v1.3 试玩反馈：pitWarnSec = 已预约 / 锁定时距维修入口多少秒车程开始显示「即将进站 3·2·1」（规格 §6.3 约 1.5 s，§12.1 未给键名）"
 }

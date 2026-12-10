@@ -2,11 +2,13 @@
   "_comment": "开发调参覆盖层（v1.2 起，v1.3 沿用）：默认叠加在 game.json（= 规格 v1.2 §12.1 原文）之上；?balance=spec / --balance spec 时不叠加 = 纯规格数值。调过的值逐项列在 _changes。",
   "_changes": [
     "（历史）game.ai.growthPerLap 2.5→2.6 已由策划并入规格 v1.2 §12.1，覆盖已移除",
-    "v1.3 game.ai.growthPerLap 2.6→2.9（规格 §12.1 growthPerLapTryRange [2.8, 3.0]；1000 局 seeds 1–1000：2.8 base top3 56.5%/P1 14.5%（200 局）偏易，3.0 base 45.9%/8.2%、timed 48.9% 低于 50%，2.9 两种自动玩家都落在 §14.3(3) 目标内）；超车区 baseProb 未改"
+    "v1.3 game.ai.growthPerLap 2.6→2.9（规格 §12.1 growthPerLapTryRange [2.8, 3.0]；1000 局 seeds 1–1000：2.8 base top3 56.5%/P1 14.5%（200 局）偏易，3.0 base 45.9%/8.2%、timed 48.9% 低于 50%，2.9 两种自动玩家都落在 §14.3(3) 目标内）；超车区 baseProb 未改",
+    "v1.3（10:29）策划已把 growthPerLap 2.9 并入规格 §12.1，覆盖清空；lapReward.base 8→7（全程 288 + 发车 10 = 298）",
+    "v1.3（10:29 决策复核）规格 growthPerLap 2.9 + lapReward.base 7 下基础自动玩家前三率 43.7%（1000 局，<45%）→ 按策划指示退回 2.8"
   ],
   "game": {
     "ai": {
-      "growthPerLap": 2.9
+      "growthPerLap": 2.8
     }
   },
   "_zones": {}

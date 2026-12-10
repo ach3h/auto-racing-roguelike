@@ -22,7 +22,8 @@
     "jumpStart": { "holdSec": 0.8, "applyBad": true, "popText": "抢跑", "penaltyLaps": 0 },
     "ai": { "reactionRangeSec": [0.18, 0.40], "aggressiveBias": "minOfTwo", "aggressiveJumpStartChance": 0.03, "jumpStartHoldSec": 0.8 },
     "lockDrawUntilGreen": true,
-    "autoPlayerReactionSec": 0.45
+    "autoPlayerReactionSec": 0.45,
+    "startPass": { "windowSec": 2.5, "perfectPassChancePerCheck": 0.6, "badBePassedChancePerCheck": 0.6, "checkIntervalSec": 0.15, "ignoreFollowLock": true }
   },
   "environment": {
     "_note": "v1.3 只做占位，不产生任何玩法效果；未来扩展见 §13.2（天气 / 气温 / 路面，参考开罗《冲刺赛车物语 2》）",
@@ -57,14 +58,14 @@
     ],
     "minProb": 0.05,
     "maxProb": 0.90,
-    "passDurationSec": 0.4,
+    "passDurationSec": 0.55,
     "passedPenaltySec": 0.025,
     "failPenaltySec": 0.05,
     "slipstreamGapSec": 0.25,
     "slipstreamSpeedMul": 1.03,
     "dirtyAirGapSec": 0.25,
     "dirtyAirCornerMul": 0.985,
-    "followLockGapSec": 0.06
+    "followLockGapSec": 0.14
   },
   "lateral": {
     "unit": "carWidth",
@@ -98,7 +99,7 @@
   },
   "draw": {
     "startPoints": 10,
-    "lapReward": { "base": 8, "step": 2, "everyLaps": 4 },
+    "lapReward": { "base": 7, "step": 2, "everyLaps": 4 },
     "costLadder": [3, 5, 8, 12, 17, 23],
     "costIncrementAfterLadder": 7,
     "costIncrementGrowth": 1,
@@ -151,14 +152,14 @@
       "greenCenterRange": [0.45, 0.75],
       "goldLeaveOnTap": true,
       "hitExtraSec": 0.3,
-      "missStationarySec": 2.0,
+      "missStationarySec": 1.6,
       "pauseDrawTimeout": true,
       "aiStationaryRangeSec": [0.7, 1.1],
       "autoPlayerResult": "hit"
     }
   },
   "ai": {
-    "growthPerLap": 2.6,
+    "growthPerLap": 2.9,
     "growthPerLapTryRange": [2.8, 3.0],
     "noPitLastLaps": 2,
     "personalities": {
