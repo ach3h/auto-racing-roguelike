@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 __pycache__/
 docs/mvp_spec.md
+server/node_modules/
+server/logs/

@@ -1,0 +1,10 @@
+{
+  "name": "autorace-ws",
+  "private": true,
+  "type": "module",
+  "description": "《圈速狂飙》v1.4 联机房间服务器（WebSocket 帧同步，§16.8）",
+  "engines": { "node": ">=18" },
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}
