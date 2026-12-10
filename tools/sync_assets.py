@@ -74,6 +74,11 @@ for k, rel in [('gantry4', 'ui/launch/ui_gantry4_88x24x6.png'), ('btn_launch', '
     if p:
         m = re.search(r'_(\d+)x(\d+)(?:x(\d+))?\.png$', rel)
         v13ui[k] = {'src': p, 'w': int(m.group(1)), 'h': int(m.group(2)), 'frames': int(m.group(3) or 1), 'slice': sl(rel)}
+# v2.0 A23–A31 局外成长 UI（assets/ui/meta/，整目录复制；meta_ui.json 为布局表）+ 多帧 9-slice 预切
+_meta_src = os.path.join(ART, 'ui', 'meta')
+if os.path.isdir(_meta_src):
+    _meta_dst = os.path.join(ROOT, 'assets', 'ui', 'meta'); shutil.rmtree(_meta_dst, ignore_errors=True); shutil.copytree(_meta_src, _meta_dst)
+    import subprocess, sys; subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'meta_slice_frames.py')], check=True)
 # v1.4 A18–A22 联机 UI（assets/ui/online/，世界锚定件在 world/ 子目录）：按文件名主干索引 → {src, w, h, frames, slice}；布局见 online_ui.json（写进 js/ui/online.js / css/online.css）
 online = {}
 for rel in sorted(files):

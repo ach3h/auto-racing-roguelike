@@ -5,9 +5,14 @@
 import argparse, os, sys, time, json
 from playwright.sync_api import sync_playwright
 
+SEED_META = """() => { const m = window.__meta, mc = m.mc, s = mc.s; s.wallet.cash = 90000; const r = mc.active(); r.xp = 5000; for (let i = 0; i < 16; i++) mc.levelUp(r.id);
+  for (const id of ['PS12', 'PS03', 'PS08', 'ES01']) mc.buySkill(id); mc.equip(r.id, 0, 'PS12'); mc.equip(r.id, 1, 'PS08'); for (let i = 0; i < 4; i++) mc.train(r.id, 1); mc.scout(); mc.sign(0); mc.upgradeRepair(); s.league.tier = 'L2'; m.persist(); return JSON.parse(localStorage.getItem('ar.meta.save')).team.repairLv + ':' + mc.fScore(mc.active()).toFixed(3); }"""
+STD_CHECK = """() => { const r = window.__game.race, g = r.g, st = r.stats(r.player);
+  return { own: ['stats', 'pressLaunch'].filter((k) => Object.prototype.hasOwnProperty.call(r, k)), metaCfg: !!(r.cfg && r.cfg._meta), env: g.environment.enabled, growth: g.ai.growthPerLap, green: g.pit.miniGame.greenWidth, life: g.tires.M.life, stats: st, base: g.attributes.base }; }"""
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://127.0.0.1:8090/'); ap.add_argument('--ws', default=''); ap.add_argument('--shots', default='')
-    ap.add_argument('--drop', action='store_true'); ap.add_argument('--joinui', action='store_true'); ap.add_argument('--freshtut', action='store_true'); ap.add_argument('--timeout', type=int, default=600)
+    ap.add_argument('--drop', action='store_true'); ap.add_argument('--joinui', action='store_true'); ap.add_argument('--freshtut', action='store_true'); ap.add_argument('--meta', action='store_true', help='v2.0：先给双方写入一份丰富的局外存档（ar.meta.save），再验证联机仍用标准车（无局外加成 / 无环境 / 无教程）'); ap.add_argument('--timeout', type=int, default=600)
     a = ap.parse_args(); q = ('&ws=' + a.ws) if a.ws else ''
     T = '?x=1' if a.freshtut else '?tut=0'  # --freshtut：全新 localStorage、不带 tut=0，验证联机全程不出教程
     errs, fails = [], []
@@ -28,6 +33,10 @@ def main():
         NOTUT = "(()=>{const t=document.getElementById('tutorial');return !(t&&!t.classList.contains('hidden'))&&!document.body.classList.contains('tut-on')&&!(window.__game&&window.__game.tutorial)&&localStorage.getItem('ar.tut')===null})()"
         def notut(stage):
             if a.freshtut: chk(A.evaluate(NOTUT) and (B.url == 'about:blank' or B.evaluate(NOTUT)), f'联机不出教程：{stage}（双方全新 localStorage）')
+        if a.meta:  # 给双方写入局外存档（等级 / 技能 / 维修团队 / L2 联赛），之后联机必须仍是标准车
+            for nm, c in (('A', cA), ('B', cB)):
+                pp = c.new_page(); pp.goto(a.base + '?tut=0' + q); pp.wait_for_selector('body.ready', timeout=90000); pp.wait_for_function('window.__meta', timeout=30000)
+                info = pp.evaluate(SEED_META); chk(True, f'{nm} 局外存档已写入（维修 Lv:强度 f = {info}）'); pp.close()
         shot = lambda p, n: a.shots and (os.makedirs(a.shots, exist_ok=True), p.screenshot(path=f'{a.shots}/{n}.png'))
         A.goto(a.base + T + q); A.wait_for_selector('body.ready', timeout=90000); A.wait_for_function('window.__online', timeout=30000)
         chk(A.evaluate("document.body.classList.contains('olmenu')"), '菜单：联机三键 + 昵称条已接入')
@@ -53,7 +62,15 @@ def main():
         chk(True, '加入者准备 → 房主「开赛」可点'); shot(A, '04_lobby_ready')
         A.click('#ol-main')
         for p in (A, B): p.wait_for_function("document.body.classList.contains('online') && window.__game.screen==='race'", timeout=20000)
-        chk(True, '双方进入联机比赛'); A.wait_for_timeout(1500); shot(A, '05_grid'); notut('红灯')
+        chk(True, '双方进入联机比赛')
+        if a.meta:
+            for nm, p in (('A', A), ('B', B)):
+                c = p.evaluate(STD_CHECK); sv = p.evaluate("JSON.parse(localStorage.getItem('ar.meta.save')).team.repairLv")
+                chk(sv >= 1, f'{nm} 局外存档仍在（维修团队 Lv{sv}）')
+                chk(not c['own'] and not c['metaCfg'] and not c['env'], f'{nm} 联机用标准车：无实例补丁 {c["own"]}、无 _meta 配置、环境关闭')
+                chk(c['growth'] == 2.8 and abs(c['green'] - 0.2) < 1e-9 and c['life'] == 12, f'{nm} 联机配置为原值：growthPerLap {c["growth"]}、绿区 {c["green"]}、中胎寿命 {c["life"]}')
+                chk(all(abs(c['stats'][k] - c['base']) < 1e-9 for k in ('TOP', 'COR', 'ACC')) and c['stats']['ATK'] == c['stats']['ATK'], f'{nm} 开局车手加成为 0（TOP/COR/ACC = {c["stats"]["TOP"]}）')
+        A.wait_for_timeout(1500); shot(A, '05_grid'); notut('红灯')
         # A 真点起步键（绿灯后）；B 全程自动驾驶
         B.evaluate("window.__online.bot = true")
         A.wait_for_function("window.__game.race && window.__game.race.phase==='race'", timeout=30000)

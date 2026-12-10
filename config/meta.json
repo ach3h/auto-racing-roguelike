@@ -5,6 +5,7 @@
   "timezoneOffsetMin": 480,
   "save": { "backend": "local", "localKey": "ar.meta.save", "serverUrl": "", "schemaVersion": 2 },
   "replay": { "verify": false },
+  "art": { "dir": "assets/ui/meta/", "available": [], "_note": "赛车-美术 交付到 game/assets/ui/meta/ 的文件名（META_ART 表里的值）写进 available，才会去加载；空 = 全部用占位，不产生 404" },
   "debug": { "enabled": false, "fastWeek": true, "urlParam": "debug" },
   "optional": { "prep": true, "repair": true, "paint": false, "signin7": false },
   "economy": {

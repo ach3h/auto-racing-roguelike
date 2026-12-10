@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 AUDIT_JS = r"""
 () => {
-  const SEL = 'button, #cards .card, #hand .skill:not(.empty), #standings, #pitGame, #launchPanel';
+  const SEL = 'button, select, #screen-meta .dcard, #cards .card, #hand .skill:not(.empty), #standings, #pitGame, #launchPanel';
   const vis = (el) => {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
       const cs = getComputedStyle(e);
@@ -20,12 +20,17 @@ AUDIT_JS = r"""
   const W = window.innerWidth, H = window.innerHeight;
   const app = document.getElementById('app').getBoundingClientRect();
   const name = (e) => e ? (e.id ? '#' + e.id : (e.className && typeof e.className === 'string' ? e.tagName.toLowerCase() + '.' + e.className.trim().split(/\s+/).join('.') : e.tagName.toLowerCase())) : 'null';
+  // v2.0 局外界面：有全屏弹层（车手详情 / 赛季结算 / 模拟广告）时，只检测弹层内的元素；#m-body 内元素按滚动容器可视区裁剪
+  const cover = document.querySelector('.m-modal, .m-settle, .meta-ad');
   const els = [...document.querySelectorAll(SEL)].filter((e) => {
+    if (cover && !cover.contains(e)) return false;
     if (e.id === 'launchPanel') return false; // 面板本身只是容器（吞点击），按钮单独检测；遮挡由下层元素的采样点体现
     if (!vis(e)) return false;
     const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2;
   });
-  const clip = (r) => ({ l: Math.max(r.left, app.left, 0), t: Math.max(r.top, app.top, 0), r: Math.min(r.right, app.right, W), b: Math.min(r.bottom, app.bottom, H) });
+  const mb = document.getElementById('m-body') ? document.getElementById('m-body').getBoundingClientRect() : null;
+  const clip = (r, e) => { const c = { l: Math.max(r.left, app.left, 0), t: Math.max(r.top, app.top, 0), r: Math.min(r.right, app.right, W), b: Math.min(r.bottom, app.bottom, H) };
+    if (mb && e && e.closest('#m-body')) { c.l = Math.max(c.l, mb.left); c.t = Math.max(c.t, mb.top); c.r = Math.min(c.r, mb.right); c.b = Math.min(c.b, mb.bottom); } return c; };
   // 模态层：教程遮罩 / 起步面板 / 换胎时机条面板是有意盖住下层按钮的（下层同时被压暗）。被它们盖住只记 info；
   // 但模态层自己的按钮（知道了 / 起步 / 换胎！）被任何别的东西盖住，或模态下层元素反而盖在模态按钮之上，都算真问题。
   const modal = (e) => !!(e && e.closest && e.closest('#tutorial, #launchPanel, #pitGame, .screen, #ol-modal'));
@@ -33,7 +38,7 @@ AUDIT_JS = r"""
   const rep = { occluded: [], overlaps: [], info: [], n: els.length, items: [] };
   const R = new Map();
   for (const e of els) {
-    const c = clip(e.getBoundingClientRect()); if (c.r - c.l < 2 || c.b - c.t < 2) continue; R.set(e, c);
+    const c = clip(e.getBoundingClientRect(), e); if (c.r - c.l < 2 || c.b - c.t < 2) continue; R.set(e, c);
     rep.items.push(name(e));
     const pts = [[.5, .5], [.15, .2], [.85, .2], [.15, .8], [.85, .8]], bad = [];
     for (const [fx, fy] of pts) {
@@ -167,6 +172,53 @@ def run_viewport(pw, base, vp, shots, quick=False):
     out = (R.res, R.errs); R.close(); return out
 
 
+REWARD_JS = r"""() => {
+  const rw = document.querySelector('.m-reward'); if (!rw) return ['没有奖励面板'];
+  const a = rw.getBoundingClientRect(), out = [];
+  const hit = (sel, label) => { for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (r.width < 2) continue; if (Math.min(a.right, r.right) - Math.max(a.left, r.left) > 2 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 2) out.push('奖励面板盖住' + label); } };
+  hit('#res-build .sl', '构筑条'); hit('#btn-again, #btn-home', '结算按钮'); hit('#res-stats', '统计表'); hit('#res-badge', '徽章'); hit('#res-podium .pn', '领奖台');
+  const st = document.getElementById('res-stats').getBoundingClientRect(); if (a.top < st.bottom - 1) out.push('奖励面板压住统计表（' + Math.round(a.top - st.bottom) + 'px）');
+  const ap = document.getElementById('app').getBoundingClientRect(); if (a.left < ap.left - 1 || a.right > ap.right + 1 || a.bottom > ap.bottom + 1) out.push('奖励面板超出画面');
+  if (rw.scrollHeight > rw.clientHeight + 1) out.push('奖励面板文字溢出');
+  return out; }"""
+
+SEED_META_JS = r"""() => { const m = window.__meta; const mc = m.mc, s = mc.s; s.wallet.cash = 90000; s.wallet.scoutTickets = 2; s.wallet.breakthroughTickets = 2; s.wallet.trophies = 3;
+  const r = mc.active(); r.xp = 5000; for (let i = 0; i < 16; i++) mc.levelUp(r.id);
+  for (const id of ['PS12', 'PS05', 'ES01', 'PS03', 'PS07', 'ES04']) mc.buySkill(id); mc.buySkill('PS12'); mc.equip(r.id, 0, 'PS12'); mc.equip(r.id, 1, 'ES01');
+  mc.scout(); mc.lock(1); mc.scout(); mc.sign(0); mc.train(r.id, 1); mc.expandSeat(); mc.upgradeRepair(); m.persist(); return true; }"""
+
+
+def run_meta(pw, base, vp, shots):
+    """v2.0 局外界面：五标签（各含滚动到底）/ 车手详情 / 赛前准备 / 奖励面板 / 赛季结算卡 / 模拟广告；调试条关闭（无 ?debug=1）。"""
+    R = Run(pw, base, vp, shots, TAG + 'meta_')
+    pg = R.newpage('?seed=7&tut=0'); R.ev('localStorage.clear()'); pg = R.newpage('?seed=7&tut=0')
+    pg.wait_for_function('window.__meta', timeout=30000)
+    R.audit('meta_title')
+    if pg.evaluate("!!document.querySelector('.m-debug')"): R.res[-1]['occluded'].append({'el': '.m-debug', 'by': ['调试条在非 debug 下出现'], 'blocked': 'flow'})
+    R.ev(SEED_META_JS)
+    pg.click('#btn-meta'); pg.wait_for_selector('#screen-meta:not(.hidden) .m-tab', timeout=5000); pg.wait_for_timeout(300)
+    if pg.evaluate("!!document.querySelector('.m-debug')"): R.res.append({'occluded': [{'el': '.m-debug', 'by': ['调试条在非 debug 下出现'], 'blocked': 'flow'}], 'overlaps': [], 'info': [], 'n': 0, 'items': [], 'state': 'meta_debug_off', 'vp': R.name})
+    def scroll_audit(label):
+        R.audit(label); pg.evaluate("document.getElementById('m-body').scrollTop = 99999"); R.audit(label + '_bottom'); pg.evaluate("document.getElementById('m-body').scrollTop = 0")
+    for t in ['team', 'race', 'league', 'scout', 'shop']:
+        pg.click(f'.m-tab[data-tab={t}]'); pg.wait_for_timeout(150); scroll_audit('meta_' + t)
+    pg.click('.m-tab[data-tab=team]'); pg.click('#screen-meta #m-body .dcard'); pg.wait_for_timeout(200); R.audit('meta_driver_detail')
+    pg.evaluate("document.querySelector('.m-dlg').scrollTop = 99999"); R.audit('meta_driver_detail_bottom')
+    pg.click('.m-dlg .m-x'); pg.click('.m-tab[data-tab=race]'); pg.click('[data-a=prep][data-k=partPack]'); pg.wait_for_timeout(200); scroll_audit('meta_race_prep')
+    pg.click('[data-a=start]'); pg.wait_for_selector('#screen-prerace:not(.hidden)', timeout=5000); pg.wait_for_timeout(300); R.audit('meta_prerace')
+    pg.click('#btn-go'); pg.wait_for_timeout(800); R.audit('meta_race_start')
+    R.ev('() => 0'); pg.evaluate('() => { const g = window.__game, r = g.race; let n = 0; while (r.phase !== "done" && n++ < 200000) { if (r.phase === "race" && !r.launch.closed && r.raceT > 0.2) r.input({type:"launch"}); r.step(); g.metaHook && g.metaHook(r.events); r.drainEvents(); } }')
+    pg.wait_for_selector('#screen-result:not(.hidden) .m-reward', timeout=30000); pg.wait_for_timeout(700); R.audit('meta_result_reward')
+    for msg in pg.evaluate(REWARD_JS): R.res[-1]['occluded'].append({'el': '.m-reward', 'by': [msg], 'blocked': 'layout'})
+    pg.click('#btn-again'); pg.wait_for_selector('#screen-meta:not(.hidden) .m-tab', timeout=5000)
+    pg.click('.m-tab[data-tab=race]'); pg.click('[data-a=start]'); pg.wait_for_selector('.meta-ad', timeout=5000); pg.wait_for_timeout(300); R.audit('meta_mock_ad')
+    pg.click('#ad-close'); pg.wait_for_timeout(200)
+    pg.click('.m-tab[data-tab=league]'); pg.evaluate("window.__meta.debugAct('week')"); pg.wait_for_selector('.m-settle', timeout=240000); pg.wait_for_timeout(300); R.audit('meta_season_settle')
+    pg.click('[data-a=settleok]'); pg.wait_for_timeout(200); scroll_audit('meta_league_after')
+    pg.click('.m-tab[data-tab=team]'); pg.click('#screen-meta [data-a=home]'); pg.wait_for_timeout(400); R.audit('meta_back_title')
+    out = (R.res, R.errs); R.close(); return out
+
+
 def run_online(pw, base, ws, vp, shots):
     """v1.4 联机各状态：菜单三键 + 昵称条 / 加入（输入中、报错）/ 大厅（等人、双人、已准备）/ 赛中（灯、起步后、网络条、断线弹窗）/ 结算。需本机房间服务器（--ws）。"""
     q = '&ws=' + ws
@@ -198,12 +250,14 @@ def run_online(pw, base, ws, vp, shots):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--base', default='http://127.0.0.1:8080/'); ap.add_argument('--shots'); ap.add_argument('--quick', action='store_true')
-    ap.add_argument('--vp', help='只跑某个视口名'); ap.add_argument('--ws', help='v1.4：本机房间服务器地址（如 ws://127.0.0.1:8797），给出则加测联机菜单 / 加入 / 大厅 / 赛中 / 结算'); ap.add_argument('--online-only', action='store_true'); ap.add_argument('--tag', default=''); ap.add_argument('--json')
+    ap.add_argument('--vp', help='只跑某个视口名'); ap.add_argument('--ws', help='v1.4：本机房间服务器地址（如 ws://127.0.0.1:8797），给出则加测联机菜单 / 加入 / 大厅 / 赛中 / 结算'); ap.add_argument('--online-only', action='store_true'); ap.add_argument('--no-meta', action='store_true'); ap.add_argument('--tag', default=''); ap.add_argument('--json')
     a = ap.parse_args(); globals()['TAG'] = a.tag; allr, errs, bad = [], [], 0
     with sync_playwright() as pw:
         for vp in VIEWPORTS:
             if a.vp and a.vp != vp[0]: continue
-            try: res, er = ([], []) if a.online_only else run_viewport(pw, a.base, vp, a.shots, a.quick)
+            try:
+                res, er = ([], []) if a.online_only else run_viewport(pw, a.base, vp, a.shots, a.quick)
+                if not a.online_only and not a.no_meta: r3, e3 = run_meta(pw, a.base, vp, a.shots); res += r3; er += e3
             except Exception as e:
                 print(f'✗ [{vp[0]}] 脚本异常：{str(e)[:300]}'); bad += 1; continue
             if a.ws:

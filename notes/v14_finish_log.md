@@ -1,0 +1,35 @@
+# v1.4 finish log (Thu Dec 10 14:26:02 CST 2026)
+- start: main=0f6c7da
+- step1 DONE: client /var/www/games/autorace (352 files) md5-identical to local 0f6c7da; server /opt/autorace-server (37 files) md5-identical; autorace-ws active; nginx -t ok; location = /autorace/ws present. No redeploy needed.
+- step2 DONE: WS upgrade 101 OK; / /autorace/ /gta/ /magic/ /mecha/ /racing/ games.json all 200. Region ap-northeast-2 (Seoul, zone b) => NOT mainland China, no ICP needed.
+- basic 1000: top3 0.514 p1 0.099 meanPos 4.18 (matches v1.3 51.4%)
+- timed 1000: top3 0.527 p1 0.124 meanDraws 54.4 (in target 50-58 / 12-20)
+700/700
+- ui_overlap_test vs live: PASS (6 viewports, 29 states, 0 overlaps)
+- sp_regress vs notes/v14/sp_base.json: 700/700
+- step4 running: e2e_browser --drop live -> /tmp/e2e_drop.log, shots previews/live_v14/e2e_drop. TODO: join-by-code UI test (new script), accept_server --url wss://achlab.top/autorace/ws, claim_test
+- step4 e2e_browser --drop LIVE: PASS (create/join link/ready/green/claim/name tags/drop+AI takeover+rejoin/25 laps/hash e2a92f61 all equal/10 rows/back to lobby). shots in previews/live_v14/e2e_drop
+- claim_test 1000 PASS, accept_core PASS, check_determinism 5/5, headless_mp ok (minLateralGap 1.247, humanStartPasses 0). next: accept_server --url live (log /tmp/accept_live.log)
+- added --joinui flag to tools/net/e2e_browser.py (join via menu code input); uncommitted
+- 15:16:35 finisher: step1 running e2e_browser --joinui live -> /tmp/e2e_joinui.log
+- 15:18:15 step1 run1 FAIL: test clicked #ol-code (0-size wrapper, real tap target is transparent #ol-codeIn overlay); fixed test to click #ol-codeIn and type lowercase (checks auto-uppercase). rerun
+- 15:26:22 step1 PASS live --joinui (room ZGVR, hash 0f14c67e x3, 10 rows, back to lobby, 373s); committed+pushed 5ae7ae7 (tools only, no deploy). step2 running accept_server --url live -> /tmp/accept_live.log
+- 15:29:12 STEER: tutorial must never show in online mode; investigating
+- 15:32:06 STEER fix: js/main.js closeTutorial()/inOnline() guards; e2e --freshtut asserts; commit 497c17c pushed main; deployed js/main.js only (backup /tmp/main.js.bak_* on server)
+- 15:34:35 STEER2: loading->title visual jump; investigating
+- 15:38:51 STEER2 fix: root cause css/online.css body.olmenu bg used var(--ol-title) never set -> menu bg none (cream) after load vs track art while loading; + boot CSS (body:not(.booted)) final layout, preload art/fonts, inline layout script, fade-in new items. frames previews/loading_fix/{before,after}
+- 15:42:53 committed 190cb54 pushed main; deployed index.html css/online.css js/main.js (server backups /tmp/bak_*)
+- 15:44:35 bg-colour tweak committed 2030d42, deployed css/online.css
+- 15:49:56 step2 accept_server --url live: 8/10 — rules 6/6 PASS, rejoin AI takeover+resync PASS (130 overlap hash checks, 0 mismatch) but final-hash check FAIL (f728a4cf / 5daaf5d3 / server null); lost: 'timeout: welcome' (connect stalled, concurrent with e2e/ui_overlap runs); replay: no local netlog in --url mode. netem/launchdist not run. NOT fixed (time limit). ui_overlap live run still in progress at stop -> /tmp/uio_live.log. STOP (35 min).
+- 15:50:47 ROUND2 start (limit 35 min -> report by 16:25:47)
+- 15:52:02 item1 done: ?online=0 boot matches v13 title; commit 8c529c0 deployed index.html+css/online.css. uio_live.log earlier run: FAIL 2 (click/goto timeouts, ran concurrently) -> rerun alone
+- 15:57:40 item2 PASS ui_overlap live alone (6 viewports) /tmp/uio_live2.log. item3 running local accept_server -> /tmp/accept_local.log
+- 16:07:04 item3 local: rules/rejoin hash(56 overlap, final 83ee3e12 x3 PASS)/lost/netem PASS; launchdist: 'timeout: racing' (15s pair start) -> rerun alone
+- 16:10:23 launchdist alone: normal/bad PASS, perfect lag 6/8 (2 perfect pushed to normal by 5% +200ms retransmit; test's documented caveat) FAIL; next: item4 live lost alone
+- 16:17:05 item4 live lost alone PASS 3/3; replay_net 6 netlogs PASS. rerunning launchdist once for flake check
+- 16:20:20 launchdist rerun: perfect 6/8, normal 5/8 under netem (0-latency 8/8 all) -> consistent, not yet root-caused; STOP (35 min). git: main=8c529c0 clean except notes/
+- 16:20:51 ROUND3 start: root-cause launchdist (limit 35min -> 16:55:51)
+- 16:25:03 diagnosis: server est=now-Tg-rtt(smoothed)-buf polluted by retransmit/jitter (est-r up to ±250 > tol 120) and server clamped r toward est (up-clamp misgrades honest perfect->normal). Fix: client ping adds rh (max of last 8 raw RTT); server keeps client-timestamped r, only lower-bound plausibility r>=estLo-tol (estLo uses rttHi), no upward clamp. bv regenerated.
+- 16:44:51 true cause: bot AutoPlayer pressed on SIM time; netem stalls sim after green so wall-r inflated (bot artifact). Fixed bot to press on wall time since tGreen (like a human) + server keeps client r (lower-bound plausibility only, rh). launchdist x3 PASS
+- 16:50:49 committed ed575e5, deployed server/rooms.js + js/net/client.js (+/opt copy), autorace-ws active, 101 ok; running live --joinui
+- 16:58:38 live --joinui --freshtut PASS (room JG3Z, hash 485aa4e1 x3). DONE

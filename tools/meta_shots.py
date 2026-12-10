@@ -15,7 +15,7 @@ with sync_playwright() as p:
     for i, t in enumerate(['race', 'league', 'scout', 'shop']):
         pg.click(f'.m-tab[data-tab={t}]'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/0{i+2}_{t}.png')
     pg.click('.m-tab[data-tab=scout]'); pg.click('[data-a=lock][data-i="1"]'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/07_scout_locked.png')
-    pg.click('.m-tab[data-tab=team]'); pg.click('.panel .dcard'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/08_driver_detail.png')
+    pg.click('.m-tab[data-tab=team]'); pg.click('#m-body .dcard'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/08_driver_detail.png')
     pg.click('.m-dlg .m-x'); pg.click('.m-tab[data-tab=race]'); pg.click('[data-a=prep][data-k=partPack]'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/09_race_prep.png')
     # 第 1 场：直接开赛 → 赛前（选胎）→ 比赛 → 用自动玩家跑完 → 结算
     pg.click('[data-a=start]'); pg.wait_for_timeout(400); pg.screenshot(path=f'{out}/10_prerace.png')

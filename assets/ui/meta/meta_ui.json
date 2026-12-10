@@ -1,0 +1,1298 @@
+{
+ "note": "v2.0 局外 UI（A23–A31）：art 网格 195×422，逻辑坐标 = ×2；*_logical 字段已是逻辑坐标。动态文字一律代码叠加（Fusion Pixel 10 / 12px）。文件名带 _WxH[xN]：N = 横排帧数；_9s = 9-slice（slice 字段 = [左, 右(, 上, 下)] 不拉伸像素）。",
+ "grade_colours": {
+  "D": {
+   "main": "#8B94A3",
+   "dark": "#4E5666",
+   "light": "#D3D8E0"
+  },
+  "C": {
+   "main": "#3FB34F",
+   "dark": "#1E7A3A",
+   "light": "#BFEAC4"
+  },
+  "B": {
+   "main": "#2F7DE1",
+   "dark": "#1A4A8F",
+   "light": "#BCD6F7"
+  },
+  "A": {
+   "main": "#F0A800",
+   "dark": "#8A5A00",
+   "light": "#FFE7A0"
+  }
+ },
+ "growth_colours": {
+  "A": "#F0A800",
+  "B": "#2F7DE1",
+  "C": "#3FB34F",
+  "D": "#8B94A3",
+  "E": "#E0483A",
+  "hidden": "#7A6F58"
+ },
+ "rarity_colours": {
+  "N": {
+   "main": "#8B94A3",
+   "dark": "#4E5666",
+   "light": "#E4E8EE"
+  },
+  "R": {
+   "main": "#2F7DE1",
+   "dark": "#1A4A8F",
+   "light": "#DCE9FB"
+  },
+  "SR": {
+   "main": "#9244D6",
+   "dark": "#55207F",
+   "light": "#EEDDFB"
+  }
+ },
+ "lv_tiers": [
+  {
+   "tier": 1,
+   "name": "铜",
+   "lv": [
+    1,
+    10
+   ],
+   "main": "#C8783C",
+   "light": "#F2B07A",
+   "dark": "#6E3A14"
+  },
+  {
+   "tier": 2,
+   "name": "银",
+   "lv": [
+    11,
+    20
+   ],
+   "main": "#A9B3C2",
+   "light": "#E8EDF4",
+   "dark": "#4E5666"
+  },
+  {
+   "tier": 3,
+   "name": "金",
+   "lv": [
+    21,
+    30
+   ],
+   "main": "#F2C230",
+   "light": "#FFF0A0",
+   "dark": "#8A5A00"
+  },
+  {
+   "tier": 4,
+   "name": "白金",
+   "lv": [
+    31,
+    40
+   ],
+   "main": "#5FD0E0",
+   "light": "#D8FAFF",
+   "dark": "#1E6F80"
+  },
+  {
+   "tier": 5,
+   "name": "红宝石",
+   "lv": [
+    41,
+    50
+   ],
+   "main": "#E8405A",
+   "light": "#FFB0C0",
+   "dark": "#7A1028"
+  }
+ ],
+ "lv_badge_frame": "lv_badge_23x11x50.png 帧 = Lv − 1；或 tier = min(4, (Lv−1)//10) 用 lv_badge_tier{n} + 代码字",
+ "stat_fill_colours": {
+  "base": "#FF8A1F",
+  "train": "#3FB34F",
+  "skill": "#3FC9E0"
+ },
+ "skills": [
+  {
+   "id": "PS01",
+   "name": "弹射起步",
+   "rarity": "N",
+   "icon16": "skills/skill_PS01_16.png",
+   "icon32": "skills/skill_PS01_32.png",
+   "frame": "skill_frame_N_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS02",
+   "name": "稳住心态",
+   "rarity": "N",
+   "icon16": "skills/skill_PS02_16.png",
+   "icon32": "skills/skill_PS02_32.png",
+   "frame": "skill_frame_N_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS03",
+   "name": "乘胜追击",
+   "rarity": "N",
+   "icon16": "skills/skill_PS03_16.png",
+   "icon32": "skills/skill_PS03_32.png",
+   "frame": "skill_frame_N_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS04",
+   "name": "不甘人后",
+   "rarity": "N",
+   "icon16": "skills/skill_PS04_16.png",
+   "icon32": "skills/skill_PS04_32.png",
+   "frame": "skill_frame_N_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS05",
+   "name": "咬住不放",
+   "rarity": "R",
+   "icon16": "skills/skill_PS05_16.png",
+   "icon32": "skills/skill_PS05_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS06",
+   "name": "铁壁防线",
+   "rarity": "N",
+   "icon16": "skills/skill_PS06_16.png",
+   "icon32": "skills/skill_PS06_32.png",
+   "frame": "skill_frame_N_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS07",
+   "name": "进站老手",
+   "rarity": "R",
+   "icon16": "skills/skill_PS07_16.png",
+   "icon32": "skills/skill_PS07_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS08",
+   "name": "护胎大师",
+   "rarity": "N",
+   "icon16": "skills/skill_PS08_16.png",
+   "icon32": "skills/skill_PS08_32.png",
+   "frame": "skill_frame_N_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS09",
+   "name": "新胎活力",
+   "rarity": "R",
+   "icon16": "skills/skill_PS09_16.png",
+   "icon32": "skills/skill_PS09_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS10",
+   "name": "最后冲刺",
+   "rarity": "R",
+   "icon16": "skills/skill_PS10_16.png",
+   "icon32": "skills/skill_PS10_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS11",
+   "name": "技能联动",
+   "rarity": "SR",
+   "icon16": "skills/skill_PS11_16.png",
+   "icon32": "skills/skill_PS11_32.png",
+   "frame": "skill_frame_SR_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "PS12",
+   "name": "绝境反击",
+   "rarity": "SR",
+   "icon16": "skills/skill_PS12_16.png",
+   "icon32": "skills/skill_PS12_32.png",
+   "frame": "skill_frame_SR_36x36.png",
+   "envIcon": null
+  },
+  {
+   "id": "ES01",
+   "name": "雨战专家",
+   "rarity": "R",
+   "icon16": "skills/skill_ES01_16.png",
+   "icon32": "skills/skill_ES01_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": "env/weather_rain_16.png"
+  },
+  {
+   "id": "ES02",
+   "name": "耐热体质",
+   "rarity": "R",
+   "icon16": "skills/skill_ES02_16.png",
+   "icon32": "skills/skill_ES02_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": "env/temp_hot_16.png"
+  },
+  {
+   "id": "ES03",
+   "name": "耐寒体质",
+   "rarity": "R",
+   "icon16": "skills/skill_ES03_16.png",
+   "icon32": "skills/skill_ES03_32.png",
+   "frame": "skill_frame_R_36x36.png",
+   "envIcon": "env/temp_cold_16.png"
+  },
+  {
+   "id": "ES04",
+   "name": "全天候",
+   "rarity": "SR",
+   "icon16": "skills/skill_ES04_16.png",
+   "icon32": "skills/skill_ES04_32.png",
+   "frame": "skill_frame_SR_36x36.png",
+   "envIcon": "env/weather_clear_16.png"
+  }
+ ],
+ "teams": [
+  {
+   "id": "T01",
+   "name": "赤焰车队",
+   "char": "赤",
+   "colour": "#E0483A",
+   "logo18": "league/team_T01_18.png",
+   "logo36": "league/team_T01_36.png"
+  },
+  {
+   "id": "T02",
+   "name": "雷霆车队",
+   "char": "雷",
+   "colour": "#F0A020",
+   "logo18": "league/team_T02_18.png",
+   "logo36": "league/team_T02_36.png"
+  },
+  {
+   "id": "T03",
+   "name": "铁壁车队",
+   "char": "铁",
+   "colour": "#5A6B8C",
+   "logo18": "league/team_T03_18.png",
+   "logo36": "league/team_T03_36.png"
+  },
+  {
+   "id": "T04",
+   "name": "飓风车队",
+   "char": "飓",
+   "colour": "#3FC9E0",
+   "logo18": "league/team_T04_18.png",
+   "logo36": "league/team_T04_36.png"
+  },
+  {
+   "id": "T05",
+   "name": "流星车队",
+   "char": "流",
+   "colour": "#FF7AB0",
+   "logo18": "league/team_T05_18.png",
+   "logo36": "league/team_T05_36.png"
+  },
+  {
+   "id": "T06",
+   "name": "老 K 车队",
+   "char": "K",
+   "colour": "#8A6A3A",
+   "logo18": "league/team_T06_18.png",
+   "logo36": "league/team_T06_36.png"
+  },
+  {
+   "id": "T07",
+   "name": "磐石车队",
+   "char": "磐",
+   "colour": "#6A8A4A",
+   "logo18": "league/team_T07_18.png",
+   "logo36": "league/team_T07_36.png"
+  },
+  {
+   "id": "T08",
+   "name": "骰子车队",
+   "char": "骰",
+   "colour": "#A050D0",
+   "logo18": "league/team_T08_18.png",
+   "logo36": "league/team_T08_36.png"
+  },
+  {
+   "id": "T09",
+   "name": "新星车队",
+   "char": "新",
+   "colour": "#C6C03C",
+   "logo18": "league/team_T09_18.png",
+   "logo36": "league/team_T09_36.png"
+  },
+  {
+   "id": "player",
+   "name": "玩家车队",
+   "logo18": "league/team_player_18.png",
+   "logo36": "league/team_player_36.png"
+  }
+ ],
+ "leagues": [
+  {
+   "id": "L4",
+   "name": "新秀联赛",
+   "badge32": "league/league_L4_32.png",
+   "badge16": "league/league_L4_16.png"
+  },
+  {
+   "id": "L3",
+   "name": "进取联赛",
+   "badge32": "league/league_L3_32.png",
+   "badge16": "league/league_L3_16.png"
+  },
+  {
+   "id": "L2",
+   "name": "精英联赛",
+   "badge32": "league/league_L2_32.png",
+   "badge16": "league/league_L2_16.png"
+  },
+  {
+   "id": "L1",
+   "name": "大师联赛",
+   "badge32": "league/league_L1_32.png",
+   "badge16": "league/league_L1_16.png"
+  },
+  {
+   "id": "legend",
+   "name": "传奇榜",
+   "badge32": "league/league_legend_32.png",
+   "badge16": "league/league_legend_16.png"
+  }
+ ],
+ "avatars": {
+  "size": [
+   32,
+   32
+  ],
+  "logical": [
+   64,
+   64
+  ],
+  "atlas": "avatars/avatar_atlas_32x32x31.png",
+  "table": [
+   {
+    "id": "DR000",
+    "tpl": 1,
+    "helmet": "白金",
+    "skin": 0,
+    "hair": 0,
+    "style": "short"
+   },
+   {
+    "id": "DR001",
+    "tpl": 2,
+    "helmet": "赤红",
+    "skin": 1,
+    "hair": 1,
+    "style": "side"
+   },
+   {
+    "id": "DR002",
+    "tpl": 3,
+    "helmet": "天蓝",
+    "skin": 2,
+    "hair": 0,
+    "style": "short"
+   },
+   {
+    "id": "DR003",
+    "tpl": 4,
+    "helmet": "明黄",
+    "skin": 0,
+    "hair": 2,
+    "style": "long"
+   },
+   {
+    "id": "DR004",
+    "tpl": 5,
+    "helmet": "翠绿",
+    "skin": 3,
+    "hair": 0,
+    "style": "beard"
+   },
+   {
+    "id": "DR005",
+    "tpl": 6,
+    "helmet": "紫罗兰",
+    "skin": 1,
+    "hair": 3,
+    "style": "short"
+   },
+   {
+    "id": "DR006",
+    "tpl": 7,
+    "helmet": "橙",
+    "skin": 2,
+    "hair": 1,
+    "style": "long"
+   },
+   {
+    "id": "DR007",
+    "tpl": 8,
+    "helmet": "炭黑",
+    "skin": 0,
+    "hair": 4,
+    "style": "side"
+   },
+   {
+    "id": "DR008",
+    "tpl": 1,
+    "helmet": "白金",
+    "skin": 1,
+    "hair": 0,
+    "style": "side"
+   },
+   {
+    "id": "DR009",
+    "tpl": 2,
+    "helmet": "赤红",
+    "skin": 0,
+    "hair": 5,
+    "style": "short"
+   },
+   {
+    "id": "DR010",
+    "tpl": 3,
+    "helmet": "天蓝",
+    "skin": 3,
+    "hair": 4,
+    "style": "beard"
+   },
+   {
+    "id": "DR011",
+    "tpl": 4,
+    "helmet": "明黄",
+    "skin": 2,
+    "hair": 3,
+    "style": "long"
+   },
+   {
+    "id": "DR012",
+    "tpl": 5,
+    "helmet": "翠绿",
+    "skin": 1,
+    "hair": 2,
+    "style": "side"
+   },
+   {
+    "id": "DR013",
+    "tpl": 6,
+    "helmet": "紫罗兰",
+    "skin": 0,
+    "hair": 1,
+    "style": "short"
+   },
+   {
+    "id": "DR014",
+    "tpl": 7,
+    "helmet": "橙",
+    "skin": 3,
+    "hair": 0,
+    "style": "beard"
+   },
+   {
+    "id": "DR015",
+    "tpl": 8,
+    "helmet": "炭黑",
+    "skin": 2,
+    "hair": 5,
+    "style": "long"
+   },
+   {
+    "id": "DR016",
+    "tpl": 1,
+    "helmet": "白金",
+    "skin": 1,
+    "hair": 4,
+    "style": "long"
+   },
+   {
+    "id": "DR017",
+    "tpl": 2,
+    "helmet": "赤红",
+    "skin": 0,
+    "hair": 3,
+    "style": "side"
+   },
+   {
+    "id": "DR018",
+    "tpl": 3,
+    "helmet": "天蓝",
+    "skin": 3,
+    "hair": 2,
+    "style": "short"
+   },
+   {
+    "id": "DR019",
+    "tpl": 4,
+    "helmet": "明黄",
+    "skin": 2,
+    "hair": 1,
+    "style": "beard"
+   },
+   {
+    "id": "DR020",
+    "tpl": 5,
+    "helmet": "翠绿",
+    "skin": 1,
+    "hair": 0,
+    "style": "long"
+   },
+   {
+    "id": "DR021",
+    "tpl": 6,
+    "helmet": "紫罗兰",
+    "skin": 0,
+    "hair": 5,
+    "style": "side"
+   },
+   {
+    "id": "DR022",
+    "tpl": 7,
+    "helmet": "橙",
+    "skin": 3,
+    "hair": 4,
+    "style": "short"
+   },
+   {
+    "id": "DR023",
+    "tpl": 8,
+    "helmet": "炭黑",
+    "skin": 2,
+    "hair": 3,
+    "style": "beard"
+   },
+   {
+    "id": "DR024",
+    "tpl": 1,
+    "helmet": "白金",
+    "skin": 1,
+    "hair": 2,
+    "style": "beard"
+   },
+   {
+    "id": "DR025",
+    "tpl": 2,
+    "helmet": "赤红",
+    "skin": 0,
+    "hair": 1,
+    "style": "long"
+   },
+   {
+    "id": "DR026",
+    "tpl": 3,
+    "helmet": "天蓝",
+    "skin": 3,
+    "hair": 0,
+    "style": "side"
+   },
+   {
+    "id": "DR027",
+    "tpl": 4,
+    "helmet": "明黄",
+    "skin": 2,
+    "hair": 5,
+    "style": "short"
+   },
+   {
+    "id": "DR028",
+    "tpl": 5,
+    "helmet": "翠绿",
+    "skin": 1,
+    "hair": 4,
+    "style": "beard"
+   },
+   {
+    "id": "DR029",
+    "tpl": 6,
+    "helmet": "紫罗兰",
+    "skin": 0,
+    "hair": 3,
+    "style": "long"
+   },
+   {
+    "id": "DR030",
+    "tpl": 7,
+    "helmet": "橙",
+    "skin": 3,
+    "hair": 2,
+    "style": "side"
+   }
+  ],
+  "templates": [
+   {
+    "tpl": 1,
+    "name": "白金",
+    "helmet": "#F4F2EC",
+    "stripe": "#FFC21A",
+    "suit": "#F4F2EC",
+    "bg": "#BFE3F5"
+   },
+   {
+    "tpl": 2,
+    "name": "赤红",
+    "helmet": "#E0483A",
+    "stripe": "#FFE0A0",
+    "suit": "#B8302A",
+    "bg": "#F7D6C2"
+   },
+   {
+    "tpl": 3,
+    "name": "天蓝",
+    "helmet": "#3F86D6",
+    "stripe": "#FFFFFF",
+    "suit": "#2B5FA8",
+    "bg": "#CFE6F7"
+   },
+   {
+    "tpl": 4,
+    "name": "明黄",
+    "helmet": "#FFD23A",
+    "stripe": "#1D2B53",
+    "suit": "#E0A800",
+    "bg": "#FFF0C8"
+   },
+   {
+    "tpl": 5,
+    "name": "翠绿",
+    "helmet": "#3FB34F",
+    "stripe": "#E8FFE0",
+    "suit": "#2A7F3A",
+    "bg": "#D2F0D0"
+   },
+   {
+    "tpl": 6,
+    "name": "紫罗兰",
+    "helmet": "#9B59E8",
+    "stripe": "#FFD0FF",
+    "suit": "#6A38B0",
+    "bg": "#E6D8F8"
+   },
+   {
+    "tpl": 7,
+    "name": "橙",
+    "helmet": "#FF8A1F",
+    "stripe": "#1D2B53",
+    "suit": "#C9600A",
+    "bg": "#FFE2C4"
+   },
+   {
+    "tpl": 8,
+    "name": "炭黑",
+    "helmet": "#3A3F4C",
+    "stripe": "#FF4D4D",
+    "suit": "#2A2D36",
+    "bg": "#D8DCE4"
+   }
+  ],
+  "skins": [
+   "#F6D2B0",
+   "#E3AE84",
+   "#B97A52",
+   "#7E4E30"
+  ],
+  "hairs": [
+   "#2A2230",
+   "#6B4226",
+   "#E8C060",
+   "#C8502A",
+   "#D8D8E0",
+   "#3A5CC8"
+  ],
+  "styles": [
+   "short",
+   "side",
+   "long",
+   "beard"
+  ]
+ },
+ "environment": {
+  "weather": {
+   "clear": {
+    "icon16": "env/weather_clear_16.png",
+    "icon32": "env/weather_clear_32.png",
+    "card": "env/forecast_card_clear_183x44.png"
+   },
+   "overcast": {
+    "icon16": "env/weather_overcast_16.png",
+    "icon32": "env/weather_overcast_32.png",
+    "card": "env/forecast_card_overcast_183x44.png"
+   },
+   "rain": {
+    "icon16": "env/weather_rain_16.png",
+    "icon32": "env/weather_rain_32.png",
+    "card": "env/forecast_card_rain_183x44.png"
+   }
+  },
+  "temperature": {
+   "cold": {
+    "icon16": "env/temp_cold_16.png",
+    "icon32": "env/temp_cold_32.png",
+    "colour": "#3F86D6"
+   },
+   "normal": {
+    "icon16": "env/temp_normal_16.png",
+    "icon32": "env/temp_normal_32.png",
+    "colour": "#3FB34F"
+   },
+   "hot": {
+    "icon16": "env/temp_hot_16.png",
+    "icon32": "env/temp_hot_32.png",
+    "colour": "#E0483A"
+   }
+  }
+ },
+ "resources": {
+  "cash": {
+   "icon16": "res/res_cash_16.png",
+   "icon32": "res/res_cash_32.png"
+  },
+  "scout": {
+   "icon16": "res/res_scout_16.png",
+   "icon32": "res/res_scout_32.png"
+  },
+  "breakthrough": {
+   "icon16": "res/res_breakthrough_16.png",
+   "icon32": "res/res_breakthrough_32.png"
+  },
+  "trophy": {
+   "icon16": "res/res_trophy_16.png",
+   "icon32": "res/res_trophy_32.png"
+  },
+  "star": {
+   "icon16": "res/res_star_16.png",
+   "icon32": "res/res_star_32.png"
+  },
+  "xp": {
+   "icon16": "res/res_xp_16.png",
+   "icon32": "res/res_xp_32.png"
+  }
+ },
+ "anim": {
+  "flip": {
+   "file": "scout_flip_183x84x6.png",
+   "frameMs": 60
+  },
+  "revealA": {
+   "file": "fx_reveal_A_231x132x8.png",
+   "frameMs": 80,
+   "offset": [
+    -24,
+    -24
+   ]
+  },
+  "revealSweep": {
+   "file": "fx_reveal_sweep_183x84x6.png",
+   "frameMs": 50
+  },
+  "rain": {
+   "file": "env/rain_overlay_64x64x4.png",
+   "fps": 12
+  },
+  "splash": {
+   "file": "env/rain_splash_7x4x4.png",
+   "frameMs": 80
+  },
+  "skillProc": {
+   "file": "skill_proc_20x20x4.png",
+   "frameMs": 70
+  }
+ },
+ "layout": {
+  "home": {
+   "league_badge": [
+    6,
+    22
+   ],
+   "league_text_logical": [
+    48,
+    50
+   ],
+   "week_points_text_logical": [
+    48,
+    68
+   ],
+   "env_chip": [
+    118,
+    24,
+    189,
+    38
+   ],
+   "env_icons_in_chip": [
+    [
+     3,
+     -1
+    ],
+    [
+     20,
+     -1
+    ]
+   ],
+   "card": [
+    6,
+    46
+   ],
+   "skills_panel": [
+    6,
+    134,
+    189,
+    172
+   ],
+   "skill_frames": [
+    [
+     12,
+     136
+    ],
+    [
+     52,
+     136
+    ]
+   ],
+   "skill_name_text_logical": [
+    [
+     30,
+     314
+    ],
+    [
+     110,
+     314
+    ]
+   ],
+   "daily_panel": [
+    6,
+    178,
+    189,
+    240
+   ],
+   "attempt_lamps": [
+    [
+     14,
+     192
+    ],
+    [
+     30,
+     192
+    ],
+    [
+     46,
+     192
+    ]
+   ],
+   "btn_start": [
+    100,
+    206
+   ],
+   "seats_row_y": 250,
+   "bench_card_size": [
+    58,
+    40
+   ]
+  },
+  "common": {
+   "topbar": [
+    0,
+    0
+   ],
+   "topbar_cells": [
+    [
+     2,
+     58
+    ],
+    [
+     61,
+     101
+    ],
+    [
+     104,
+     144
+    ],
+    [
+     147,
+     192
+    ]
+   ],
+   "topbar_cell_order": [
+    "cash",
+    "scout",
+    "breakthrough",
+    "trophy"
+   ],
+   "topbar_rule": "每格：资源图标 16px 放在格左端 +1、y=1（图标比格子高 2px，压在细线上）；数字 12px #FFF1D8 粗体，左边 = 图标右 +2，文字顶 = 逻辑 y 9",
+   "tabbar": [
+    0,
+    386
+   ],
+   "tab_w": 39,
+   "tab_order": [
+    "team",
+    "race",
+    "league",
+    "scout",
+    "shop"
+   ],
+   "tab_names": [
+    "车队",
+    "比赛",
+    "联赛",
+    "星探",
+    "商店"
+   ],
+   "tab_sel_offset": [
+    0,
+    2
+   ],
+   "tab_icon_in_tab": [
+    11,
+    3
+   ],
+   "tab_label_center_logical_y": 814,
+   "tab_label_rule": "标签字 10px：选中 #1D2B53，未选 #B8C0D8，水平居中于格",
+   "red_dot_rule": "红点 6×6 贴在标签格 (x+24, 388)（图标右上角）",
+   "content_area": [
+    0,
+    20,
+    195,
+    386
+   ]
+  },
+  "driver_card": {
+   "size": [
+    183,
+    84
+   ],
+   "in_card": {
+    "avatar": [
+     6,
+     7
+    ],
+    "avatar_win": [
+     5,
+     6,
+     38,
+     39
+    ],
+    "grade_tab": [
+     -3,
+     -3
+    ],
+    "lv_badge": [
+     11,
+     43
+    ],
+    "growth_chip": [
+     5,
+     56,
+     38,
+     66
+    ],
+    "growth_text_logical": [
+     22,
+     114
+    ],
+    "fee_row": [
+     5,
+     69,
+     38,
+     79
+    ],
+    "fee_icon": [
+     6,
+     70
+    ],
+    "fee_text_logical": [
+     26,
+     140
+    ],
+    "id_text_logical": [
+     92,
+     9
+    ],
+    "chips_after_id_gap": 3,
+    "chip_y": 6,
+    "chip_h": 10,
+    "countdown_pill": [
+     128,
+     5,
+     178,
+     15
+    ],
+    "countdown_text_logical": [
+     272,
+     13
+    ],
+    "stat_rows_y": [
+     19,
+     27,
+     35,
+     43,
+     51
+    ],
+    "stat_label_logical_x": 92,
+    "stat_slot": [
+     70,
+     150
+    ],
+    "stat_slot_h": 6,
+    "stat_value_right_logical": 354,
+    "divider_y": 61,
+    "bottom_row": [
+     44,
+     63,
+     178,
+     79
+    ],
+    "scout_buttons": {
+     "sign": [
+      70,
+      64
+     ],
+     "lock": [
+      106,
+      64
+     ],
+     "discard": [
+      142,
+      64
+     ]
+    },
+    "team_row": {
+     "xp_slot": [
+      44,
+      70,
+      104,
+      75
+     ],
+     "xp_text_logical": [
+      90,
+      128
+     ],
+     "upgrade": [
+      106,
+      64
+     ],
+     "train": [
+      142,
+      64
+     ]
+    },
+    "lock_badge": [
+     163,
+     -4
+    ]
+   },
+   "note": "in_card 坐标相对卡片左上角（art px）；*_logical 相对卡片逻辑左上角",
+   "stat_rule": "属性值 0–100 → 底槽内宽 79px：base（Lv 属性）橙 / train（训练点）绿 / skill（技能加成）青 依次接续，填充用 stat_fill_*_9s（左右 1）横向拉伸；属性名 10px #7A6F58，数值 10px #1D2B53 右对齐",
+   "text_rule": "第一行：车手编号 12px 粗体 #1D2B53（逻辑 (92,12)）；类型 chip / 体质 chip 用 chip_tag_9s（左右 4），文字 10px；成长位文字「成长 ?」10px，Lv5 后换成评级字母（A 金 / B 蓝 / C 绿 / D 灰 / E 红）",
+   "grade_frames": "driver_card_{D,C,B,A}_183x84.png",
+   "avatar_in_window": [
+    6,
+    7
+   ]
+  },
+  "scout": {
+   "title_text_logical": [
+    16,
+    50
+   ],
+   "seat_text_right_logical": [
+    300,
+    50
+   ],
+   "seat_expand_btn": [
+    154,
+    23
+   ],
+   "seat_expand_note": "「扩建」= btn_card_expand_34x16x3（席位满 8 个时帧 2）",
+   "cards": [
+    [
+     6,
+     44
+    ],
+    [
+     6,
+     132
+    ],
+    [
+     6,
+     220
+    ]
+   ],
+   "card_pitch": 88,
+   "card_buttons_in_card": "见 driver_card.in_card.scout_buttons：签约 (70,64) / 锁定·解锁 (106,64) / 放弃 (142,64)，34×16；锁定卡第二键换 btn_card_unlock",
+   "countdown": "卡右上倒计时胶囊 in_card.countdown_pill（9-slice 左右 5）：帧 0 普通，剩余 < 1 h 帧 1，锁定卡帧 2 + 文字「已锁定」；左端 +2 放 icon_clock",
+   "lock_badge_on_card": [
+    163,
+    -4
+   ],
+   "btn_dig": [
+    6,
+    314
+   ],
+   "btn_ticket": [
+    100,
+    314
+   ],
+   "btn_size": [
+    89,
+    24
+   ],
+   "price_slot_dig": [
+    38,
+    85
+   ],
+   "price_slot_ticket": [
+    51,
+    85
+   ],
+   "price_text_rule": "价格槽内：图标在槽左 +2（已烘），数字 12px 白色粗体，左边 = 图标右 +2，垂直居中",
+   "hint_text_center_logical": [
+    195,
+    690
+   ],
+   "flip": "翻牌 0.36 s：scout_flip 帧 0–5 每帧 60 ms，然后切成真实品级卡（driver_card_*）并播揭晓特效；锁定卡不翻，其余 2 张依次错开 120 ms",
+   "reveal_A": "fx_reveal_A 8 帧 × 80 ms，图左上 = 卡左上 (−24,−24)；可选：屏幕轻震 2px / 0.2 s",
+   "reveal_other": "D / C / B：fx_reveal_sweep 6 帧 × 50 ms"
+  },
+  "league": {
+   "header_badge": [
+    8,
+    24
+   ],
+   "league_name_logical": [
+    96,
+    48
+   ],
+   "league_name_size": 24,
+   "theme_chip": [
+    133,
+    44,
+    189,
+    58
+   ],
+   "theme_icon_in_chip": [
+    2,
+    -1
+   ],
+   "protect_icon": [
+    100,
+    27
+   ],
+   "protect_text_logical": [
+    224,
+    56
+   ],
+   "countdown_text_logical": [
+    96,
+    90
+   ],
+   "col_header_y": 66,
+   "rows_top": 74,
+   "row_h": 20,
+   "row_x": [
+    6,
+    189
+   ],
+   "cols": {
+    "rank_center_logical": 30,
+    "logo": [
+     22,
+     75
+    ],
+    "name_logical_x": 70,
+    "days_x0": 96,
+    "day_pitch": 10,
+    "day_y_in_row": 5,
+    "total_right_logical": 372
+   },
+   "lines": "升 / 降级线 league_line_{up,down} 画在总分跨过 105 / 80 的两行之间（y = 下一行顶 − 4）；右端代码写「105 升级」「80 降级」10px 同色",
+   "day_cell_rule": "分数 10px 居中于格：已赛 #1D2B53，丢弃 #8B94A3，今天 #B9540A；未来格不写字",
+   "season_card": {
+    "dim": "全屏藏青 60%",
+    "panel": [
+     12,
+     96,
+     183,
+     320
+    ],
+    "head": [
+     12,
+     96
+    ],
+    "reward_rows_top": 150,
+    "reward_row_h": 20,
+    "next_league_text_logical": [
+     195,
+     560
+    ]
+   }
+  },
+  "skills": {
+   "grid_origin": [
+    10,
+    60
+   ],
+   "cell": [
+    44,
+    50
+   ],
+   "cols": 4,
+   "frame36_in_cell": [
+    4,
+    0
+   ],
+   "icon_in_frame": [
+    2,
+    2
+   ],
+   "stars_in_cell": [
+    7,
+    38
+   ],
+   "equipped_tag_in_cell": [
+    10,
+    -3
+   ],
+   "env_mark_rule": "环境技能（ES01–ES04）在框右下角叠 16px 对应天气 / 气温图标（ES01 雨、ES02 热、ES03 冷、ES04 晴）",
+   "slot_card_rule": "车手卡技能槽：20×20 小槽（frame20 + 16px 图标），位置 in_card.skill_slots；未解锁用 skill_slot_lock_20 + 代码 10px「Lv5 / Lv15」"
+  },
+  "forecast": {
+   "card": [
+    6,
+    24
+   ],
+   "weather_icon_in_card": [
+    6,
+    6
+   ],
+   "temp_icon_in_card": [
+    42,
+    6
+   ],
+   "title_text_logical": [
+    124,
+    62
+   ],
+   "range_text_logical": [
+    124,
+    86
+   ],
+   "recommend_rule": "下方推荐 chip 用 chip_tag_9s 帧 0，文字「推荐：雨战专家」10px；一键换技能按钮用 btn_meta_blank_*_9s"
+  },
+  "rain": {
+   "tile": "rain_overlay_64x64x4.png",
+   "fps": 12,
+   "area": "赛区 art y 19–253（顶栏以下、操作区以上）平铺，每帧整体平移 0 px（动画由 4 帧完成），屏幕空间不随镜头",
+   "wet_road": "湿润路面 = 赛道层上叠 #6A7FA8 alpha 0.18 multiply（或普通 alpha 0.14），并把赛道高光色 #F4F1EA 标线 alpha −20%；不新增赛道图",
+   "splash": "rain_splash_7x4x4：每帧在赛区随机撒 6 个（世界坐标落在路面时才画），4 帧 × 80 ms"
+  }
+ }
+}
