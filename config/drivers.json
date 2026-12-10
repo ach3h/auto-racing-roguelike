@@ -1,0 +1,815 @@
+{
+ "statOrder": [
+  "LCH 起步",
+  "ATK 超车",
+  "DEF 防守",
+  "TYR 护胎",
+  "PAC 圈速"
+ ],
+ "growthTable": {
+  "A": 6.125,
+  "B": 5.625,
+  "C": 5.225,
+  "D": 4.825,
+  "E": 2.0
+ },
+ "grade": {
+  "D": {
+   "cap": 20,
+   "total": 60,
+   "n": 12
+  },
+  "C": {
+   "cap": 30,
+   "total": 85,
+   "n": 9
+  },
+  "B": {
+   "cap": 40,
+   "total": 115,
+   "n": 6
+  },
+  "A": {
+   "cap": 50,
+   "total": 150,
+   "n": 3
+  }
+ },
+ "starter": {
+  "id": "DR000",
+  "grade": "C",
+  "levelCap": 30,
+  "growth": "C",
+  "growthPerLevel": 5.225,
+  "arch": "balanced",
+  "archCN": "均衡",
+  "init": [
+   17.0,
+   17.0,
+   17.0,
+   17.0,
+   17.0
+  ],
+  "perLevel": [
+   1.045,
+   1.045,
+   1.045,
+   1.045,
+   1.045
+  ],
+  "initTotal": 85.0,
+  "envTrait": "none"
+ },
+ "drivers": [
+  {
+   "id": "DR001",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "E",
+   "growthPerLevel": 2.0,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    23.3,
+    9.7,
+    9.7,
+    9.7,
+    9.7
+   ],
+   "perLevel": [
+    0.75,
+    0.312,
+    0.312,
+    0.312,
+    0.312
+   ],
+   "initTotal": 62.1,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR002",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "A",
+   "growthPerLevel": 6.125,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    9.4,
+    9.4,
+    22.6,
+    9.4,
+    9.4
+   ],
+   "perLevel": [
+    0.957,
+    0.957,
+    2.297,
+    0.957,
+    0.957
+   ],
+   "initTotal": 60.2,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR003",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    21.5
+   ],
+   "perLevel": [
+    0.816,
+    0.816,
+    0.816,
+    0.816,
+    1.959
+   ],
+   "initTotal": 57.5,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR004",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    23.7,
+    9.9,
+    9.9,
+    9.9,
+    9.9
+   ],
+   "perLevel": [
+    2.109,
+    0.879,
+    0.879,
+    0.879,
+    0.879
+   ],
+   "initTotal": 63.3,
+   "envTrait": "heatHater"
+  },
+  {
+   "id": "DR005",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "E",
+   "growthPerLevel": 2.0,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    9.6,
+    9.6,
+    23.1,
+    9.6,
+    9.6
+   ],
+   "perLevel": [
+    0.312,
+    0.312,
+    0.75,
+    0.312,
+    0.312
+   ],
+   "initTotal": 61.5,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR006",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "A",
+   "growthPerLevel": 6.125,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    21.6
+   ],
+   "perLevel": [
+    0.957,
+    0.957,
+    0.957,
+    0.957,
+    2.297
+   ],
+   "initTotal": 57.6,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR007",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    22.6,
+    9.4,
+    9.4,
+    9.4,
+    9.4
+   ],
+   "perLevel": [
+    1.959,
+    0.816,
+    0.816,
+    0.816,
+    0.816
+   ],
+   "initTotal": 60.2,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR008",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    9.5,
+    9.5,
+    22.7,
+    9.5,
+    9.5
+   ],
+   "perLevel": [
+    0.879,
+    0.879,
+    2.109,
+    0.879,
+    0.879
+   ],
+   "initTotal": 60.7,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR009",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    9.4,
+    9.4,
+    9.4,
+    9.4,
+    22.5
+   ],
+   "perLevel": [
+    0.754,
+    0.754,
+    0.754,
+    0.754,
+    1.809
+   ],
+   "initTotal": 60.1,
+   "envTrait": "coldHater"
+  },
+  {
+   "id": "DR010",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    23.4,
+    9.8,
+    9.8,
+    9.8,
+    9.8
+   ],
+   "perLevel": [
+    1.809,
+    0.754,
+    0.754,
+    0.754,
+    0.754
+   ],
+   "initTotal": 62.6,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR011",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    9.6,
+    9.6,
+    22.9,
+    9.6,
+    9.6
+   ],
+   "perLevel": [
+    0.816,
+    0.816,
+    1.959,
+    0.816,
+    0.816
+   ],
+   "initTotal": 61.3,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR012",
+   "grade": "D",
+   "levelCap": 20,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    9.1,
+    9.1,
+    9.1,
+    9.1,
+    21.8
+   ],
+   "perLevel": [
+    0.754,
+    0.754,
+    0.754,
+    0.754,
+    1.809
+   ],
+   "initTotal": 58.2,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR013",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    31.2,
+    13.0,
+    13.0,
+    13.0,
+    13.0
+   ],
+   "perLevel": [
+    1.959,
+    0.816,
+    0.816,
+    0.816,
+    0.816
+   ],
+   "initTotal": 83.2,
+   "envTrait": "heatHater"
+  },
+  {
+   "id": "DR014",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    12.9,
+    12.9,
+    31.0,
+    12.9,
+    12.9
+   ],
+   "perLevel": [
+    0.754,
+    0.754,
+    1.809,
+    0.754,
+    0.754
+   ],
+   "initTotal": 82.6,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR015",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "E",
+   "growthPerLevel": 2.0,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    13.0,
+    13.0,
+    13.0,
+    13.0,
+    31.2
+   ],
+   "perLevel": [
+    0.312,
+    0.312,
+    0.312,
+    0.312,
+    0.75
+   ],
+   "initTotal": 83.2,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR016",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "A",
+   "growthPerLevel": 6.125,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    31.5,
+    13.1,
+    13.1,
+    13.1,
+    13.1
+   ],
+   "perLevel": [
+    2.297,
+    0.957,
+    0.957,
+    0.957,
+    0.957
+   ],
+   "initTotal": 83.9,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR017",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    12.5,
+    12.5,
+    30.1,
+    12.5,
+    12.5
+   ],
+   "perLevel": [
+    0.816,
+    0.816,
+    1.959,
+    0.816,
+    0.816
+   ],
+   "initTotal": 80.1,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR018",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    13.7,
+    13.7,
+    13.7,
+    13.7,
+    33.0
+   ],
+   "perLevel": [
+    0.816,
+    0.816,
+    0.816,
+    0.816,
+    1.959
+   ],
+   "initTotal": 87.8,
+   "envTrait": "coldHater"
+  },
+  {
+   "id": "DR019",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "launch",
+   "archCN": "起步",
+   "init": [
+    32.2,
+    13.4,
+    13.4,
+    13.4,
+    13.4
+   ],
+   "perLevel": [
+    2.109,
+    0.879,
+    0.879,
+    0.879,
+    0.879
+   ],
+   "initTotal": 85.8,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR020",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "defend",
+   "archCN": "防守",
+   "init": [
+    12.8,
+    12.8,
+    30.8,
+    12.8,
+    12.8
+   ],
+   "perLevel": [
+    0.879,
+    0.879,
+    2.109,
+    0.879,
+    0.879
+   ],
+   "initTotal": 82.0,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR021",
+   "grade": "C",
+   "levelCap": 30,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "pace",
+   "archCN": "圈速",
+   "init": [
+    12.8,
+    12.8,
+    12.8,
+    12.8,
+    30.7
+   ],
+   "perLevel": [
+    0.754,
+    0.754,
+    0.754,
+    0.754,
+    1.809
+   ],
+   "initTotal": 81.9,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR022",
+   "grade": "B",
+   "levelCap": 40,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "tyre",
+   "archCN": "护胎",
+   "init": [
+    17.5,
+    17.5,
+    17.5,
+    41.9,
+    17.5
+   ],
+   "perLevel": [
+    0.754,
+    0.754,
+    0.754,
+    1.809,
+    0.754
+   ],
+   "initTotal": 111.9,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR023",
+   "grade": "B",
+   "levelCap": 40,
+   "growth": "E",
+   "growthPerLevel": 2.0,
+   "arch": "balanced",
+   "archCN": "均衡",
+   "init": [
+    24.0,
+    24.0,
+    24.0,
+    24.0,
+    24.0
+   ],
+   "perLevel": [
+    0.4,
+    0.4,
+    0.4,
+    0.4,
+    0.4
+   ],
+   "initTotal": 120.0,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR024",
+   "grade": "B",
+   "levelCap": 40,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "attack",
+   "archCN": "超车",
+   "init": [
+    16.9,
+    40.6,
+    16.9,
+    16.9,
+    16.9
+   ],
+   "perLevel": [
+    0.879,
+    2.109,
+    0.879,
+    0.879,
+    0.879
+   ],
+   "initTotal": 108.2,
+   "envTrait": "heatHater"
+  },
+  {
+   "id": "DR025",
+   "grade": "B",
+   "levelCap": 40,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "tyre",
+   "archCN": "护胎",
+   "init": [
+    17.9,
+    17.9,
+    17.9,
+    43.0,
+    17.9
+   ],
+   "perLevel": [
+    0.879,
+    0.879,
+    0.879,
+    2.109,
+    0.879
+   ],
+   "initTotal": 114.6,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR026",
+   "grade": "B",
+   "levelCap": 40,
+   "growth": "C",
+   "growthPerLevel": 5.225,
+   "arch": "balanced",
+   "archCN": "均衡",
+   "init": [
+    22.7,
+    22.7,
+    22.7,
+    22.7,
+    22.7
+   ],
+   "perLevel": [
+    1.045,
+    1.045,
+    1.045,
+    1.045,
+    1.045
+   ],
+   "initTotal": 113.5,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR027",
+   "grade": "B",
+   "levelCap": 40,
+   "growth": "A",
+   "growthPerLevel": 6.125,
+   "arch": "attack",
+   "archCN": "超车",
+   "init": [
+    17.3,
+    41.5,
+    17.3,
+    17.3,
+    17.3
+   ],
+   "perLevel": [
+    0.957,
+    2.297,
+    0.957,
+    0.957,
+    0.957
+   ],
+   "initTotal": 110.7,
+   "envTrait": "coldHater"
+  },
+  {
+   "id": "DR028",
+   "grade": "A",
+   "levelCap": 50,
+   "growth": "B",
+   "growthPerLevel": 5.625,
+   "arch": "tyre",
+   "archCN": "护胎",
+   "init": [
+    24.1,
+    24.1,
+    24.1,
+    57.8,
+    24.1
+   ],
+   "perLevel": [
+    0.879,
+    0.879,
+    0.879,
+    2.109,
+    0.879
+   ],
+   "initTotal": 154.2,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR029",
+   "grade": "A",
+   "levelCap": 50,
+   "growth": "D",
+   "growthPerLevel": 4.825,
+   "arch": "balanced",
+   "archCN": "均衡",
+   "init": [
+    30.0,
+    30.0,
+    30.0,
+    30.0,
+    30.0
+   ],
+   "perLevel": [
+    0.965,
+    0.965,
+    0.965,
+    0.965,
+    0.965
+   ],
+   "initTotal": 150.0,
+   "envTrait": "none"
+  },
+  {
+   "id": "DR030",
+   "grade": "A",
+   "levelCap": 50,
+   "growth": "A",
+   "growthPerLevel": 6.125,
+   "arch": "attack",
+   "archCN": "超车",
+   "init": [
+    22.3,
+    53.5,
+    22.3,
+    22.3,
+    22.3
+   ],
+   "perLevel": [
+    0.957,
+    2.297,
+    0.957,
+    0.957,
+    0.957
+   ],
+   "initTotal": 142.7,
+   "envTrait": "none"
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+  "_note": "v2.0 局外成长 demo 配置（docs/meta_spec.md；待确认项见 docs/v2_open_decisions.md D-01…D-14 与“开发-待确认”条目，改这里即可，不需要改代码）。环境表在 game.json environment；车手表 config/drivers.json（= docs/meta_data/drivers.json）。",
+  "version": 2,
+  "enabled": true,
+  "timezoneOffsetMin": 480,
+  "save": { "backend": "local", "localKey": "ar.meta.save", "serverUrl": "", "schemaVersion": 2 },
+  "replay": { "verify": false },
+  "debug": { "enabled": false, "fastWeek": true, "urlParam": "debug" },
+  "optional": { "prep": true, "repair": true, "paint": false, "signin7": false },
+  "economy": {
+    "startCash": 0,
+    "prizeTable": [1000, 750, 600, 450, 350, 280, 220, 170, 130, 100],
+    "xpBase": 130, "xpStep": 9,
+    "levelFeePerLv": 100,
+    "xpNeed": { "a": 100, "b": 0.35, "p": 2.16 },
+    "statLoss": 0.97,
+    "statMax": 100
+  },
+  "daily": {
+    "leagueAttempts": [1, 2],
+    "prizeAttempts": [1, 2],
+    "adAttempts": [2],
+    "xpMulByAttempt": [[1, 1.0], [2, 1.0], [3, 0.5], [6, 0.1]],
+    "seedSalt": "lap-rush-daily-v2",
+    "quitCountsAsAttempt": true
+  },
+  "ads": { "provider": "mock", "mockSeconds": 5, "skippableAfterSec": 5 },
+  "drivers": { "starterId": "DR000", "globalLevelCap": 50, "revealLevel": 5, "skillSlotLevels": [5, 15] },
+  "cap": { "LCH_SEC": 0.06, "ATK": 8, "DEF": 8, "TYR": 10, "PAC": 5 },
+  "train": { "price": 200, "fullPerWeek": 4, "halfUntil": 8, "halfMul": 0.5, "lowMul": 0.1, "lifetimeCap": 40 },
+  "breakthrough": { "mode": "levelCap", "levelCapStep": 5, "trainCapStep": 0 },
+  "scout": {
+    "price": 1500, "candidates": 3, "expireHours": 24, "maxLocked": 1, "pity": false,
+    "gradeProbByLeague": { "L4": { "D": 50, "C": 32, "B": 15, "A": 3 }, "L3": { "D": 45, "C": 32, "B": 18, "A": 5 }, "L2": { "D": 40, "C": 32, "B": 21, "A": 7 }, "L1": { "D": 35, "C": 32, "B": 24, "A": 9 }, "legend": { "D": 35, "C": 32, "B": 24, "A": 9 } },
+    "signFee": { "D": 1000, "C": 3000, "B": 10000, "A": 30000 }
+  },
+  "seats": { "initial": 3, "max": 8, "expandPrice": [5000, 10000, 20000, 40000, 80000] },
+  "repair": { "maxLv": 3, "price": [3000, 6000, 12000], "greenWidth": [0.22, 0.24, 0.26], "greenWidthCap": 0.28, "minDriverLv": 8 },
+  "prep": {
+    "allowedAttempts": [1, 2], "maxPerAttempt": 1,
+    "items": {
+      "partPack": { "name": "零件包", "price": 400, "desc": "开局自带 1 个随机 Lv1 零件（普通 / 稀有 62:30）", "rarityWeights": { "common": 62, "rare": 30 } },
+      "startCash": { "name": "启动资金", "price": 150, "desc": "开局积分 +8", "points": 8 }
+    }
+  },
+  "skills": {
+    "maxLv": 5, "slots": 2, "lvScale": [0.6, 0.7, 0.8, 0.9, 1.0], "upgradeMul": [1.0, 1.5, 2.5, 4.0],
+    "list": [
+      { "id": "PS01", "name": "弹射起步", "rar": "N", "price": 800, "cond": "launch", "desc": "完美起步：冲刺持续 +0.7 s", "v": { "extraSec": 0.7 } },
+      { "id": "PS02", "name": "稳住心态", "rar": "N", "price": 800, "cond": "launch", "desc": "糟糕起步/抢跑：减速 0.85→0.93，持续 1.0→0.6 s", "v": { "mul": 0.93, "dur": 0.6 } },
+      { "id": "PS03", "name": "乘胜追击", "rar": "N", "price": 900, "cond": "pass", "desc": "超车成功后 1 s 内速度 +4%（冷却 5 s）", "v": { "speed": 0.04, "dur": 1.0, "cd": 5 } },
+      { "id": "PS04", "name": "不甘人后", "rar": "N", "price": 900, "cond": "pass", "desc": "被超后 4 s 内下一次进攻 p +0.10（冷却 15 s）", "v": { "p": 0.10, "dur": 4, "cd": 15 } },
+      { "id": "PS05", "name": "咬住不放", "rar": "R", "price": 1300, "cond": "follow", "desc": "跟车 <0.15 s 持续 2 s：下一次进攻 p +0.08（冷却 10 s）", "v": { "p": 0.08, "gap": 0.15, "hold": 2, "dur": 6, "cd": 10 } },
+      { "id": "PS06", "name": "铁壁防线", "rar": "N", "price": 800, "cond": "follow", "desc": "后车间隔 ≤0.15 s：DEF +8", "v": { "def": 8, "gap": 0.15 } },
+      { "id": "PS07", "name": "进站老手", "rar": "R", "price": 1300, "cond": "pit", "desc": "进站时机条绿区 ×1.15（与维修团队合计上限 0.28）", "v": { "greenMul": 0.15 } },
+      { "id": "PS08", "name": "护胎大师", "rar": "N", "price": 800, "cond": "lap", "desc": "常驻：轮胎磨损 −6%", "v": { "wear": 0.06 } },
+      { "id": "PS09", "name": "新胎活力", "rar": "R", "price": 1500, "cond": "pit", "desc": "出站后 3 圈：TOP/COR/ACC +3", "v": { "stat": 3, "laps": 3 } },
+      { "id": "PS10", "name": "最后冲刺", "rar": "R", "price": 1500, "cond": "lap", "desc": "最后 2 圈：TOP/COR/ACC +4，ATK +6", "v": { "stat": 4, "atk": 6, "laps": 2 } },
+      { "id": "PS11", "name": "技能联动", "rar": "SR", "price": 2000, "cond": "skillUse", "desc": "释放局内技能卡后 3 s 内 ACC +10（冷却 6 s）", "v": { "acc": 10, "dur": 3, "cd": 6 } },
+      { "id": "PS12", "name": "绝境反击", "rar": "SR", "price": 2000, "cond": "rank", "desc": "名次 ≥P8：ATK +10", "v": { "atk": 10, "pos": 8 } },
+      { "id": "ES01", "name": "雨战专家", "rar": "R", "price": 1300, "cond": "env", "env": "rain", "desc": "雨天：车手加成 ×(1+5…17%)", "v": { "lv": [0.05, 0.08, 0.11, 0.14, 0.17] } },
+      { "id": "ES02", "name": "耐热体质", "rar": "R", "price": 1300, "cond": "env", "env": "hot", "desc": "热天：取消 −20%，并 ×(1+5…17%)", "v": { "lv": [0.05, 0.08, 0.11, 0.14, 0.17] } },
+      { "id": "ES03", "name": "耐寒体质", "rar": "R", "price": 1300, "cond": "env", "env": "cold", "desc": "冷天：取消 −20%，并 ×(1+5…17%)", "v": { "lv": [0.05, 0.08, 0.11, 0.14, 0.17] } },
+      { "id": "ES04", "name": "全天候", "rar": "SR", "price": 2000, "cond": "env", "env": "any", "desc": "阴/雨/冷/热：×(1+2…6%)，与上三项取较大", "v": { "lv": [0.02, 0.03, 0.04, 0.05, 0.06] } }
+    ]
+  },
+  "league": {
+    "tiers": ["L4", "L3", "L2", "L1"],
+    "names": { "L4": "新秀联赛", "L3": "进取联赛", "L2": "精英联赛", "L1": "大师联赛", "legend": "传奇榜" },
+    "growth": { "L4": 2.6, "L3": 2.8, "L2": 3.1, "L1": 3.35 },
+    "mech": {
+      "L4": {},
+      "L3": { "blockGapSec": 0.15, "blockDefBonus": 10 },
+      "L2": { "blockGapSec": 0.15, "blockDefBonus": 10, "aiWearMul": 1.10, "env": true },
+      "L1": { "blockGapSec": 0.15, "blockDefBonus": 10, "aiWearMul": 1.10, "env": true, "aiAtk": 3, "aiPitRangeSec": [0.6, 0.9] }
+    },
+    "mechText": { "L4": "无额外机制", "L3": "AI 针对性防守（卡位 0.15 s、DEF +10）", "L2": "L3 机制 + 天气气温 + AI 轮胎磨损 ×1.10", "L1": "L2 机制 + AI 进站博弈 + AI ATK +3 + 赛道轮换（起点 / 圈数）" },
+    "cashMul": { "L4": 1, "L3": 1.33, "L2": 1.67, "L1": 2 },
+    "f1Points": [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+    "countBestDays": 5,
+    "rankMode": "points", "upLine": 105, "downLine": 80, "protectSeasons": 1,
+    "seasonCashPerPoint": 12,
+    "rewards": { "scoutAt": 90, "scoutAtUp": 105, "promoteScout": 1, "promoteBreakthrough": 1, "everySeasonsBreakthrough": 4, "l1BreakthroughAt": 100 },
+    "stars": { "oneAt": 105, "twoAt": 115, "legendAt": 5, "monthlySoftReset": true },
+    "trackRotation": "lite",
+    "rotationLaps": [25, 22, 25, 20],
+    "teams": [
+      { "id": "T01", "name": "赤焰车队", "driver": "雷恩", "color": "#e0483a" },
+      { "id": "T02", "name": "雷霆车队", "driver": "卡丽", "color": "#f0a020" },
+      { "id": "T03", "name": "铁壁车队", "driver": "铁壁", "color": "#5a6b8c" },
+      { "id": "T04", "name": "飓风车队", "driver": "维克", "color": "#3fc9e0" },
+      { "id": "T05", "name": "流星车队", "driver": "火花", "color": "#ff7ab0" },
+      { "id": "T06", "name": "老 K 车队", "driver": "老K", "color": "#8a6a3a" },
+      { "id": "T07", "name": "磐石车队", "driver": "墙哥", "color": "#6a8a4a" },
+      { "id": "T08", "name": "骰子车队", "driver": "骰子", "color": "#a050d0" },
+      { "id": "T09", "name": "新星车队", "driver": "新人", "color": "#c6c03c" }
+    ],
+    "themes": [
+      { "id": "normal", "name": "常规周", "weight": 4 },
+      { "id": "rain", "name": "雨战周", "weight": 1, "weather": "rain" },
+      { "id": "hot", "name": "高温周", "weight": 1, "temp": "hot" },
+      { "id": "cold", "name": "寒冷周", "weight": 1, "temp": "cold" },
+      { "id": "wear", "name": "磨胎周", "weight": 1, "tireLifeMul": 0.85 },
+      { "id": "overtake", "name": "超车周", "weight": 1, "overtakeBaseDelta": 0.03, "aiDefDelta": 5 },
+      { "id": "short", "name": "短程周", "weight": 1, "laps": 18, "xpMul": 0.8 },
+      { "id": "comeback", "name": "逆袭周", "weight": 1, "growthDelta": -0.2 }
+    ],
+    "themesEnabled": true
+  }
+}

@@ -26,11 +26,163 @@
     "startPass": { "windowSec": 2.5, "perfectPassChancePerCheck": 0.6, "badBePassedChancePerCheck": 0.6, "checkIntervalSec": 0.15, "ignoreFollowLock": true }
   },
   "environment": {
-    "_note": "v1.3 只做占位，不产生任何玩法效果；未来扩展见 §13.2（天气 / 气温 / 路面，参考开罗《冲刺赛车物语 2》）",
+    "_note": "v2.0 环境块（详见 docs/meta_spec.md §11；表同 docs/meta_data/environment.json）。单机标准局 / 联机 / 自由赛 enabled 恒为 false；每日挑战由 MetaCore.buildRaceConfig 按联赛抽出的环境打开。来源：开罗《冲刺赛车物语 2》（notes/kairosoft/environment.md）——雨是路面而非天气、无中途变天，本作雨天与中途变天均为新机制，中途变天默认关闭。",
     "enabled": false,
     "weather": "clear",
     "temperature": "normal",
-    "surface": "dry"
+    "surface": "dry",
+    "weatherTable": {
+      "clear": {
+        "label": "晴"
+      },
+      "overcast": {
+        "label": "阴",
+        "tireWearMul": 0.95
+      },
+      "rain": {
+        "label": "雨",
+        "lapTimeMul": 1.04,
+        "tireWearMul": 0.9,
+        "overtakeBaseDelta": {
+          "A": -0.08,
+          "B": -0.12,
+          "C": -0.05
+        },
+        "dirtyAirCornerMul": 0.97,
+        "pit": {
+          "greenWidthMul": 0.85,
+          "laneExtraSec": 0.3
+        },
+        "error": {
+          "perLapBase": 0.06,
+          "aiPerLap": 0.03,
+          "lossSec": 0.4,
+          "tyrReduce": 0.7
+        }
+      }
+    },
+    "temperatureTable": {
+      "normal": {
+        "label": "常温",
+        "rangeC": [
+          13,
+          27
+        ]
+      },
+      "cold": {
+        "label": "冷",
+        "rangeC": [
+          -5,
+          12
+        ],
+        "tireWearMul": 0.9,
+        "warmup": {
+          "laps": 2,
+          "penaltySec": [
+            0.3,
+            0.15
+          ],
+          "compoundMul": {
+            "S": 0.5,
+            "M": 1.0,
+            "H": 1.5
+          }
+        }
+      },
+      "hot": {
+        "label": "热",
+        "rangeC": [
+          28,
+          40
+        ],
+        "tireWearMul": 1.15,
+        "cliffStartDelta": -0.08,
+        "compoundWearMul": {
+          "S": 1.1,
+          "M": 1.0,
+          "H": 0.95
+        }
+      },
+      "jitterC": 3,
+      "jitterWearPerC": 0.01
+    },
+    "driverMul": {
+      "_note": "极端气温（冷 / 热）下，对车手属性加成（meta_spec §7.2 的 5 项加成）的乘数；原作：无体质技能时高温 / 低温驾驶属性 −20%，体质技能擅长 Lv1–9 +5/8/11/14/17/20/23/26/30%，不擅长固定 −30%。本作压缩到 5 级并封顶 +17%",
+      "extremeNoSkill": 0.8,
+      "hater": 0.7,
+      "skillLv": [
+        0.05,
+        0.08,
+        0.11,
+        0.14,
+        0.17
+      ],
+      "rainSkillLv": [
+        0.05,
+        0.08,
+        0.11,
+        0.14,
+        0.17
+      ],
+      "clampToCap": true
+    },
+    "weatherChange": {
+      "enabled": false,
+      "_note": "中途变天是原作没有的新机制，默认关闭；开启时赛前预告“第 N 圈起转雨”，提前 2 圈提示",
+      "atLapRange": [
+        8,
+        16
+      ],
+      "warnLaps": 2,
+      "chanceByLeague": {
+        "L2": 0.1,
+        "L1": 0.2
+      }
+    },
+    "leagueTable": {
+      "_note": "每日挑战赛的环境按联赛抽取（权重 %）；L4 / L3 固定晴 + 常温（赛季主题周除外）",
+      "L4": {
+        "weather": {
+          "clear": 100
+        },
+        "temperature": {
+          "normal": 100
+        }
+      },
+      "L3": {
+        "weather": {
+          "clear": 100
+        },
+        "temperature": {
+          "normal": 100
+        }
+      },
+      "L2": {
+        "weather": {
+          "clear": 55,
+          "overcast": 25,
+          "rain": 20
+        },
+        "temperature": {
+          "normal": 60,
+          "cold": 20,
+          "hot": 20
+        }
+      },
+      "L1": {
+        "weather": {
+          "clear": 40,
+          "overcast": 25,
+          "rain": 35
+        },
+        "temperature": {
+          "normal": 45,
+          "cold": 27,
+          "hot": 28
+        }
+      }
+    },
+    "futureExtension": "路面适性（公路 / 越野 / 雨路 / 冰路）及对应轮胎修正：2.0 不做，没有越野赛道素材；原作为路面类型而非天气系统，记为未来扩展"
   },
   "net": {
     "_note": "v1.4 联机（§16）。联机与单机同为 10 辆车（沿用 race.carCount）= 2 真人 + 8 AI（取 ai.grid 前 8 项，与单机 P1–P8 相同）；真人并排在第 9、10 格。除用户已确认项外均为【默认值】，由开发实测调整。",

@@ -1,0 +1,128 @@
+// v2.0 局外成长 · 比赛接入（meta_spec §7 / §6 / §11.3；D26 / D29 / D37）
+// 引擎代码不改：① buildRaceConfig 克隆 game 配置并按联赛 / 环境 / 主题 / 维修团队改数值；② install 在 Race 实例上打补丁
+// （玩家 stats 加成、被动技能事件钩子、雨天失误、冷天升温、中途变天、赛前准备）。standardCar / token == null → 原配置原样返回，
+// 不安装任何钩子 ⇒ 与 v1.4 逐位一致（联机 / 自由赛 / 教程一律标准车，§12）。
+import { fnv1a, mulberry, clone } from './util.js';
+
+export function driverBonus(M, G, tk) {
+  const C = M.cap, E = G.environment, loss = M.economy.statLoss, st = tk.driver.stats.map((v) => Math.min(100, v) / 100 * loss);
+  const env = tk.env || {}, skills = Object.fromEntries((tk.skills || []).map((k) => [k.id, k.lv]));
+  const sv = (id) => M.skills.list.find((k) => k.id === id).v.lv[skills[id] - 1];
+  const extreme = env.temp === 'hot' || env.temp === 'cold';
+  const hater = (env.temp === 'hot' && tk.driver.envTrait === 'heatHater') || (env.temp === 'cold' && tk.driver.envTrait === 'coldHater');
+  const penal = extreme ? (hater ? E.driverMul.hater : E.driverMul.extremeNoSkill) : 1;
+  let tMul = penal;
+  if (env.temp === 'hot' && skills.ES02) tMul = 1 + sv('ES02');
+  if (env.temp === 'cold' && skills.ES03) tMul = 1 + sv('ES03');
+  const wMul = env.weather === 'rain' && skills.ES01 ? 1 + sv('ES01') : 1;
+  let mul = tMul * wMul;
+  if (skills.ES04 && (extreme || env.weather === 'rain' || env.weather === 'overcast')) mul = Math.max(mul, penal * (1 + sv('ES04'))); // 全天候：不与 ES01–03 叠加，取较大
+  const cl = (v, cap) => (E.driverMul.clampToCap ? Math.min(cap, v) : v);
+  return { mul, LCH: cl(C.LCH_SEC * st[0] * mul, C.LCH_SEC), ATK: cl(C.ATK * st[1] * mul, C.ATK), DEF: cl(C.DEF * st[2] * mul, C.DEF), TYR: cl(C.TYR * st[3] * mul, C.TYR), PAC: cl(C.PAC * st[4] * mul, C.PAC) };
+}
+
+// 环境（天气 + 气温）写入配置；同一函数供中途变天时对活动配置调用（只用 weather 部分）
+export function applyWeather(g, wx) {
+  const W = g.environment.weatherTable[wx] || {};
+  if (W.tireWearMul) for (const k of ['S', 'M', 'H']) g.tires[k].life /= W.tireWearMul;
+  if (W.lapTimeMul) g.race.baseLapTime *= W.lapTimeMul;
+  if (W.overtakeBaseDelta) for (const z of g.overtake.zones) z.baseProb += W.overtakeBaseDelta[z.id] || 0;
+  if (W.dirtyAirCornerMul) g.overtake.dirtyAirCornerMul = W.dirtyAirCornerMul;
+  if (W.pit) { g.pit.miniGame.greenWidth *= W.pit.greenWidthMul || 1; g.pit.laneTimeSec += W.pit.laneExtraSec || 0; }
+}
+export function applyTemp(g, temp, tempC) {
+  const T = g.environment.temperatureTable[temp] || {}, TT = g.environment.temperatureTable;
+  let wm = T.tireWearMul || 1;
+  if (T.rangeC && tempC != null && TT.jitterWearPerC) { const mid = (T.rangeC[0] + T.rangeC[1]) / 2; wm *= 1 + Math.max(-TT.jitterC, Math.min(TT.jitterC, tempC - mid)) * TT.jitterWearPerC * (Math.abs(tempC - mid) <= TT.jitterC ? 1 : 0); }
+  for (const k of ['S', 'M', 'H']) g.tires[k].life /= wm * ((T.compoundWearMul || {})[k] || 1);
+  if (T.cliffStartDelta) g.tires.cliffStart += T.cliffStartDelta;
+}
+
+export function buildRaceConfig(CFG, M, tk, { standardCar = false } = {}) {
+  if (standardCar || !tk) return CFG;
+  const g = clone(CFG.game), L = M.league, mech = L.mech[tk.tier] || {}, th = L.themes.find((t) => t.id === tk.theme) || {};
+  g.ai.growthPerLap = (L.growth[tk.tier] ?? g.ai.growthPerLap) + (th.growthDelta || 0);
+  for (const k in g.ai.personalities) {
+    const p = g.ai.personalities[k];
+    if (mech.blockGapSec) { p.blockGapSec = mech.blockGapSec; p.blockDefBonus = Math.max(p.blockDefBonus || 0, mech.blockDefBonus || 0); }
+    if (mech.aiWearMul) p.wearMul *= mech.aiWearMul;
+    if (mech.aiAtk) p.atk += mech.aiAtk;
+    if (th.aiDefDelta) p.def += th.aiDefDelta;
+  }
+  if (mech.aiPitRangeSec) g.pit.miniGame.aiStationaryRangeSec = mech.aiPitRangeSec.slice();
+  if (th.tireLifeMul) for (const k of ['S', 'M', 'H']) g.tires[k].life *= th.tireLifeMul;
+  if (th.overtakeBaseDelta) for (const z of g.overtake.zones) z.baseProb += th.overtakeBaseDelta;
+  const env = tk.env || { weather: 'clear', temp: 'normal' };
+  g.environment.enabled = true; g.environment.weather = env.weather; g.environment.temperature = env.temp;
+  applyWeather(g, env.weather); applyTemp(g, env.temp, env.tempC);
+  // 维修团队 + 进站老手：绿区（雨天 ×0.85 之后）放宽，上限 greenWidthCap
+  const MG = g.pit.miniGame, R = M.repair, wxMul = (g.environment.weatherTable[env.weather].pit || {}).greenWidthMul || 1;
+  let gw = MG.greenWidth; if (tk.repairLv > 0) gw = R.greenWidth[tk.repairLv - 1] * wxMul;
+  const ps07 = (tk.skills || []).find((k) => k.id === 'PS07'); if (ps07) gw *= 1 + M.skills.list.find((k) => k.id === 'PS07').v.greenMul * M.skills.lvScale[ps07.lv - 1];
+  MG.greenWidth = Math.min(Math.max(MG.greenWidth, gw), R.greenWidthCap);
+  return { ...CFG, game: g, _meta: tk };
+}
+
+// 安装到 Race 实例；返回 hook(events)（每次 step 之后、drainEvents 之前调用）与 launchComp（自动玩家起步补偿）
+export function install(race, M, tk) {
+  if (!tk) return null;
+  const G = race.g, B = driverBonus(M, G, tk), sc = M.skills.lvScale, SK = Object.fromEntries((tk.skills || []).map((k) => [k.id, sc[k.lv - 1]]));
+  const V = (id) => M.skills.list.find((k) => k.id === id).v;
+  const p = race.player, S0 = race.me, st0 = race.stats.bind(race), mem = { follow: 0, pitLap: -99, last: {}, l1: false, l2: false, seen: {}, warm: {}, changed: false, warned: false };
+  const rnd = mulberry(fnv1a(`meta|${race.seed}|${tk.id || ''}`)); // 失误 / 零件包：独立流，不动引擎随机流
+  if (SK.PS08) S0.build.mods.wearMul *= 1 - V('PS08').wear * SK.PS08;
+  race.stats = (c) => {
+    const o = st0(c); if (!c.isPlayer) return o;
+    o.TOP += B.PAC; o.COR += B.PAC; o.ACC += B.PAC; o.ATK += B.ATK; o.DEF += B.DEF; o.TYR += B.TYR;
+    if (SK.PS06 && c.gapBehind <= V('PS06').gap) o.DEF += V('PS06').def * SK.PS06;
+    if (SK.PS09 && c.stops > 0 && c.lapsDone >= mem.pitLap && c.lapsDone - mem.pitLap < V('PS09').laps) { const v = V('PS09').stat * SK.PS09; o.TOP += v; o.COR += v; o.ACC += v; }
+    if (SK.PS10 && c.lapsDone >= race.laps - V('PS10').laps) { const v = V('PS10').stat * SK.PS10; o.TOP += v; o.COR += v; o.ACC += v; o.ATK += V('PS10').atk * SK.PS10; }
+    if (SK.PS12 && c.pos >= V('PS12').pos) o.ATK += V('PS12').atk * SK.PS12;
+    return o;
+  };
+  // 起步补偿（LCH）：真人按键的反应时间减 B.LCH（等价于判定窗口放宽，§7.1）
+  if (B.LCH > 0) { const pl = race.pressLaunch.bind(race); race.pressLaunch = (S = race.me, a = {}) => { if (race.phase !== 'race' || S !== race.me) return pl(S, a); race.greenAt += B.LCH; try { return pl(S, a); } finally { race.greenAt -= B.LCH; } }; }
+  // 赛前准备
+  if (tk.prep === 'partPack') { const w = M.prep.items.partPack.rarityWeights, parts = race.cfg.cards.cards.filter((c) => c.type === 'part' && w[c.rarity]); const tot = parts.reduce((a, c) => a + w[c.rarity], 0); let x = rnd() * tot, pick = parts[0]; for (const c of parts) { x -= w[c.rarity]; if (x < 0) { pick = c; break; } } S0.build.apply(pick); race.emit({ type: 'meta', text: `零件包：${pick.name}` }); }
+  if (tk.prep === 'startCash') S0.draw.points += M.prep.items.startCash.points;
+  const W = G.environment.weatherTable, Tt = G.environment.temperatureTable[tk.env?.temp] || {};
+  const cd = (id, t, sec) => { if (t - (mem.last[id] ?? -99) <= sec) return false; mem.last[id] = t; return true; };
+  const buff = (c, id, effects, t, extra = {}) => c.buffs.push({ id, name: extra.name, effects, t, max: t, dist: extra.dist ?? null, src: 'drv' });
+  const fly = (id) => race.emit({ type: 'meta', skill: id, text: M.skills.list.find((k) => k.id === id).name });
+  const hook = (ev) => {
+    const t = race.raceT, err = (W[mem.changed ? 'rain' : tk.env?.weather] || {}).error;
+    for (const c of race.cars) {
+      const prev = mem.seen[c.idx] ?? 0; if (c.lapsDone <= prev) continue; mem.seen[c.idx] = c.lapsDone;
+      if (err && !c.finished && c.lapsDone >= 1) { const pr = c.isPlayer ? err.perLapBase * (1 - err.tyrReduce * Math.min(100, race.stats(c).TYR) / 100) : err.aiPerLap; if (rnd() < pr) { buff(c, 'ERR', [{ key: 'speedMul', value: 0.9 }], err.lossSec * 10); if (c.isPlayer) race.emit({ type: 'meta', text: '雨天失误！' }); } }
+    }
+    // 冷天升温：起步与每次出站后 N 圈，按圈罚时（speedMul 近似，按距离持续 1 圈）
+    if (Tt.warmup) for (const c of race.cars) {
+      const k = c.idx, w = mem.warm[k] || (mem.warm[k] = { stops: -1, lapAt: 0, applied: -1 });
+      if (c.stops !== w.stops && (race.phase === 'race') && !c.inPit) { w.stops = c.stops; w.lapAt = c.lapsDone; w.applied = -1; }
+      const i = c.lapsDone - w.lapAt; if (i < Tt.warmup.laps && i > w.applied && !c.inPit && !c.finished) { w.applied = i; const pen = Tt.warmup.penaltySec[i] * (Tt.warmup.compoundMul[c.compound] || 1); buff(c, 'WARM', [{ key: 'speedMul', value: 1 - pen / G.race.baseLapTime }], null, { dist: race.L }); }
+    }
+    // 中途变天（默认关）
+    const ch = tk.env?.change;
+    if (ch && G.environment.weatherChange.enabled !== false) {
+      const lap = race.curLap(); if (!mem.warned && lap >= ch.atLap - ch.warnLaps) { mem.warned = true; race.emit({ type: 'meta', text: `${ch.warnLaps} 圈后转雨！` }); }
+      if (!mem.changed && lap >= ch.atLap) { mem.changed = true; const g = race.g; const before = g.race.baseLapTime; applyWeather(g, 'rain'); g.race.baseLapTime = before; race.emit({ type: 'meta', text: '下雨了！' }); }
+    }
+    for (const e of ev) {
+      if (e.type === 'launch' && e.slot === S0.s) {
+        const lb = p.pendingLaunch && p.pendingLaunch.id === 'LAUNCH' ? p.pendingLaunch : p.buffs.find((b) => b.id === 'LAUNCH');
+        if (SK.PS01 && e.result === 'perfect' && lb && !mem.l1) { mem.l1 = true; const x = V('PS01').extraSec * SK.PS01; lb.t += x; lb.max += x; fly('PS01'); }
+        if (SK.PS02 && (e.result === 'bad' || e.result === 'auto' || e.result === 'jump') && !mem.l2) { mem.l2 = true; const P = mem.ps02 = { mul: V('PS02').mul, dur: V('PS02').dur, s: SK.PS02 }; if (lb) { const base = lb.effects[0].value; lb.effects[0].value = base + (P.mul - base) * P.s; lb.t = lb.max = lb.max - (lb.max - P.dur) * P.s; } fly('PS02'); }
+      }
+      if (e.type === 'pass' && e.by === p.idx && SK.PS03 && cd('PS03', t, V('PS03').cd)) { buff(p, 'PS03', [{ key: 'speedMul', value: 1 + V('PS03').speed * SK.PS03 }], V('PS03').dur); fly('PS03'); }
+      if (e.type === 'pass' && e.on === p.idx && !e.start && SK.PS04 && cd('PS04', t, V('PS04').cd)) { buff(p, 'PS04', [{ key: 'overtakeBonus', value: V('PS04').p * SK.PS04, consumeOnRoll: true }], V('PS04').dur); fly('PS04'); }
+      if (e.type === 'pitGo' && e.player) mem.pitLap = p.lapsDone;
+      if (e.type === 'skill' && e.slot === S0.s && SK.PS11 && cd('PS11', t, V('PS11').cd)) { buff(p, 'PS11', [{ key: 'stat', stat: 'ACC', value: V('PS11').acc * SK.PS11 }], V('PS11').dur); fly('PS11'); }
+    }
+    if (SK.PS05) {
+      const v = V('PS05');
+      if (p.gapAhead < v.gap && !p.inPit && race.phase === 'race') mem.follow += 1 / 60; else mem.follow = 0;
+      if (mem.follow >= v.hold && cd('PS05', t, v.cd)) { mem.follow = 0; buff(p, 'PS05', [{ key: 'overtakeBonus', value: v.p * SK.PS05, consumeOnRoll: true }], v.dur); fly('PS05'); }
+    }
+  };
+  return { hook, launchComp: B.LCH, bonus: B };
+}
