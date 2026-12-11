@@ -121,7 +121,7 @@ async function boot() {
   // v1.4 联机（D23）：菜单 / 加入 / 大厅 / 赛中网络 UI / 结算；单机流程不经过这里
   if (Q.get('online') !== '0') { try { OL = new Online({ CFG, R, ART, S, sfx, show, showTitle, startNetRace, endNetRace, handleEvents: (ev) => { R.handleEvents(ev); onEvents(ev); }, imgFloat, banner, fmt }); await OL.init(); window.__online = OL; } catch (e) { console.error('[online] 初始化失败', e); OL = null; } }
   // v2.0 局外成长（车队 / 每日挑战 / 联赛）：?meta=0 关闭
-  if (Q.get('meta') !== '0') { try { META = await new MetaUI({ CFG, TRACK, Q, $, platform: PLAT, show, showTitle, startMetaRace: (tk) => { S.metaTk = tk; startPrerace(); } }).init(); window.__meta = META; } catch (e) { console.error('[meta] 初始化失败', e); META = null; if ($('btn-meta')) $('btn-meta').classList.add('hidden'); } }
+  if (Q.get('meta') !== '0') { try { META = await new MetaUI({ CFG, TRACK, Q, $, platform: PLAT, show, showTitle, startMetaRace: (tk) => { S.metaTk = tk; startPrerace(); } }).init(); window.__meta = META; } catch (e) { console.error('[meta] 初始化失败', e); META = null; if ($('btn-meta')) $('btn-meta').classList.add('hidden'); } } else if ($('btn-meta')) $('btn-meta').classList.add('hidden'); // ?meta=0：隐藏入口，回到 v1.4 标题
   if (DEBUG) buildDebug();
   showTitle();
   document.body.classList.add('booted'); // 启动画面（css/online.css）→ 最终菜单：只淡入新出现的内容
