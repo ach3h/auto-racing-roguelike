@@ -41,15 +41,15 @@ def main():
         A.goto(a.base + T + q); A.wait_for_selector('body.ready', timeout=90000); A.wait_for_function('window.__online', timeout=30000)
         chk(A.evaluate("document.body.classList.contains('olmenu')"), '菜单：联机三键 + 昵称条已接入')
         shot(A, '01_menu'); notut('菜单')
-        A.click('#btn-create'); A.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000)
+        A.click('#btn-online'); A.wait_for_selector('#hm-ol:not(.hidden)', timeout=5000); shot(A, '01b_online_sheet'); A.click('#btn-create'); A.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000)
         code = A.inner_text('#ol-room'); chk(True, f'建房成功，房间码 {code}'); shot(A, '02_lobby_host')
         if a.joinui:  # 走菜单「加入房间」→ 输入 4 位房间码 → 加入（而非 ?room= 链接）
             B.goto(a.base + T + q); B.wait_for_selector('body.ready', timeout=90000); B.wait_for_function('window.__online', timeout=30000)
-            B.click('#btn-join'); B.wait_for_selector('#ol-join:not(.hidden)', timeout=5000)
-            chk(B.evaluate("document.getElementById('ol-joinGo').disabled"), '加入页：未输满 4 位时「加入」为禁用帧')
-            B.click('#ol-codeIn'); B.keyboard.type(code.lower(), delay=80); B.wait_for_timeout(300); shot(B, '02b_join_code')
-            chk(not B.evaluate("document.getElementById('ol-joinGo').disabled"), '输满 4 位房间码 → 「加入」可点')
-            B.click('#ol-joinGo')
+            B.click('#btn-online'); B.wait_for_selector('#hm-ol:not(.hidden)', timeout=5000)   # A35：联机子面板（创建房间 / 4 位房间号 + 加入 合并一屏）
+            chk(B.evaluate("document.getElementById('btn-join').disabled"), '联机面板：未输满 4 位时「加入」为禁用帧')
+            B.click('#hs-boxes'); B.keyboard.type(code.lower(), delay=80); B.wait_for_timeout(300); shot(B, '02b_join_code')
+            chk(not B.evaluate("document.getElementById('btn-join').disabled"), '输满 4 位房间码 → 「加入」可点')
+            B.click('#btn-join')
         else:
             B.goto(a.base + T + f'&room={code}' + q); B.wait_for_selector('body.ready', timeout=90000)
         B.wait_for_function("document.querySelectorAll('#ol-cards .card.c1 .nm').length > 0", timeout=15000)

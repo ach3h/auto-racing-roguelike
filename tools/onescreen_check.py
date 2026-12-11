@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """一屏验收脚本（docs/meta_spec.md §19.8；OS-D14 由 notes/onescreen/onescreen_check.py 拷入并扩充）：无滚动 / 无溢出 / 字号下限。
-比 notes 版多测：技能选择弹层、ⓘ 详情弹层、商店设施页、联赛 L1 分段 + 传奇榜分页、赛前准备、局内结算（每日挑战）、标题；给 --ws 时加测联机菜单 / 加入 / 大厅。
+比 notes 版多测：A35 首页 / 联机子面板 / 加载页、技能选择弹层、ⓘ 详情弹层、商店设施页、联赛 L1 分段 + 传奇榜分页、赛前准备、局内结算（每日挑战）、标题；给 --ws 时加测联机菜单 / 加入 / 大厅。
 用法：python3 tools/onescreen_check.py [BASE=http://127.0.0.1:8793/] [OUT=./shots_after] [--ws ws://127.0.0.1:8797]  （先在 game/ 下 python3 -m http.server 8793）
 退出码：0 全部通过；1 有失败项。失败项写入 OUT/report.json；每个界面 × 每个视口截一张图（隐藏调试条）。
 视口矩阵 → 逻辑高度 H：375×667→694（最小）、360×640→694、390×844→844、430×932→846、360×840→910（最大）、1280×720 桌面→694。
@@ -31,6 +31,9 @@ CHECK = r'''(label) => {
   for (const el of document.querySelectorAll('#screen-meta .tx, #screen-meta .chip, #screen-meta button, #screen-meta .bench')) {
     const r = el.getBoundingClientRect(); if (!r.width) continue; const cs = getComputedStyle(el);
     if (cs.overflow === 'hidden' && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) && (el.textContent || '').trim()) out.fails.push({t: 'TEXT_CLIPPED', el: el.className, txt: (el.textContent || '').slice(0, 14)}); }
+  const ts = document.querySelector('#screen-title'); // A35 首页 / 加载页：可见元素不得伸出 #app（车冲线后的 #ld-car 在加载卡隐藏时不计）
+  if (ts && !ts.classList.contains('hidden')) for (const el of ts.querySelectorAll('*')) { if (el.closest('.hidden') || getComputedStyle(el).display === 'none' || el.id === 'hm-bunting') continue; const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    if (r.right > ar.right + 0.6 || r.left < ar.left - 0.6 || r.bottom > ar.bottom + 0.6 || r.top < ar.top - 0.6) { out.fails.push({t: 'TITLE_OUT_OF_APP', el: el.id || el.className, txt: (el.textContent || '').slice(0, 10)}); break; } }
   let minf = 99, who = '';
   for (const el of document.querySelectorAll('#screen-meta *, #screen-result *, #screen-prerace *, #screen-online *, #screen-title *')) {
     if (el.closest('.hidden')) continue; if (parseFloat(getComputedStyle(el).fontSize) === 0) continue; // 美术烤字按钮（font-size:0 只留无障碍文本）
@@ -45,6 +48,8 @@ FIX = r'''() => { const m = window.__meta, mc = m.mc, s = mc.s; s.wallet.cash = 
   for (const k of m.M.skills.list) { s.skills[k.id] = s.skills[k.id] || {lv: 1}; }
   try { mc.equip(mc.active().id, 0, 'PS12'); } catch (e) {}
   try { mc.scout(); mc.lock(1); } catch (e) {} m.persist(); m.open('team'); }'''
+LOADING = r'''() => { const B = window.__bootui, hm = document.getElementById('hm'); B.running = false; clearInterval(B.tipT); hm.classList.add('hm-boot'); hm.classList.remove('hm-fin');
+  B.r = {config: 1, font: 1, art: 0.3, online_meta: 0}; B.finished = false; B.prog = B.shown = 0.5; B.run = 0; B.paint(); B.tipI = 3; B.showTip(true); B.draw(100); }'''
 EXTRA_CSS = os.environ.get('EXTRA_CSS', '')  # 例：EXTRA_CSS='#app{flex:none}' 可模拟尚未合入的修复
 results = []; bad = 0
 def run(pg, label):
@@ -57,7 +62,12 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob, device_scale_factor=2)
         ctx.add_init_script("try{localStorage.setItem('ar.ostip','1');localStorage.setItem('ar.tut','999')}catch(e){}")  # 截图不带首次提示 toast / 教程
         pg = ctx.new_page(); pg.goto(BASE + '?debug=1&tut=0', wait_until='networkidle'); pg.wait_for_function('window.__meta && document.body.classList.contains("booted")', timeout=20000)
-        (EXTRA_CSS and (pg.add_style_tag(content=EXTRA_CSS), pg.evaluate("window.dispatchEvent(new Event('resize'))"))); pg.evaluate(FIX); pg.wait_for_timeout(250); tag = f'{w}x{h}'
+        (EXTRA_CSS and (pg.add_style_tag(content=EXTRA_CSS), pg.evaluate("window.dispatchEvent(new Event('resize'))"))); tag = f'{w}x{h}'
+        # A35 首页 / 联机子面板 / 加载页（定格）
+        pg.wait_for_timeout(250); run(pg, f'{tag} home')
+        pg.click('#btn-online'); pg.wait_for_timeout(350); pg.fill('#hs-code', 'K7'); run(pg, f'{tag} home-online-sheet'); pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        pg.evaluate(LOADING); pg.wait_for_timeout(120); run(pg, f'{tag} loading'); pg.evaluate("() => document.getElementById('hm').classList.remove('hm-boot')")
+        pg.evaluate(FIX); pg.wait_for_timeout(250)
         run(pg, f'{tag} team')
         for t in ['race', 'league', 'scout', 'shop']:
             pg.click(f'.m-tab[data-tab={t}]'); pg.wait_for_timeout(150); run(pg, f'{tag} {t}')
@@ -98,9 +108,9 @@ with sync_playwright() as p:
             try:
                 run(pg, f'{tag} ol-menu')
                 # 先建房（「加入 → 返回」会改写地址栏把 ?ws= 去掉，之后再建房会连到页面同源 /ws）
-                pg.click('#btn-create'); pg.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000); pg.wait_for_timeout(300); run(pg, f'{tag} ol-lobby')
+                pg.click('#btn-online'); pg.wait_for_timeout(300); pg.click('#btn-create'); pg.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000); pg.wait_for_timeout(300); run(pg, f'{tag} ol-lobby')
                 pg.goto(BASE + '?tut=0&ws=' + WS, wait_until='domcontentloaded'); pg.wait_for_function('window.__online && document.body.classList.contains("booted")', timeout=30000); pg.wait_for_timeout(500)
-                pg.click('#btn-join'); pg.wait_for_timeout(300); pg.fill('#ol-codeIn', 'K7'); run(pg, f'{tag} ol-join')
+                pg.click('#btn-online'); pg.wait_for_timeout(300); pg.fill('#hs-code', 'K7K9'); pg.click('#btn-join'); pg.wait_for_selector('#ol-join:not(.hidden)', timeout=5000); pg.wait_for_timeout(300); pg.fill('#ol-codeIn', 'K7'); run(pg, f'{tag} ol-join')
             except Exception as e: results.append({'label': f'{tag} online', 'fails': [{'t': 'FLOW_ERR', 'err': str(e)[:120]}], 'info': {}}); bad += 1
             ctx.close()
     b.close()

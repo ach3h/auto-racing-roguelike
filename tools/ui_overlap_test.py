@@ -7,6 +7,8 @@
 import argparse, json, sys, os
 from playwright.sync_api import sync_playwright
 
+LOADING_JS = """() => { const B = window.__bootui, hm = document.getElementById('hm'); B.running = false; clearInterval(B.tipT); hm.classList.add('hm-boot'); hm.classList.remove('hm-fin');
+  B.r = {config: 1, font: 1, art: 0.3, online_meta: 0}; B.finished = false; B.prog = B.shown = 0.5; B.run = 0; B.paint(); B.tipI = 3; B.showTip(true); B.draw(100); }"""  # 启动加载页定格（A35）
 AUDIT_JS = r"""
 () => {
   const SEL = 'button, select, #screen-meta .dcard, #cards .card, #hand .skill:not(.empty), #standings, #pitGame, #launchPanel';
@@ -21,7 +23,7 @@ AUDIT_JS = r"""
   const app = document.getElementById('app').getBoundingClientRect();
   const name = (e) => e ? (e.id ? '#' + e.id : (e.className && typeof e.className === 'string' ? e.tagName.toLowerCase() + '.' + e.className.trim().split(/\s+/).join('.') : e.tagName.toLowerCase())) : 'null';
   // v2.0 局外界面：有全屏弹层（车手详情 / 赛季结算 / 模拟广告）时，只检测弹层内的元素；#m-body 内元素按滚动容器可视区裁剪
-  const cover = document.querySelector('.m-modal, .m-settle, .meta-ad');
+  const cover = document.querySelector('.m-modal, .m-settle, .meta-ad, #hm-ol:not(.hidden)'); // A35：首页联机子面板打开时，只检测面板内元素（下层首页键被压暗）
   const els = [...document.querySelectorAll(SEL)].filter((e) => {
     if (cover && !cover.contains(e)) return false;
     if (e.id === 'launchPanel') return false; // 面板本身只是容器（吞点击），按钮单独检测；遮挡由下层元素的采样点体现
@@ -116,6 +118,8 @@ def run_viewport(pw, base, vp, shots, quick=False):
     # ---- A. 首次进入（教程）----
     pg = R.newpage('?seed=7'); R.ev("localStorage.clear()"); pg = R.newpage('?seed=7')
     R.audit('title')
+    pg.click('#btn-online'); pg.wait_for_timeout(350); R.audit('title_online_sheet'); pg.fill('#hs-code', 'K7K9'); R.audit('title_online_sheet_code'); pg.keyboard.press('Escape'); pg.wait_for_timeout(120)
+    pg.evaluate(LOADING_JS); pg.wait_for_timeout(120); R.audit('loading'); pg.evaluate("document.getElementById('hm').classList.remove('hm-boot')")
     pg.click('#btn-start'); pg.wait_for_timeout(300); R.audit('prerace')
     pg.click('#btn-go'); pg.wait_for_timeout(500)
     k = 0
@@ -233,10 +237,10 @@ def run_online(pw, base, ws, vp, shots):
     for X, nick in ((A, '小明'), (B, '阿强')): X.ctx.add_init_script("try{localStorage.setItem('ar.nick','%s');localStorage.setItem('ar.tut','999')}catch(e){}" % nick)
     pa = A.newpage('?tut=0' + q); pa.wait_for_function('window.__online', timeout=30000)
     A.audit('ol_menu')
-    pa.click('#btn-join'); pa.wait_for_timeout(300); pa.fill('#ol-codeIn', 'K7'); A.audit('ol_join_typing')
-    pa.fill('#ol-codeIn', 'ZZZZ'); pa.click('#ol-joinGo'); pa.wait_for_function("document.getElementById('ol-err').classList.contains('on')", timeout=10000); A.audit('ol_join_error')
+    pa.click('#btn-online'); pa.wait_for_timeout(300); pa.fill('#hs-code', 'K7'); A.audit('ol_join_typing')   # A35：联机子面板里输房间号
+    pa.fill('#hs-code', 'ZZZZ'); pa.click('#btn-join'); pa.wait_for_selector('#ol-join:not(.hidden)', timeout=5000); pa.wait_for_function("document.getElementById('ol-err').classList.contains('on')", timeout=10000); A.audit('ol_join_error')
     pa.click('#ol-join .ol-back'); pa.wait_for_timeout(400)
-    pa.click('#btn-create'); pa.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000); A.audit('ol_lobby_alone')
+    pa.click('#btn-online'); pa.wait_for_timeout(300); pa.click('#btn-create'); pa.wait_for_function("/^[0-9A-Z]{4}$/.test(document.getElementById('ol-room').textContent)", timeout=15000); A.audit('ol_lobby_alone')
     code = pa.inner_text('#ol-room')
     pb = B.newpage(f'?tut=0&room={code}' + q); pb.wait_for_function("document.querySelectorAll('#ol-cards .card.mine').length>0", timeout=15000)
     pa.wait_for_function("document.querySelectorAll('#ol-cards .card .nm').length===2", timeout=10000); A.audit('ol_lobby_two'); B.pg = pb; B.audit('ol_lobby_guest')
