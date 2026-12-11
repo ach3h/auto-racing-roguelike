@@ -9,12 +9,13 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/online.css">
 <link rel="stylesheet" href="css/meta.css">
-<!-- 启动画面与加载完成后的主菜单同底图 / 同 Logo / 同字体：首屏前预载，避免加载中 → 加载完的跳变 -->
+<link rel="stylesheet" href="css/boot.css">
+<!-- 启动加载页与首页同背景 / 同 Logo / 同字体：首屏前预载，避免加载中 → 首页的跳变 -->
 <script>if (/[?&]online=0(&|$)/.test(location.search)) document.documentElement.classList.add("noonline");</script>
-<link rel="preload" href="assets/ui/online/screen_title_online_art.png" as="image">
-<link rel="preload" href="assets/ui/logo/logo_A_x2_380x84.png" as="image">
+<link rel="preload" href="assets/ui/boot_menu/bg_track_tile_195x96.png" as="image">
+<link rel="preload" href="assets/ui/logo/logo_A_190x42.png" as="image">
 <link rel="preload" href="assets/ui/logo/title_tagline_plate_121x14.png" as="image">
-<link rel="preload" href="assets/ui/online/btn_menu_solo_115x24x3.png" as="image">
+<link rel="preload" href="assets/ui/boot_menu/_f/card_tile_9s_f0.png" as="image">
 <link rel="preload" href="assets/fonts/fusion-pixel-12px-zh_hans.subset.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="assets/fonts/fusion-pixel-10px-zh_hans.subset.woff" as="font" type="font/woff" crossorigin>
 </head>
@@ -88,19 +89,58 @@
     </div>
     <!-- 覆盖层 -->
     <div id="screen-title" class="screen">
-      <div class="stage" id="title-stage">
-        <div id="logoArt" role="img" aria-label="圈速狂飙"></div>
-        <div id="taglinePlate"></div>
-        <div class="logo"><span class="lt">圈速<span>狂飙</span></span><div class="subtitle">25 圈 · 末位发车 · 实时抽卡构筑</div></div>
-        <button id="btn-meta">车队 · 挑战</button>
-        <button id="btn-start" class="art-btn big">加载中…</button>
-        <button id="btn-create" class="art-btn ol-menu hidden">创建房间</button>
-        <button id="btn-join" class="art-btn ol-menu hidden">加入房间</button>
-        <button id="nickChip" class="hidden"><span></span><i></i></button>
-        <button id="btn-sound2" class="art-btn small s1">声音：关</button>
-        <button id="btn-tut" class="art-btn small s2">玩法教程</button>
-        <div id="best-record"></div>
-        <div class="credits">原型 v0.1 · 像素字体 Fusion Pixel (OFL)</div>
+      <!-- v2.0 A35 启动加载页 + 首页（方案 B：纸面卡片 + 赛道背景）；坐标 = assets/ui/boot_menu/boot_menu_ui.json，样式 css/boot.css；逻辑见 js/ui/boot.js / home.js -->
+      <div id="hm" class="hm-boot hA">
+        <i id="hm-bunting"></i><i id="hm-logo" role="img" aria-label="圈速狂飙"></i><i id="hm-plate"></i><span id="hm-tag">25 圈 · 末位发车 · 实时抽卡构筑</span><i id="hm-line"></i>
+        <div id="hm-fc" class="hm-in" style="--d:280ms"><i class="hm-fcbg"></i><i id="hm-fc-w" class="hm-ic"></i><span id="hm-fc-t" class="hm-t"></span><span id="hm-fc-s" class="hm-t s10"></span></div>
+        <div id="hm-block">
+          <div id="hm-main" class="hm-card main hm-in" style="--d:280ms">
+            <i class="hm-bg"></i>
+            <div class="hm-c">
+              <i id="hm-env" class="hm-ic"></i>
+              <span class="hm-t b" style="left:54px;top:12px">今日挑战</span>
+              <span id="hm-sub" class="hm-t s10" style="left:54px;top:32px"></span>
+              <i class="hm-lamp" style="left:278px"></i><i class="hm-lamp" style="left:306px"></i><i class="hm-lamp" style="left:334px"></i>
+            </div>
+            <button id="btn-daily" class="nbtn hm-big orange"><span>开始今日挑战</span></button>
+            <i id="hm-dot-main" class="hm-dot" style="right:10px;top:56px"></i>
+          </div>
+          <div class="hm-lower">
+            <button id="btn-meta" class="hm-card tile hm-in" style="--d:340ms;left:12px" aria-label="车队"><i class="hm-bg"></i><div class="hm-c"><i class="hm-ico team"></i><span class="hm-t b ctr">车队</span><span id="hm-team-sub" class="hm-t s10 ctr sub">席位 -/-</span></div><i id="hm-dot-team" class="hm-dot" style="right:2px;top:6px"></i></button>
+            <button id="btn-start" class="hm-card tile hm-in" style="--d:400ms;left:138px" aria-label="单机"><i class="hm-bg"></i><div class="hm-c"><i class="hm-ico solo"></i><span class="hm-t b ctr">单机</span><span id="hm-solo-sub" class="hm-t s10 ctr sub">25 圈</span></div></button>
+            <button id="btn-online" class="hm-card tile hm-in" style="--d:460ms;left:264px" aria-label="联机"><i class="hm-bg"></i><div class="hm-c"><i class="hm-ico online"></i><span class="hm-t b ctr">联机</span><span class="hm-t s10 ctr sub">创建 / 加入房间</span></div></button>
+            <div class="hm-util hm-in" style="--d:520ms">
+              <button id="nickChip" class="nbtn k-mini cream hm-nick" aria-label="昵称"><span class="hm-t b" style="left:10px;top:9px"></span><i class="hm-edit"></i></button>
+              <button id="btn-sound2" class="nbtn k-small cream hm-small" style="left:190px"><i class="hm-snd"></i><span class="hm-t b ctr" style="left:28px;width:60px;top:11px">声音 关</span></button>
+              <button id="btn-tut" class="nbtn k-small cream hm-small" style="left:288px"><i class="hm-hlp"></i><span class="hm-t b ctr" style="left:28px;width:60px;top:11px">教程</span></button>
+            </div>
+          </div>
+        </div>
+        <!-- 加载卡（loading[H].card）：BOOT.stage / BOOT.done 驱动 -->
+        <div id="hm-load">
+          <i class="hm-bg"></i>
+          <i id="ld-tire"></i><span id="ld-name" class="hm-t b">载入配置…</span><span id="ld-pct" class="hm-t b">0%</span>
+          <div id="ld-track"><i id="ld-trail"></i><i id="ld-speed"></i><i id="ld-car"></i></div>
+          <div id="ld-stages"><i class="ld-dot" style="left:12px"></i><span class="hm-t s10" style="left:36px">配置</span><i class="ld-dot" style="left:96px"></i><span class="hm-t s10" style="left:120px">字体</span><i class="ld-dot" style="left:180px"></i><span class="hm-t s10" style="left:204px">美术</span><i class="ld-dot" style="left:264px"></i><span class="hm-t s10" style="left:288px">联机</span></div>
+          <i id="ld-div"></i><div id="ld-tip"><span></span></div><span id="ld-hint" class="hm-t s10">载入完成后自动进入菜单</span>
+        </div>
+        <div id="hm-footer"><i></i><span id="hm-ver">Lap Rush · v2.0 · Fusion Pixel (OFL)</span></div>
+        <!-- 联机子面板（online_sheet[H]）：创建房间 / 4 位房间号 + 加入 合并一屏 -->
+        <div id="hm-ol" class="hidden">
+          <i class="hm-scrim"></i>
+          <div id="hm-sheet">
+            <i class="hm-bg"></i>
+            <span class="hm-t b" style="left:16px;top:14px">联机对战</span>
+            <button id="hs-close" class="cbtn" aria-label="关闭"></button>
+            <button id="btn-create" class="nbtn hm-big blue" style="left:16px;top:50px;width:334px"><span>创建房间</span></button>
+            <div class="hs-or"><i style="left:16px;width:84px"></i><span class="hm-t s10 ctr" style="left:0;width:366px;top:110px">或 输入房间号加入</span><i style="left:266px;width:84px"></i></div>
+            <div id="hs-boxes"><i style="left:16px"></i><i style="left:78px"></i><i style="left:140px"></i><i style="left:202px"></i></div>
+            <input id="hs-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="房间号">
+            <button id="btn-join" class="nbtn hm-big cream" style="left:264px;top:128px;width:86px" disabled><span>加入</span></button>
+            <span class="hm-t s10 ctr" style="left:0;width:366px;top:188px">与好友同场竞技 · 最多 2 名真人 + AI</span>
+            <span class="hm-t s10 ctr" style="left:0;width:366px;top:202px">联机不使用车队成长和技能</span>
+          </div>
+        </div>
       </div>
     </div>
     <div id="screen-prerace" class="screen hidden">
@@ -176,7 +216,8 @@
 (function () { var a = document.getElementById('app'); if (!a) return; var vw = innerWidth, vh = innerHeight;
   var H = Math.round(Math.max(693, Math.min(910, (vh / vw) * 390)) / 2) * 2, k = Math.min(vw / 390, vh / H);
   a.style.height = H + 'px'; a.style.transform = 'scale(' + k + ')'; a.style.setProperty('--stage-k', Math.min(1, H / 844).toFixed(4));
-  var r = document.getElementById('race'); if (r) r.style.height = (H - 338) + 'px'; })();</script>
+  var r = document.getElementById('race'); if (r) r.style.height = (H - 338) + 'px';
+  var m = document.getElementById('hm'); if (m) { m.classList.toggle('hA', H < 770); m.classList.toggle('hB', H >= 770); m.classList.toggle('hF', H >= 800); } })();</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -14,11 +14,14 @@ export function loadImage(src) {
   return pr;
 }
 // 并行预加载 assets.json 内全部 png（避免逐张串行等待）
-export function preloadAll(assets) {
+// onEach(done, total)：每张图 onload / onerror 触发一次（启动加载页进度条用）
+export function preloadAll(assets, onEach) {
   const urls = new Set();
   const walk = (o, k) => { if (k === 'imageOnline') return; if (typeof o === 'string') { if (/\.png$/.test(o)) urls.add(o); } else if (o && typeof o === 'object') for (const k in o) walk(o[k], k); };
   walk(assets);
-  return Promise.all([...urls].map(loadImage));
+  const total = urls.size; let done = 0;
+  if (onEach) onEach(0, total);
+  return Promise.all([...urls].map((u) => loadImage(u).then((r) => { if (onEach) onEach(++done, total); return r; })));
 }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function rgb2hsl(r, g, b) {

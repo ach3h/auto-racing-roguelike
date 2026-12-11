@@ -1,0 +1,120 @@
+/* v2.0 A35 启动加载页 + 首页（方案 B「纸面卡片」+ 赛道背景）。坐标 = assets/ui/boot_menu/boot_menu_ui.json（逻辑 px；H=694 / 844 两套，
+   其余 H：底部块 / 加载卡 / 联机面板都贴屏底 36，按 H−36−块高 算，背景纵向平铺不拉伸；logo H<770 用 694 栏、≥770 用 844 栏）。
+   首页底部块内的 y 都是相对 block_top 的偏移（694 与 844 两套 JSON 完全一致，tools/boot_layout_check.py 逐项核对）。 */
+:root { --bm: url(../assets/ui/boot_menu/); }
+#screen-title { display: block; background: #437a4a; padding: 0; }
+#hm { position: absolute; inset: 0; overflow: hidden; background: #437a4a url(../assets/ui/boot_menu/bg_track_tile_195x96.png) 0 0 / 390px 192px repeat-y; image-rendering: pixelated; color: #1D2B53; font-family: "FP12", sans-serif; font-size: 12px; text-align: left; }
+#hm i { display: block; position: absolute; pointer-events: none; image-rendering: pixelated; background-repeat: no-repeat; }
+#hm button { position: absolute; margin: 0; box-shadow: none; cursor: pointer; text-align: left; }
+#hm button:not(.nbtn) { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+#hm button:active { transform: none; box-shadow: none; }
+#hm-bunting { left: 0; top: 0; width: 390px; height: 28px; background-image: url(../assets/ui/boot_menu/bunting_195x14.png); background-size: 390px 28px; z-index: 2; }
+.hm-t { position: absolute; white-space: nowrap; line-height: 12px; pointer-events: none; font-family: "FP12", sans-serif; font-size: 12px; color: #1D2B53; }
+.hm-t.s10 { font-family: "FP10", "FP12", sans-serif; font-size: 10px; line-height: 10px; color: #7A6F58; }
+.hm-t.b { font-weight: bold; }
+.hm-t.ctr { text-align: center; }
+/* logo / 副标语底板 / 发车线（H<770 用 694 栏，≥770 用 844 栏） */
+#hm-logo { left: 4px; width: 380px; height: 84px; background-image: url(../assets/ui/logo/logo_A_190x42.png); background-size: 380px 84px; z-index: 2; }
+#hm-plate { left: 74px; width: 242px; height: 28px; background-image: url(../assets/ui/logo/title_tagline_plate_121x14.png); background-size: 242px 28px; z-index: 2; }
+#hm-tag { position: absolute; left: 0; width: 390px; text-align: center; font-size: 12px; line-height: 12px; color: #FFF1D8; text-shadow: 1px 1px 0 #1A1626; z-index: 2; pointer-events: none; }
+#hm-line { left: 158px; width: 88px; height: 12px; background-image: url(../assets/ui/boot_menu/start_line_44x6.png); background-size: 88px 12px; z-index: 1; }
+#hm.hA #hm-logo { top: 44px; } #hm.hA #hm-plate { top: 140px; } #hm.hA #hm-tag { top: 148px; } #hm.hA #hm-line { top: 300px; }
+#hm.hB #hm-logo { top: 60px; } #hm.hB #hm-plate { top: 156px; } #hm.hB #hm-tag { top: 164px; } #hm.hB #hm-line { top: 380px; }
+#hm.hm-boot #hm-line { display: none; } /* 加载页不画发车线 */
+/* 卡片 9-slice（slice 左右上下 = 6 6 6 8 art；下 8 含 2 art 投影；2 帧：0 正常 / 1 按下 → 卡体下沉、内容 +2px） */
+.hm-card { position: absolute; }
+.hm-bg { left: 0; top: 0; width: 100%; height: 100%; border-style: solid; border-width: 12px 12px 16px 12px; border-image-slice: 6 6 8 6 fill; border-image-width: 12px 12px 16px 12px; border-image-repeat: stretch; }
+.hm-card .hm-bg, #hm-load .hm-bg { border-image-source: url(../assets/ui/boot_menu/_f/card_tile_9s_f0.png); }
+.hm-card.main .hm-bg { border-image-source: url(../assets/ui/boot_menu/_f/card_main_9s_f0.png); }
+.hm-card.tile:active .hm-bg { border-image-source: url(../assets/ui/boot_menu/_f/card_tile_9s_f1.png); }
+.hm-card.main:active .hm-bg { border-image-source: url(../assets/ui/boot_menu/_f/card_main_9s_f1.png); }
+.hm-c { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.hm-card.tile:active .hm-c, .hm-card.main:active .hm-c { transform: translateY(2px); }
+/* 首页底部块：贴屏底 36，高 268；块内 y 相对 block_top */
+#hm-block { position: absolute; left: 0; bottom: 36px; width: 390px; height: 268px; z-index: 3; }
+#hm-main { left: 12px; top: 0; width: 366px; height: 116px; }
+.hm-ic { background-size: 100% 100%; }
+#hm-env { left: 14px; top: 8px; width: 32px; height: 32px; }
+.hm-lamp { top: 10px; width: 24px; height: 24px; background-image: url(../assets/ui/meta/icon_attempt_12x12x5.png); background-size: 120px 24px; }
+.hm-dot { width: 12px; height: 12px; background-image: url(../assets/ui/meta/red_dot_6x6.png); background-size: 12px 12px; z-index: 4; }
+.nbtn.hm-big { height: 48px; width: 342px; left: 12px; top: 58px; font: bold 24px/48px "FP12", sans-serif; }
+.nbtn.hm-big span { position: static; font-size: 24px; line-height: 24px; margin-top: -2px; text-shadow: -1px 0 #1D2B53, 1px 0 #1D2B53, 0 -1px #1D2B53, 0 1px #1D2B53, -1px -1px #1D2B53, 1px -1px #1D2B53, -1px 1px #1D2B53, 1px 1px #1D2B53; color: #fff; }
+.nbtn.hm-big.cream span { font-size: 12px; line-height: 12px; color: #1D2B53; text-shadow: none; }
+.nbtn.hm-big.orange { --b0: url(../assets/ui/meta/_f/btn_meta_blank_orange_9s_f0.png); --b1: url(../assets/ui/meta/_f/btn_meta_blank_orange_9s_f1.png); --b2: url(../assets/ui/meta/_f/btn_meta_blank_orange_9s_f2.png); }
+.nbtn.hm-big.blue { --b0: url(../assets/ui/meta/_f/btn_meta_blank_blue_9s_f0.png); --b1: url(../assets/ui/meta/_f/btn_meta_blank_blue_9s_f1.png); --b2: url(../assets/ui/meta/_f/btn_meta_blank_blue_9s_f2.png); }
+.nbtn.hm-big.cream { --b0: url(../assets/ui/meta/_f/btn_meta_blank_cream_9s_f0.png); --b1: url(../assets/ui/meta/_f/btn_meta_blank_cream_9s_f1.png); --b2: url(../assets/ui/meta/_f/btn_meta_blank_cream_9s_f2.png); }
+.nbtn.hm-big.cream, .nbtn.hm-big.blue { height: 48px; }
+.hm-lower { position: absolute; left: 0; top: 128px; width: 390px; height: 140px; }
+.hm-card.tile { top: 0; width: 114px; height: 92px; }
+.hm-ico { left: calc(50% - 17px); top: 10px; width: 32px; height: 32px; background-size: 32px 32px; }
+.hm-ico.team { background-image: url(../assets/ui/boot_menu/icon_team_16x16.png); } .hm-ico.solo { background-image: url(../assets/ui/boot_menu/icon_solo_16x16.png); } .hm-ico.online { background-image: url(../assets/ui/boot_menu/icon_online_16x16.png); }
+.hm-card.tile .hm-t.ctr { left: 0; width: 100%; top: 48px; }
+.hm-card.tile .hm-t.ctr.sub { top: 66px; }
+.hm-util { position: absolute; left: 0; top: 104px; width: 390px; height: 36px; }
+.nbtn.k-mini.cream, .nbtn.k-small.cream { --b0: url(../assets/ui/meta/_f/btn_meta_mini_cream_9s_f0.png); --b1: url(../assets/ui/meta/_f/btn_meta_mini_cream_9s_f1.png); --b2: url(../assets/ui/meta/_f/btn_meta_mini_cream_9s_f2.png); }
+.nbtn.k-small.cream { --b0: url(../assets/ui/meta/_f/btn_meta_small_cream_9s_f0.png); --b1: url(../assets/ui/meta/_f/btn_meta_small_cream_9s_f1.png); --b2: url(../assets/ui/meta/_f/btn_meta_small_cream_9s_f2.png); }
+.hm-nick { left: 12px; top: 2px; width: 170px; height: 32px; display: block; }
+.hm-small { top: 0; width: 90px; height: 36px; display: block; }
+.hm-nick span, .hm-small span { margin-top: 0; text-shadow: none; }
+.hm-edit { left: 146px; top: 12px; width: 16px; height: 16px; background-image: url(../assets/ui/online/icon_edit_8x8.png); background-size: 16px 16px; }
+.hm-snd, .hm-hlp { left: 10px; top: 8px; width: 20px; height: 20px; }
+.hm-snd { background-image: url(../assets/ui/boot_menu/icon_sound_10x10x2.png); background-size: 40px 20px; } .hm-snd.off { background-position: -20px 0; }
+.hm-hlp { background-image: url(../assets/ui/boot_menu/icon_help_10x10.png); background-size: 20px 20px; }
+/* 明日预告（H≥800 才显示）：贴 block_top − 12 */
+#hm-fc { position: absolute; left: 12px; bottom: 316px; width: 366px; height: 88px; z-index: 3; display: none; }
+#hm.hF #hm-fc { display: block; }
+.hm-fcbg { left: 0; top: 0; width: 366px; height: 88px; background-size: 366px 88px; }
+#hm-fc-w { left: 12px; top: 12px; width: 64px; height: 64px; }
+#hm-fc-t { left: 100px; top: 14px; font-weight: bold; } #hm-fc-s { left: 100px; top: 38px; color: #1F4F8F; }
+/* 页脚 */
+#hm-footer { position: absolute; left: 86px; bottom: 8px; width: 218px; height: 18px; z-index: 3; }
+#hm-footer i { left: 0; top: 0; width: 218px; height: 18px; border-style: solid; border-width: 6px; border-image: url(../assets/ui/boot_menu/footer_plate_9s_8x10.png) 3 fill / 6px stretch; }
+#hm-ver { position: absolute; left: 0; width: 218px; top: 4px; text-align: center; font: 10px/10px "FP10", "FP12", sans-serif; color: #E8E8F0; white-space: nowrap; }
+/* 加载卡（loading[H].card：贴屏底 36，高 188；块内 y 相对卡顶） */
+#hm-load { position: absolute; left: 12px; bottom: 36px; width: 366px; height: 188px; z-index: 4; }
+#ld-tire { left: 16px; top: 14px; width: 24px; height: 24px; background-image: url(../assets/ui/boot_menu/tire_spin_12x12x8.png); background-size: 192px 24px; animation: ldTire .48s steps(8) infinite; }
+@keyframes ldTire { from { background-position: 0 0; } to { background-position: -192px 0; } }
+#ld-name { left: 48px; top: 16px; font-weight: bold; }
+#ld-pct { right: 32px; top: 16px; font-weight: bold; color: #B9540A; }
+#ld-track { position: absolute; left: 12px; top: 44px; width: 342px; height: 36px; background: url(../assets/ui/boot_menu/progress_track_171x18.png) 0 0 / 342px 36px no-repeat; image-rendering: pixelated; }
+#hm #ld-trail { background-repeat: repeat-x; left: 8px; top: 4px; height: 28px; width: 0; background-image: url(../assets/ui/boot_menu/trail_tile_8x14.png); background-size: 16px 28px; background-repeat: repeat-x; }
+#ld-speed { left: 0; top: 8px; width: 32px; height: 20px; background-image: url(../assets/ui/boot_menu/runner_speed_16x10x3.png); background-size: 96px 20px; }
+#ld-car { left: 12px; top: 4px; width: 56px; height: 28px; background-image: url(../assets/ui/boot_menu/runner_car_28x14x3.png); background-size: 168px 28px; }
+#ld-stages { position: absolute; left: 0; top: 92px; width: 366px; height: 16px; }
+.ld-dot { top: 0; width: 16px; height: 16px; background-image: url(../assets/ui/boot_menu/stage_dot_8x8x3.png); background-size: 48px 16px; }
+#ld-stages .hm-t { top: 1px; color: #7F8AB0; }
+#ld-stages .hm-t.cur { color: #1D2B53; font-weight: bold; } #ld-stages .hm-t.done { color: #3FB34F; }
+#ld-div { left: 14px; top: 118px; width: 338px; height: 2px; background: #E3D5B0; }
+#ld-tip { position: absolute; left: 24px; top: 128px; width: 318px; height: 36px; text-align: center; font-size: 12px; line-height: 18px; color: #1D2B53; transition: opacity .22s; }
+#ld-tip.off { opacity: 0; }
+#ld-hint { left: 0; width: 366px; top: 168px; text-align: center; color: #9A8F72; }
+/* 进入顺序：加载页 → 首页（BOOT.done）。hm-boot：只有加载卡；hm-fin：卡下滑淡出 + 首页卡片错峰进入；其后 hm-ready */
+#hm.hm-boot .hm-in, #hm.hm-boot #hm-line { visibility: hidden; }
+#hm:not(.hm-boot):not(.hm-fin) #hm-load { display: none; }
+#hm.hm-fin #hm-load { pointer-events: none; animation: hmOut .28s ease-in both; }
+#hm.hm-fin .hm-in { animation: hmIn .22s ease-out both; animation-delay: var(--d, 0ms); }
+@keyframes hmOut { to { transform: translateY(24px); opacity: 0; } }
+@keyframes hmIn { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+#hm.hm-boot #hm-block, #hm.hm-boot #hm-fc { pointer-events: none; }
+/* 没有局外成长（?meta=0）：不画主卡与车队卡，三入口上移；没有联机（?online=0 / 初始化失败）：联机卡隐藏，车队 / 单机各占一半 */
+#hm.nometa #hm-main, #hm.nometa #btn-meta { display: none; }
+#hm.nometa .hm-lower { top: 0; } #hm.nometa #hm-block { height: 140px; } #hm.nometa #btn-start { left: 12px; width: 177px; } #hm.nometa #btn-online { left: 201px; width: 177px; }
+#hm.noonline #btn-online, #hm.noonline #nickChip { display: none; }
+#hm.noonline #btn-meta { width: 177px; } #hm.noonline #btn-start { left: 201px; width: 177px; }
+#hm.noonline.nometa #btn-start { left: 12px; width: 366px; }
+/* 联机子面板（online_sheet[H]：scrim + sheet 贴屏底 36，366×232） */
+#hm-ol { position: absolute; inset: 0; z-index: 8; }
+.hm-scrim { left: 0; top: 0; width: 100%; height: 100%; background: rgba(20, 26, 48, .58); pointer-events: auto !important; animation: hsFade .15s ease-out both; }
+#hm-sheet { position: absolute; left: 12px; bottom: 36px; width: 366px; height: 232px; animation: hsUp .18s ease-out both; }
+#hm-sheet .hm-bg { border-width: 10px 10px 12px 10px; border-image-source: url(../assets/ui/boot_menu/sheet_9s_16x16.png); border-image-slice: 5 5 6 5 fill; border-image-width: 10px 10px 12px 10px; }
+@keyframes hsFade { from { opacity: 0; } to { opacity: 1; } } @keyframes hsUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+#hs-close { left: 324px; top: 8px; width: 32px; height: 32px; background: url(../assets/ui/meta/btn_close_16x16x3.png) 0 0 / 96px 32px no-repeat !important; }
+#hs-close:active { background-position: -32px 0 !important; }
+.hs-or i { top: 116px; height: 2px; background: #E3D5B0; }
+#hs-boxes i { top: 128px; width: 54px; height: 48px; border-style: solid; border-width: 8px; border-image: url(../assets/ui/boot_menu/input_box_9s_12x12.png) 4 fill / 8px stretch; font: bold 24px/24px "FP12", sans-serif; text-align: center; color: #1D2B53; }
+#hs-boxes i.cur { filter: brightness(1.06); }
+#hs-code { position: absolute; left: 16px; top: 128px; width: 240px; height: 48px; opacity: 0; font-size: 16px; border: 0; padding: 0; background: none; text-transform: uppercase; }
+#hm-sheet .nbtn.hm-big { display: flex; }
+#hm-sheet .nbtn.hm-big:disabled span { color: #7A6F58; }
+#hm-sheet .nbtn.hm-big.blue span { text-shadow: -1px 0 #1D2B53, 1px 0 #1D2B53, 0 -1px #1D2B53, 0 1px #1D2B53, -1px -1px #1D2B53, 1px -1px #1D2B53, -1px 1px #1D2B53, 1px 1px #1D2B53; }
+@media (prefers-reduced-motion: reduce) { #ld-tire { animation: none; } #hm.hm-fin #hm-load, #hm.hm-fin .hm-in, .hm-scrim, #hm-sheet { animation-duration: .01s; animation-delay: 0s; } }

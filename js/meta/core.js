@@ -174,6 +174,7 @@ export class MetaCore {
     if (d.dateKey !== dk) { d.dateKey = dk; d.attempts = []; d.prep = null; d.pending = null; d.env = this.envFor(dk, this.s.league.tier); }
     return d;
   }
+  tomorrowEnv() { return this.envFor(dateKey(this.now() + 864e5, this.tz), this.s.league.tier); } // 首页「明日预告」（只读，不改存档）
   dailySeed(dk = this.today()) { return fnv1a(`${this.M.daily.seedSalt}|${dk}`) % 2147483647; }
   theme(wk = this.week()) {
     const L = this.M.league; if (!L.themesEnabled) return L.themes[0];

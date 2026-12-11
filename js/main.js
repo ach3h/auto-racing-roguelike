@@ -13,6 +13,8 @@ import { Tutorial, tutorialVars } from './ui/tutorial.js';
 import { Online } from './ui/online.js';
 import { webPlatform } from './net/platform.js';
 import { MetaUI } from './ui/meta.js';
+import { BOOT } from './ui/boot.js';
+import { HOME } from './ui/home.js';
 import { buildRaceConfig, install as metaInstall } from './meta/patch.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +25,7 @@ const PLAT = webPlatform(); // v2.0：本地存储一律走平台层（ar.best /
 let META = null;
 let OL = null, CFG, R, ART, TRACK, sfx = new Sfx(), ICON_IMGS = {}, UIIMG = {};
 const TIRE_NAME = { S: '软', M: '中', H: '硬' };
+BOOT.start(); // 启动加载页（index.html #hm-load）：boot() 各步骤用 BOOT.stage(id, ratio) 汇报进度，showTitle() 之后 BOOT.done()
 
 // ---------- 布局：390 基准，9:16–9:21 等比缩放 ----------
 function layout() {
@@ -32,6 +35,7 @@ function layout() {
   const app = $('app');
   app.style.height = H + 'px'; app.style.transform = `scale(${scale})`;
   app.style.setProperty('--stage-k', Math.min(1, H / 844).toFixed(4));
+  HOME.place(H);
   const raceH = H - 338;
   $('race').style.height = raceH + 'px';
   const wc = $('world'); wc.style.height = raceH + 'px';
@@ -71,7 +75,6 @@ function injectArtCss(A) {
   if (ui.bar_countdown_fill) css.push(`.art #timerBar i{background:url(${ui.bar_countdown_fill.src}) 0 0/100% 100%}`);
   if (ui.bar_wear_ok) css.push(`.art #wearBar i{background:url(${ui.bar_wear_ok.src}) 0 0/100% 100%}.art #wearBar.y i{background:url(${ui.bar_wear_warn.src}) 0 0/100% 100%}.art #wearBar.r i{background:url(${ui.bar_wear_cliff.src}) 0 0/100% 100%}`);
   if (ui.topbar) css.push(`.art #topbar{background:url(${ui.topbar.src}) 0 0/100% 100%}`);
-  if (ui.screen_title_art) root.push(`--art-title:url(${new URL(ui.screen_title_art.src, location.href).href})`);
   if (ui.screen_result_art) root.push(`--art-result:url(${new URL(ui.screen_result_art.src, location.href).href})`);
   if (A.icons.coin_16) css.push(`#coin{background-image:url(${A.icons.coin_16})}`);
   css.unshift(`:root{${root.join(';')}}`);
@@ -92,40 +95,50 @@ function injectV13Css(V) {
   const bg = (a) => `background-image:url(${a.src});background-size:${a.w * (a.src.includes('_x2_') ? 1 : 2) * a.frames}px ${a.h * (a.src.includes('_x2_') ? 1 : 2)}px;`;
   const css = [];
   if (V.gantry4 && V.btn_launch) { css.push(`body.v13art #lights{${bg(V.gantry4)}} body.v13art #btn-launch{${bg(V.btn_launch)}}`); document.body.classList.add('v13art'); }
-  if (V.logo) { css.push(`body.v13logo #logoArt{${bg(V.logo)}}`); if (V.tagline_plate) css.push(`body.v13logo #taglinePlate{background-image:url(${V.tagline_plate.src})}`); document.body.classList.add('v13logo'); }
   if (V.btn_pitstop && V.banner_pit && V.num_pit) { css.push(`body.v13pit #btn-tyre{${bg(V.btn_pitstop)}} body.v13pit #pitWarn{${bg(V.banner_pit)}} body.v13pit #pitWarnNum{${bg(V.num_pit)}}` + (V.num_pit_pop ? ` body.v13pit #pitWarnNum.pop{${bg(V.num_pit_pop)}}` : '')); document.body.classList.add('v13pit'); }
   const st = document.createElement('style'); st.id = 'v13-css'; st.textContent = css.join('\n'); document.head.appendChild(st);
 }
 // ---------- 启动 ----------
 async function boot() {
   CFG = await loadConfig(browserFetchJson);
+  BOOT.stage('config', 0.25);
   // 默认 = game.json（规格 v1.2 §12.1）+ config/balance.json 开发调参层；?balance=spec 不叠加 = 纯规格数值
   if (Q.get('balance') !== 'spec') { try { applyBalance(CFG, await browserFetchJson('config/balance.json')); } catch (e) { /* 可选 */ } }
   try { prepareConfig(CFG); } catch (e) { showConfigError(e); throw e; }
+  BOOT.stage('config', 0.5);
   for (const w of CFG._validation.warnings) console.warn('[config] ' + w);
   try { CFG.tutorial = await browserFetchJson('config/tutorial.json'); } catch (e) { CFG.tutorial = null; console.warn('[config] tutorial.json 加载失败，教程关闭'); }
+  BOOT.stage('config', 0.75);
   injectArtCss(CFG.assets);
   injectV13Css(CFG.assets.v13ui);
-  try { await Promise.race([document.fonts.load('12px FP12'), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
-  await preloadAll(CFG.assets);
+  BOOT.stage('config', 1);
+  try { await Promise.race([Promise.all([document.fonts.load('12px FP12'), document.fonts.load('10px FP10')]), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {} // 字体阶段超时 1500 ms 放行
+  BOOT.stage('font', 1);
+  await preloadAll(CFG.assets, (d, t) => BOOT.stage('art', 0.85 * d / t)); // 图片数 × 0.85
   ART = await loadArt(CFG.assets);
   if (CFG.assets.track && CFG.assets.track.props) { try { ART.track.props = await browserFetchJson(CFG.assets.track.props); } catch (e) { ART.track.props = null; } }
-  document.body.classList.add('ready'); $('btn-start').textContent = '开始比赛';
+  BOOT.stage('art', 0.9);
   for (const k in CFG.assets.v13ui || {}) if (CFG.assets.v13ui[k].src) UIIMG[k] = await loadImage(CFG.assets.v13ui[k].src);
   for (const k in CFG.assets.icons) if (k.startsWith('ai_')) ICON_IMGS[k.slice(3)] = await loadImage(CFG.assets.icons[k]);
+  BOOT.stage('art', 0.95);
   TRACK = new Track(CFG.track);
   R = new Renderer($('world'), CFG, ART, Object.fromEntries(Object.entries(ICON_IMGS).map(([k, v]) => ['ai_' + k, v])));
+  BOOT.stage('art', 1);
   layout(); window.addEventListener('resize', layout);
   if (Q.get('export') === 'track') return exportTrack();
   bindUI(); window.__game = S; // 自检脚本读取比赛状态（只读）
   // v1.4 联机（D23）：菜单 / 加入 / 大厅 / 赛中网络 UI / 结算；单机流程不经过这里
   if (Q.get('online') !== '0') { try { OL = new Online({ CFG, R, ART, S, sfx, show, showTitle, startNetRace, endNetRace, handleEvents: (ev) => { R.handleEvents(ev); onEvents(ev); }, imgFloat, banner, fmt }); await OL.init(); window.__online = OL; } catch (e) { console.error('[online] 初始化失败', e); OL = null; } }
+  BOOT.stage('online_meta', 0.5); // 联机 / 局外初始化失败（上面的 try/catch）也算该步完成，不卡进度
   // v2.0 局外成长（车队 / 每日挑战 / 联赛）：?meta=0 关闭
   if (Q.get('meta') !== '0') { try { META = await new MetaUI({ CFG, TRACK, Q, $, platform: PLAT, show, showTitle, startMetaRace: (tk) => { S.metaTk = tk; startPrerace(); } }).init(); window.__meta = META; } catch (e) { console.error('[meta] 初始化失败', e); META = null; if ($('btn-meta')) $('btn-meta').classList.add('hidden'); } } else if ($('btn-meta')) $('btn-meta').classList.add('hidden'); // ?meta=0：隐藏入口，回到 v1.4 标题
+  BOOT.stage('online_meta', 1);
   if (DEBUG) buildDebug();
+  HOME.init({ CFG, sfx, getMETA: () => META, getOL: () => OL, best });
   showTitle();
-  document.body.classList.add('booted'); // 启动画面（css/online.css）→ 最终菜单：只淡入新出现的内容
-  if (Q.get('autostart') === '1') { startPrerace(); startRace(); }
+  const auto = Q.get('autostart') === '1';
+  BOOT.done({ instant: auto }); // 完成序列（停 150 ms → 车冲线 → 首页卡片错峰进入，至少显示 700 ms）结束时加 body.booted
+  if (auto) { startPrerace(); startRace(); }
   requestAnimationFrame(loop);
 }
 // ---------- 屏幕 ----------
@@ -143,8 +156,7 @@ function endNetRace() { S.net = null; }
 function best() { try { return JSON.parse(PLAT.storage.get('ar.best') || 'null'); } catch (e) { return null; } }
 function showTitle() {
   S.screen = 'title'; show('screen-title');
-  const b = best();
-  $('best-record').innerHTML = b ? `<span>最好名次 P${b.pos}</span><span>最快圈 ${fmt(b.fastest)}</span>` : '<span>还没有比赛记录</span>'; // 两行，顶 y=711 / 728
+  HOME.refresh(); // 首页卡片内容（今日挑战 / 席位 / 单机最佳 / 声音）
   // 标题背景：一场 AI 演示赛
   newRace({ seed: 7, demo: true });
 }
@@ -270,7 +282,7 @@ function bindUI() {
   }, true);
   tap($('tireBtns'), (e) => { const b = e.target.closest('button'); if (b) act({ type: 'tire', c: b.dataset.t }); });
   tap($('standings'), () => $('standings').classList.toggle('collapsed'));
-  const snd = () => { sfx.setOn(!sfx.on); $('btn-sound').textContent = sfx.on ? '🔊' : '🔈'; $('btn-sound2').textContent = '声音：' + (sfx.on ? '开' : '关'); };
+  const snd = () => { sfx.setOn(!sfx.on); $('btn-sound').textContent = sfx.on ? '🔊' : '🔈'; HOME.refreshSound(); };
   tap($('btn-sound'), snd); tap($('btn-sound2'), snd);
   // 技能：点击释放；长按 450ms 显示说明（不释放）
   let lp = null, lpFired = false;

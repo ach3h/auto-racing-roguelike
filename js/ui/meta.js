@@ -103,7 +103,7 @@ export class MetaUI {
   open(tab) { if (tab) this.tab = tab; this.sheet = null; this.mc.rollDay(); this.persist(); this.show('screen-meta'); document.body.classList.add('meta-on'); this.render(); if (this.mc.s.pendingSettle) this.showSettle(); else this.tipOnce(); }
   tipOnce() { try { const st = this.platform && this.platform.storage; if (!st || st.get('ar.ostip')) return; st.set('ar.ostip', '1'); this.toast('点车手卡进入详情：训练 / 突破券 / 技能槽'); } catch (e) {} }
   close() { document.body.classList.remove('meta-on'); }
-  toast(t, bad) { const el = document.createElement('div'); el.className = 'mtoast' + (bad ? ' bad' : ''); el.textContent = t; this.root.appendChild(el); setTimeout(() => el.remove(), 1600); }
+  toast(t, bad) { const el = document.createElement('div'); el.className = 'mtoast' + (bad ? ' bad' : ''); el.textContent = t; (this.visible() ? this.root : this.$('app')).appendChild(el); setTimeout(() => el.remove(), 1600); } // 首页直接开始挑战时局外页是藏着的 → 提示挂在 #app 上
   act(r, okMsg) { if (!r.ok) this.toast(r.err, true); else if (okMsg) this.toast(okMsg); this.persist(); this.render(); return r; }
 
   // ---------- 渲染 ----------
@@ -208,7 +208,7 @@ export class MetaUI {
     h += fcard(12, 272, 366, 76) + tx('今日挑战', 24, 278, { b: 1, s: 12 }) + InfoBtn('daily', 76, 273) + tx(`${this.CFG.game.race.laps || 25} 圈`, 160, 280, { w: 80, al: 'right', c: '#7A6F58' });
     [['第1次', 0], ['第2次', 2], ['练习', 3]].forEach(([n, f0], i) => { const st = used > i ? '已用' : i === 1 ? '广告' : ''; h += px(`${U}icon_attempt_12x12x5.png`, 12 + i * 76 + 26, 300, 24, 24, 5, used > i ? 1 : f0) + tx(`${n}${st ? ' ' + st : ''}`, 12 + i * 76, 328, { w: 76, al: 'center', c: '#7A6F58' }); });
     h += nbtn('orange', info.needAd ? '看广告 · 开始' : info.prize ? '开始挑战' : '练习赛', 248, 290, 122, 'data-a="start"');
-    // 席位：板凳 4 × 2（87×50，间距 6）；出战车手不在板凳里；空位 → 星探；未扩建 → 商店设施；满 8 席时第 8 格写「席位已满」
+    // 席位：板凳 4 × 2（87×50，间距 6）；出战车手不在板凳里；空位 → 星探；未扩建 → 商店设施；满 8 席（roster = 8）时第 8 格写「席位已满」（「+」下方），未满不画
     const bench = s.team.roster.filter((x) => x.id !== r.id), maxS = this.M.seats.max;
     h += tx(`车队席位 ${s.team.roster.length} / ${s.team.seats}`, 12, 358, { b: 1, s: 12 }) + tx('点车手 → 详情 / 换出战', 178, 360, { w: 200, al: 'right', c: '#7A6F58' });
     for (let i = 0; i < 8; i++) {
@@ -216,7 +216,8 @@ export class MetaUI {
       if (i < bench.length) h += BenchCell(bench[i], mc.def(bench[i].id).grade, x, y);
       else if (i < s.team.seats - 1) h += `<button class="bench empty" data-tab="scout" aria-label="空席位：去星探" style="left:${x}px;top:${y}px;width:87px;height:50px">${px(`${U}bench_cell_empty_44x25.png`, 0, 0, 87, 50)}</button>`;
       else if (s.team.seats < maxS) h += `<button class="bench lockd" data-a="gofac" aria-label="未扩建席位：去商店扩建" style="left:${x}px;top:${y}px;width:87px;height:50px">${px(`${U}bench_cell_empty_44x25.png`, 0, 0, 87, 50, 1, 0, 'dim')}${px(`${U}icon_lock_12x12x2.png`, 31, 13, 24, 24, 2, 0)}</button>`;
-      else h += px(`${U}bench_cell_empty_44x25.png`, x, y, 87, 50, 1, 0, 'nofill') + tx('席位已满', x, y + 18, { w: 87, al: 'center', c: '#7A6F58' });
+      else if (s.team.roster.length >= s.team.seats) h += px(`${U}bench_cell_empty_44x25.png`, x, y, 87, 50, 1, 0, 'dim nofill') + tx('席位已满', x, y + 35, { w: 87, al: 'center', s: 10, c: '#7A6F58' });  // X-52：仅真满 8/8 才写；字放在「+」下方不重叠（原 y+18 压在「+」上）
+      // 未满（如 6/8）：第 8 格是出战车手占的席位，不画（只有可用的空席才画「+」）
     }
     return this.page(h);
   }

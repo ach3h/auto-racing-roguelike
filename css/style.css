@@ -122,7 +122,6 @@ button:disabled { opacity: .45; cursor: default; }
 .logo { font-size: 36px; line-height: 40px; color: var(--main); text-shadow: 3px 3px 0 var(--line); margin: 8px 0; }
 .logo span { font-size: 48px; }
 .subtitle { color: var(--muted); margin-bottom: 10px; }
-#best-record { margin: 10px 0; min-height: 14px; }
 .title-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 .credits { margin-top: 12px; color: var(--muted); font-size: 10px; font-family: "FP10","FP12",sans-serif; }
 .pr-box h2 { font-size: 12px; font-weight: normal; margin: 0 0 8px; }
@@ -188,19 +187,10 @@ body.tut-on.tut-launch #launchPanel:not(.hidden) { display: block !important; }
 
 /* 标题 / 结算：美术层 195×422（×2 = 390×844），文字按美术层坐标叠加；高度不足 844 时整体等比缩小居中 */
 .stage { position: absolute; left: 50%; top: 50%; width: 390px; height: 844px; transform: translate(-50%, -50%) scale(var(--stage-k, 1)); background-size: 100% 100%; image-rendering: pixelated; }
-#screen-title, #screen-result { background: var(--bg); }
-.art #title-stage { background-image: var(--art-title); } .art #result-stage { background-image: var(--art-result); }
-#title-stage .logo { position: absolute; left: 30px; top: 198px; width: 330px; text-align: center; font-size: 30px; line-height: 32px; color: var(--main); text-shadow: 2px 2px 0 var(--line); font-family: "FP12", sans-serif; }
-#title-stage .logo span { display: block; font-size: 36px; line-height: 40px; }
-#title-stage .subtitle { font-size: 12px; line-height: 14px; color: var(--ink); text-shadow: none; margin-top: 6px; }
+#screen-result { background: var(--bg); }
+.art #result-stage { background-image: var(--art-result); }
 .art-btn { position: absolute; background: var(--main); color: #fff; border: 2px solid var(--line); font-family: "FP12", sans-serif; cursor: pointer; }
 .art .art-btn { background: transparent; border: 0; box-shadow: none; }
-.art-btn.big { left: 80px; top: 580px; width: 230px; height: 48px; font-size: 24px; text-shadow: 2px 2px 0 #b9540a; }
-.art-btn.small { top: 644px; width: 110px; height: 32px; color: var(--ink); font-size: 12px; background: #cdc3a8; }
-.art .art-btn.small { background: transparent; }
-.art-btn.s1 { left: 80px; } .art-btn.s2 { left: 200px; }
-#best-record { position: absolute; left: 0; right: 0; top: 708px; height: 36px; line-height: 36px; text-align: center; color: #fff1d8; font-size: 12px; margin: 0; }
-#title-stage .credits { position: absolute; left: 0; right: 0; top: 814px; text-align: center; color: #fff1d8; font-size: 12px; line-height: 14px; font-family: "FP12", sans-serif; text-shadow: 1px 1px 0 #000; }
 #confetti { position: absolute; left: 0; top: 0; width: 390px; height: 844px; pointer-events: none; image-rendering: pixelated; }
 #res-title { position: absolute; left: 0; right: 0; top: 0; height: 46px; line-height: 46px; text-align: center; color: #ffd23a; font-size: 24px; font-family: "FP12", sans-serif; text-shadow: 2px 2px 0 #000; }
 #res-podium { position: absolute; left: 0; top: 0; width: 390px; height: 400px; pointer-events: none; }
@@ -217,7 +207,6 @@ body.tut-on.tut-launch #launchPanel:not(.hidden) { display: block !important; }
 .art .art-btn.res-b { background: transparent; }
 .art .slot { height: 44px; padding: 0 2px; }
 .art .slot .sl { line-height: 12px; } .art .slot .pn { line-height: 14px; font-size: 12px; } .art .slot .lv { top: 0; right: 1px; } .art .slot .bb { display: none; }
-body:not(.ready) #btn-start { pointer-events: none; opacity: .7; }
 #duel { position: absolute; right: 4px; top: 74px; padding: 1px 8px; transition: opacity .5s linear; background: var(--bad); color: #fff; font-size: 12px; border: 2px solid var(--line); z-index: 4; pointer-events: none; animation: duelPulse .4s steps(2) infinite; }
 @keyframes duelPulse { 50% { transform: scale(1.08); } }
 #duel.off { opacity: 0; animation: none; }
@@ -276,10 +265,6 @@ body.v13art #launchReact { position: absolute; left: 0; right: 0; top: 128px; fo
 body.v13art #lights { background: none; border: 0; padding: 0; left: 106px; top: 48px; transform: none; width: 176px; height: 48px; background-repeat: no-repeat; image-rendering: pixelated; }
 body.v13art #lights i { display: none; }
 
-/* v1.3 Logo A（logo_A_x2 380×84，art y=64 = 逻辑 128，水平居中）；标题美术层仍烘有奶油面板（art y≈93–150），副标题放进面板 */
-#logoArt { display: none; }
-body.v13logo #logoArt { display: block; position: absolute; left: 5px; top: 128px; width: 380px; height: 84px; background-repeat: no-repeat; image-rendering: pixelated; z-index: 2; }
-body.v13logo #title-stage .logo { top: 236px; } body.v13logo #title-stage .logo .lt { display: none; }
 /* A17「即将进站」横幅 art (22,56) = 逻辑 (44,112)：0.12 s ease-out 从 y=52 滑入，1.38 s 起 0.12 s ease-in 收起，1.50 s 完全移出；数字 num_pit 帧 0「3」1「2」2「1」贴在横幅内 (116,3)×2，每 0.5 s 一个，换数字时先显示 num_pit_countdown_pop 闪白帧约 0.04 s（不缩放） */
 #pitWarnNum { display: none; }
 body.v13pit #pitWarn { left: 44px; top: 112px; transform: none; width: 302px; height: 52px; padding: 0; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: pwIn 0.12s ease-out; }
@@ -292,16 +277,6 @@ body.v13pit #pitWarnNum { display: block; position: absolute; left: 232px; top: 
 body.v13pit #btn-tyre { color: transparent; font-size: 0; text-shadow: none; border: 0; box-shadow: none; background-color: transparent; background-repeat: no-repeat; image-rendering: pixelated; animation: none; }
 body.v13pit #btn-tyre:active, body.v13pit #btn-tyre.pressed { transform: none; }
 
-/* v1.3 标题页（title_layout.json，逻辑坐标）：底图 screen_title_art_v13；Logo (4,128) 380×84；副标语底条 (74,224) 242×28，字 12px #FFF1D8 顶 y=232；
-   按钮字中心 开始比赛 (195,604)、左 (135,662)、右 (255,662)（与原槽位一致）；记录两行顶 y=711 / 728；页脚顶 y=820 */
-#taglinePlate { display: none; }
-body.v13logo #logoArt { left: 4px; top: 128px; }
-body.v13logo #taglinePlate { display: block; position: absolute; left: 74px; top: 224px; width: 242px; height: 28px; background-repeat: no-repeat; background-size: 242px 28px; image-rendering: pixelated; }
-body.v13logo #title-stage .logo { left: 0; top: 232px; width: 390px; font-size: 12px; line-height: 12px; }
-body.v13logo #title-stage .subtitle { margin: 0; color: #fff1d8; font-size: 12px; line-height: 12px; text-shadow: none; }
-body.v13logo #best-record { top: 711px; height: auto; line-height: 17px; }
-body.v13logo #best-record span { display: block; height: 17px; }
-body.v13logo #title-stage .credits { top: 820px; line-height: 10px; }
 #pitWarn, #gaps, #lights, #mini, #floaters, #zonehint { pointer-events: none; } /* 纯展示层不吃点击 */
 
 /* 王牌触发飘字（Y-33）：图标 icon_ace_proc_16x16（显示 32×32）+ 王牌名 12px 金字藏青描边，上飘 24 px、0.9 s 淡出 */

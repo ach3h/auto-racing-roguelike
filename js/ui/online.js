@@ -20,7 +20,7 @@ export class Online {
     this.client = null; this.view = null; this.pending = null; this.err = null; this.code = ''; this.tags = []; this.opp = null; this.resultAt = 0; this.resultShown = false;
     this.cid = this.P.storage.get('ar.cid') || (() => { const c = 'c' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); this.P.storage.set('ar.cid', c); return c; })();
     this.nick = cleanNick(this.P.storage.get('ar.nick') || ('车手' + (100 + Math.floor(Math.random() * 900))), G.CFG.game.net.nickMaxChars ?? 8);
-    this.enabled = G.CFG.game.net && G.CFG.game.net.enabled !== false && !!this.A.btn_menu_create;
+    this.enabled = G.CFG.game.net && G.CFG.game.net.enabled !== false && !!this.A.btn_join_go;
   }
   async init() {
     if (!this.enabled) return;
@@ -57,16 +57,12 @@ export class Online {
   }
   toast(t, ms = 1600) { const e = $('ol-toast'); e.textContent = t; e.classList.remove('hidden'); clearTimeout(this.toastT); this.toastT = setTimeout(() => e.classList.add('hidden'), ms); }
   // ---------- 菜单（A18） ----------
-  initMenu() {
-    document.body.classList.add('olmenu'); $('btn-create').classList.remove('hidden'); $('btn-join').classList.remove('hidden'); $('nickChip').classList.remove('hidden');
-    if (this.A.screen_title_online_art) $('title-stage').style.backgroundImage = `url(${this.A.screen_title_online_art.src})`;
+  initMenu() { // v2.0 A35：菜单已并入首页（index.html #hm / js/ui/home.js）；这里只剩昵称条和联机屏底图
+    document.body.classList.add('olmenu');
     if (this.A.screen_online_bg_art) $('online-stage').style.backgroundImage = `url(${this.A.screen_online_bg_art.src})`;
-    this.btn($('btn-start'), 'btn_menu_solo', 0, 2); this.btn($('btn-create'), 'btn_menu_create', 0, 2); this.btn($('btn-join'), 'btn_menu_join', 0, 2);
-    $('btn-start').setAttribute('aria-label', '单机'); $('btn-create').setAttribute('aria-label', '创建房间'); $('btn-join').setAttribute('aria-label', '加入房间');
-    this.nine($('nickChip'), 'chip_nickname_9s'); this.spr($('nickChip').querySelector('i'), 'icon_edit');
     this.renderNick();
   }
-  renderNick() { $('nickChip').querySelector('span').textContent = '昵称：' + this.nick; }
+  renderNick() { $('nickChip').querySelector('span').textContent = this.nick; }
   editNick() {
     const v = window.prompt(`输入昵称（最多 ${this.G.CFG.game.net.nickMaxChars ?? 8} 个字）`, this.nick);
     if (v == null) return;
@@ -80,8 +76,6 @@ export class Online {
     document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button[data-k]'); if (b && !b.disabled && this.A[b.dataset.k] && this.A[b.dataset.k].frames > 1) { this.spr(b, b.dataset.k, (+b.dataset.base || 0) + 1); this.pressed = b; } }, true);
     const up = () => { const b = this.pressed; if (b) { this.pressed = null; this.spr(b, b.dataset.k, b.disabled && b._dis != null ? b._dis : +b.dataset.base || 0); } };
     document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
-    tap($('btn-create'), () => this.create());
-    tap($('btn-join'), () => this.openJoin(''));
     tap($('nickChip'), () => this.editNick());
     document.querySelectorAll('#screen-online .ol-back').forEach((b) => { this.btn(b, b.dataset.k); tap(b, () => this.back()); });
     const inp = $('ol-codeIn');
