@@ -82,7 +82,7 @@
     "rankMode": "points", "upLine": 104, "downLine": 80, "protectSeasons": 1,
     "seasonCashPerPoint": 12,
     "rewards": { "scoutAt": 90, "scoutAtUp": 105, "promoteScout": 1, "promoteBreakthrough": 1, "everySeasonsBreakthrough": 4, "l1BreakthroughAt": 100 },
-    "stars": { "oneAt": 105, "twoAt": 115, "legendAt": 5, "monthlySoftReset": true },
+    "stars": { "lines": [80, 90, 100, 105, 112], "legendAt": 10, "legendKeepAt": 5, "fiveStarScout": 1, "monthlySoftReset": true },
     "trackRotation": "lite",
     "rotationLaps": [25, 22, 25, 20],
     "teams": [
@@ -107,5 +107,11 @@
       { "id": "comeback", "name": "逆袭周", "weight": 1, "growthDelta": -0.05, "randomGrid": true, "gridRange": [1, 10] }
     ],
     "themesEnabled": true
+  },
+  "aceScale": {"lvMax": 50, "min": 0.8, "max": 1.0},
+  "aces": {
+    "DR028": {"kind": "tyre", "v": {"cut": 0.21, "extra": 0.1}, "name": "胎纹大师", "desc": "轮胎磨损造成的圈速损失 −21%（热天 / 磨胎周 −31%）", "driver": "沙漏", "short": "磨胎掉速 -21%"},
+    "DR029": {"kind": "weather", "v": {"rain": {"speed": 0.02, "ob": 0.01, "errCut": 1.0}, "overcast": {"speed": 0.008}, "cold": {"speed": 0.012, "warmCut": 0.6}, "hot": {"speed": 0.012}, "themeExtra": 0.008}, "name": "风雨无阻", "desc": "雨 / 阴 / 冷 / 热天圈速加成（雨 −0.020 s/圈…），雨天不再失误、雨天超车 +1%、冷天升温惩罚 −60%", "driver": "雨燕", "short": "雨阴冷热都更快"},
+    "DR030": {"kind": "closer", "v": {"laps": 5, "atk": 14, "stat": 3, "huntGap": 0.3, "hunt": 8, "huntTheme": 5}, "name": "终盘猎手", "desc": "最后 5 圈 ATK +14、三项速度 +3；与前车间隔 ≤0.30 s 时 ATK +8（超车周 +13）", "driver": "夜枭", "short": "最后 5 圈 ATK +14"}
   }
 }

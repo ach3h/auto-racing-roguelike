@@ -3,6 +3,10 @@
 // （玩家 stats 加成、被动技能事件钩子、雨天失误、冷天升温、中途变天、赛前准备）。standardCar / token == null → 原配置原样返回，
 // 不安装任何钩子 ⇒ 与 v1.4 逐位一致（联机 / 自由赛 / 教程一律标准车，§12）。
 import { fnv1a, mulberry, clone } from './util.js';
+import { tireLoss } from '../core/tires.js';
+
+// 王牌强度系数（§6.5 ACE-03）：AX = min + (max − min) × (Lv − 1) / (lvMax − 1)，Lv1 = 0.8、Lv50 = 1.0；超出范围夹紧
+export function aceFactor(M, lv) { const S = M.aceScale; return S.min + (S.max - S.min) * Math.max(0, Math.min(1, (lv - 1) / (S.lvMax - 1))); }
 
 export function driverBonus(M, G, tk) {
   const C = M.cap, E = G.environment, loss = M.economy.statLoss, st = tk.driver.stats.map((v) => Math.min(100, v) / 100 * loss);
@@ -71,6 +75,10 @@ export function install(race, M, tk) {
   const V = (id) => M.skills.list.find((k) => k.id === id).v;
   const p = race.player, S0 = race.me, st0 = race.stats.bind(race), mem = { follow: 0, pitLap: -99, last: {}, l1: false, l2: false, seen: {}, warm: {}, changed: false, warned: false };
   const rnd = mulberry(fnv1a(`meta|${race.seed}|${tk.id || ''}`)); // 失误 / 零件包：独立流，不动引擎随机流
+  // ===== 王牌技能（v2.0d 原型）：tk.ace = { id: 'DR028', lv } ；M.aces[id] 配置；只改玩家侧、不改 core =====
+  const aceTk = tk.ace || (tk.driver && M.aces && M.aces[tk.driver.id] ? { id: tk.driver.id, lv: tk.driver.lv } : null); // 正式接入：只看出战车手的 id / 等级，不需要新增 token 字段
+  const ACE = aceTk && M.aces && M.aces[aceTk.id], AX = ACE ? aceFactor(M, aceTk.lv) : 0;
+  const aw = tk.env?.weather, at = tk.env?.temp, aTheme = tk.theme;
   if (SK.PS08) S0.build.mods.wearMul *= 1 - V('PS08').wear * SK.PS08;
   race.stats = (c) => {
     const o = st0(c); if (!c.isPlayer) return o;
@@ -79,6 +87,7 @@ export function install(race, M, tk) {
     if (SK.PS09 && c.stops > 0 && c.lapsDone >= mem.pitLap && c.lapsDone - mem.pitLap < V('PS09').laps) { const v = V('PS09').stat * SK.PS09; o.TOP += v; o.COR += v; o.ACC += v; }
     if (SK.PS10 && c.lapsDone >= race.laps - V('PS10').laps) { const v = V('PS10').stat * SK.PS10; o.TOP += v; o.COR += v; o.ACC += v; o.ATK += V('PS10').atk * SK.PS10; }
     if (SK.PS12 && c.pos >= V('PS12').pos) o.ATK += V('PS12').atk * SK.PS12;
+    if (ACE && ACE.kind === 'closer') { const v = ACE.v; if (race.phase === 'race') { const on = c.lapsDone >= race.laps - v.laps; if (on) aceProc('last'); const hg = c.gapAhead <= v.huntGap && !c.inPit; if (hg && !mem.huntOn && race.raceT - (mem.huntAt ?? -99) > 30) { mem.huntAt = race.raceT; race.emit({ type: 'meta', ace: aceTk.id, text: ACE.name }); } mem.huntOn = hg; } if (c.lapsDone >= race.laps - v.laps) { o.ATK += v.atk * AX; o.TOP += v.stat * AX; o.COR += v.stat * AX; o.ACC += v.stat * AX; } if (c.gapAhead <= v.huntGap && !c.inPit) o.ATK += (v.hunt + (aTheme === 'overtake' ? v.huntTheme : 0)) * AX; }
     return o;
   };
   // 起步补偿（LCH）：真人按键的反应时间减 B.LCH（等价于判定窗口放宽，§7.1）
@@ -90,7 +99,14 @@ export function install(race, M, tk) {
   const cd = (id, t, sec) => { if (t - (mem.last[id] ?? -99) <= sec) return false; mem.last[id] = t; return true; };
   const buff = (c, id, effects, t, extra = {}) => c.buffs.push({ id, name: extra.name, effects, t, max: t, dist: extra.dist ?? null, src: 'drv' });
   const fly = (id) => race.emit({ type: 'meta', skill: id, text: M.skills.list.find((k) => k.id === id).name });
+  let aceOn = false;
+  const aceProc = (key) => { if (ACE && !mem.aceFx?.[key]) { (mem.aceFx = mem.aceFx || {})[key] = true; race.emit({ type: 'meta', ace: aceTk.id, text: ACE.name }); } }; // 王牌触发飘字：条件由假变真播一次（Y-33）；按 key 只播一次的由调用方复位
+  const aceW = ACE && ACE.kind === 'weather' ? (aw === 'rain' ? ACE.v.rain : null) : null, aceT = ACE && ACE.kind === 'weather' ? (at === 'cold' ? ACE.v.cold : at === 'hot' ? ACE.v.hot : null) : null;
   const hook = (ev) => {
+    if (ACE && ACE.kind === 'weather' && !aceOn && race.phase === 'race') { aceOn = true; const v = ACE.v; let x = 0; if (aw === 'rain') x += v.rain.speed; else if (aw === 'overcast') x += v.overcast.speed; if (at === 'cold') x += v.cold.speed; if (at === 'hot') x += v.hot.speed; if (aTheme === 'rain' || aTheme === 'cold' || aTheme === 'hot') x += v.themeExtra; x *= AX; if (x > 0) { buff(p, 'ACE', [{ key: 'lapTimeDelta', value: -x }], null); aceProc('on'); } if (aw === 'rain' && v.rain.ob) buff(p, 'ACE2', [{ key: 'overtakeBonus', value: v.rain.ob * AX }], null); }
+    if (ACE && ACE.kind === 'tyre' && race.phase === 'race') { // 胎纹大师：把玩家当前的“轮胎圈速损失”砍掉一部分（每帧重算，permanent lapTimeDelta 增益）
+      const v = ACE.v; if (!mem.tb) { aceProc('on'); mem.tb = { key: 'lapTimeDelta', value: 0 }; p.buffs.push({ id: 'ACE', effects: [mem.tb], t: null, max: null, dist: null, src: 'drv' }); }
+      const L0 = Math.max(0, tireLoss(G.tires, p.compound, p.lapStartWear, S0.build.mods.cliffMul)), cut = (v.cut + ((at === 'hot' || aTheme === 'wear') ? v.extra : 0)) * AX; mem.tb.value = -cut * L0; }
     const t = race.raceT, err = (W[mem.changed ? 'rain' : tk.env?.weather] || {}).error;
     // 引擎只对玩家调 tickBuffs（race.js:823）→ AI 身上 src:'drv' 的临时增益（WARM / ERR）永不过期（P-02）。这里补上，只动 AI 的 drv 增益，不改 core
     { const L = race.L, ld = mem.lastDist || (mem.lastDist = {});
@@ -103,13 +119,13 @@ export function install(race, M, tk) {
       } }
     for (const c of race.cars) {
       const prev = mem.seen[c.idx] ?? 0; if (c.lapsDone <= prev) continue; mem.seen[c.idx] = c.lapsDone;
-      if (err && !c.finished && c.lapsDone >= 1) { const pr = c.isPlayer ? err.perLapBase * (1 - err.tyrReduce * Math.min(100, race.stats(c).TYR) / 100) : err.aiPerLap; if (rnd() < pr) { buff(c, 'ERR', [{ key: 'speedMul', value: 0.9 }], err.lossSec * 10); if (c.isPlayer) race.emit({ type: 'meta', text: '雨天失误！' }); } }
+      if (err && !c.finished && c.lapsDone >= 1) { const pr = c.isPlayer ? (ACE && ACE.kind === 'weather' ? err.perLapBase * (1 - ACE.v.rain.errCut * AX) : err.perLapBase) * (1 - err.tyrReduce * Math.min(100, race.stats(c).TYR) / 100) : err.aiPerLap; if (rnd() < pr) { buff(c, 'ERR', [{ key: 'speedMul', value: 0.9 }], err.lossSec * 10); if (c.isPlayer) race.emit({ type: 'meta', text: '雨天失误！' }); } }
     }
     // 冷天升温：起步与每次出站后 N 圈，按圈罚时（speedMul 近似，按距离持续 1 圈）
     if (Tt.warmup && race.phase === 'race') for (const c of race.cars) { // D39：只在 phase==='race' 后挂（倒计时阶段不挂，避免起步重复一次）
       const k = c.idx, w = mem.warm[k] || (mem.warm[k] = { stops: -1, lapAt: 0, applied: -1 });
       if (c.stops !== w.stops && (race.phase === 'race') && !c.inPit) { w.stops = c.stops; w.lapAt = c.lapsDone; w.applied = -1; }
-      const i = c.lapsDone - w.lapAt; if (i < Tt.warmup.laps && i > w.applied && !c.inPit && !c.finished) { w.applied = i; const pen = Tt.warmup.penaltySec[i] * (Tt.warmup.compoundMul[c.compound] || 1); buff(c, 'WARM', [{ key: 'speedMul', value: 1 - pen / G.race.baseLapTime }], null, { dist: race.L }); }
+      const i = c.lapsDone - w.lapAt; if (i < Tt.warmup.laps && i > w.applied && !c.inPit && !c.finished) { w.applied = i; const pen = Tt.warmup.penaltySec[i] * (Tt.warmup.compoundMul[c.compound] || 1) * (c.isPlayer && ACE && ACE.kind === 'weather' ? 1 - ACE.v.cold.warmCut * AX : 1); buff(c, 'WARM', [{ key: 'speedMul', value: 1 - pen / G.race.baseLapTime }], null, { dist: race.L }); }
     }
     // 中途变天（默认关）
     const ch = tk.env?.change;

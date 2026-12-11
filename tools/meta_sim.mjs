@@ -16,6 +16,8 @@ const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, impo
 const CFG = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl'), trackBaked: (() => { try { return rd('track.baked'); } catch (e) { return null; } })() };
 applyBalance(CFG, rd('balance')); prepareConfig(CFG);
 const M = rd('meta'), D = rd('drivers'), track = new Track(CFG.track);
+const NOACE = process.argv.includes('--no-ace'), GIVEA = process.argv.includes('--give-a'); // v2.0d：--no-ace 关王牌（对照组）；--give-a 开局送一名 A 级（轮流 DR028 / 029 / 030，Lv1，出战），用来单独看王牌的效果
+if (NOACE) M.aces = {};
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const PL0 = +opt('--pl0', 0), DAYS = +opt('--days', 56), P = +opt('--players', 4), PER = +opt('--per-day', 2), SAME = a.includes('--same-seed'), PROCS = +opt('--procs', 1);
 const T0 = Date.parse('2026-12-14T02:00:00Z'); // 周一 10:00（UTC+8）
@@ -107,7 +109,13 @@ function summarize(all) {
   const GD = { DR000: 'C' }; for (const d of D.drivers) GD[d.id] = d.grade;
   const gAt = (w, f) => { const c = {}; for (const t of all) { const x = t[w - 1]; if (x) { const g = f(x); c[g] = (c[g] || 0) + 1; } } return Object.fromEntries(['D', 'C', 'B', 'A'].map((k) => [k, +(100 * (c[k] || 0) / N).toFixed(1)])); };
   const grades = { activeW4: gAt(4, (x) => GD[x.drv] || D.starter.grade), activeW13: gAt(13, (x) => GD[x.drv] || D.starter.grade), bestW4: gAt(4, (x) => x.best || '?'), bestW13: gAt(13, (x) => x.best || '?') };
-  return { players: N, day28_week4: at(4), day91_week13: at(13), grades, comebackFull: Object.fromEntries(Object.entries(cb).map(([k, v]) => [k, `${v.full}/${v.n} = ${(100 * v.full / v.n).toFixed(1)}%`])), comebackAll: (() => { const n = Object.values(cb).reduce((x, v) => x + v.n, 0), f = Object.values(cb).reduce((x, v) => x + v.full, 0); return `${f}/${n} = ${(100 * f / Math.max(1, n)).toFixed(1)}%`; })(), fullByTheme: Object.fromEntries(Object.entries(all125).map(([k, v]) => [k, `${(100 * v.full / v.n).toFixed(1)}% (${v.n})`])) };
+  // v2.0d：王牌 / 周星级 / 传奇榜统计（只统计 tier === 'L1' 的周；星是周结算时按那一周的 L1 周分评的）
+  const l1 = []; for (const t of all) for (const x of t) if (x.tier === 'L1') l1.push(x);
+  const sd = (f) => { const c = [0, 0, 0, 0, 0, 0]; let n = 0; for (const x of l1.filter(f)) { c[Math.min(5, x.st || 0)]++; n++; } return { weeks: n, meanStars: n ? +(c.reduce((q, v, k) => q + v * k, 0) / n).toFixed(2) : null, dist: c.map((v) => +(100 * v / Math.max(1, n)).toFixed(1)), ge1: n ? +(100 * (n - c[0]) / n).toFixed(1) : null, meanPts: n ? +(l1.filter(f).reduce((q, x) => q + (x.pts || 0), 0) / n).toFixed(1) : null }; };
+  const aceW = all.reduce((q, t) => q + t.filter((x) => x.ace).length, 0), totW = all.reduce((q, t) => q + t.length, 0);
+  const everLeg = all.filter((t) => t.some((x) => x.leg)).length, ever1 = all.filter((t) => t.some((x) => x.tier === 'L1')).length, everStar = all.filter((t) => t.some((x) => x.st > 0)).length;
+  const aceStats = { aceActiveWeeks: +(100 * aceW / Math.max(1, totW)).toFixed(1), everA_active: all.filter((t) => t.some((x) => x.ace)).length, l1All: sd(() => true), l1AceActive: sd((x) => x.ace), l1NoAce: sd((x) => !x.ace), everL1: ever1, everAnyStar: everStar, everLegend: everLeg, legendShare: +(100 * everLeg / N).toFixed(1), meanLifetimeStars: +(all.reduce((q, t) => q + (t.length ? t[t.length - 1].life || 0 : 0), 0) / N).toFixed(2) };
+  return { players: N, day28_week4: at(4), day91_week13: at(13), grades, aceStats, comebackFull: Object.fromEntries(Object.entries(cb).map(([k, v]) => [k, `${v.full}/${v.n} = ${(100 * v.full / v.n).toFixed(1)}%`])), comebackAll: (() => { const n = Object.values(cb).reduce((x, v) => x + v.n, 0), f = Object.values(cb).reduce((x, v) => x + v.full, 0); return `${f}/${n} = ${(100 * f / Math.max(1, n)).toFixed(1)}%`; })(), fullByTheme: Object.fromEntries(Object.entries(all125).map(([k, v]) => [k, `${(100 * v.full / v.n).toFixed(1)}% (${v.n})`])) };
 }
 if (PROCS > 1 && !a.includes('--child')) {
   const per = Math.ceil(P / PROCS), me = fileURLToPath(import.meta.url), res = [];
@@ -120,7 +128,8 @@ if (PROCS > 1 && !a.includes('--child')) {
 } else {
 for (let pl = PL0; pl < PL0 + P; pl++) {
   let clock = T0 + ((pl * 5) % 52 + +opt('--weekshift', 0)) * 7 * 86400000; let mc = new MetaCore({ meta: M, drivers: D, game: CFG.game, cards: CFG.cards, save: null, now: () => clock });
-  mc.s.uid = 'sim' + pl; const trace = []; const st = { earned: 0, scouts: 0 };
+  mc.s.uid = 'sim' + pl; const trace = [];
+  if (GIVEA) { const id = ['DR028', 'DR029', 'DR030'][pl % 3]; mc.s.team.roster.push({ id, lv: 1, xp: 0, bt: 0, train: { pts: [0, 0, 0, 0, 0], weekKey: null, weekCount: 0 }, revealed: false }); mc.s.team.skillSlots[id] = [null, null]; mc.setActive(id); } const st = { earned: 0, scouts: 0 };
   let wkTheme = null, wkTier = null;
   for (let day = 0; day < DAYS; day++) {
     mc.rollDay(); if (day % 7 === 0) { wkTheme = mc.theme().id; wkTier = mc.s.league.tier; }
@@ -133,7 +142,7 @@ for (let pl = PL0; pl < PL0 + P; pl++) {
     if (STRAT === 'greedy') spend(mc); else spendEcon(mc, st, day);
     clock += 86400000; const settle = mc.rollDay() && mc.s.pendingSettle; if (settle) { mc.s.pendingSettle = null; }
     if ((day + 1) % 7 === 0 && a.includes('--progress')) console.error(`[进度] 玩家 ${pl}（${pl - PL0 + 1}/${P}）第 ${day + 1}/${DAYS} 天 ${new Date().toISOString().slice(11, 19)}Z`);
-    if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, best: ['D', 'C', 'B', 'A'][Math.max(...mc.s.team.roster.map((r) => ['D', 'C', 'B', 'A'].indexOf(mc.def(r.id).grade)))], lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
+    if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, ace: !!(M.aces && M.aces[mc.s.team.active]), st: h && h.rewards ? h.rewards.stars : 0, cum: mc.s.league.stars, leg: !!mc.s.league.legend, life: mc.s.league.lifetimeStars, best: ['D', 'C', 'B', 'A'][Math.max(...mc.s.team.roster.map((r) => ['D', 'C', 'B', 'A'].indexOf(mc.def(r.id).grade)))], lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
   }
   out.push(trace); console.log(`玩家 ${pl}：` + trace.map((t) => `W${t.week} ${t.tier}(${t.pts}${t.moved > 0 ? '↑' : t.moved < 0 ? '↓' : ''}) ${t.drv} Lv${t.lv} f${t.f}`).join(' | '));
 }

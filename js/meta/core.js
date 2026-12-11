@@ -247,6 +247,10 @@ export class MetaCore {
     for (const row of rows) { const s = row.days.map((x) => x.points).sort((a, b) => b - a); const keep = s.slice(0, best); row.points = keep.reduce((a, b) => a + b, 0); const cut = s.length > best ? s[best - 1] : -1; let dropN = Math.max(0, s.length - best); for (let i = row.days.length - 1; i >= 0 && dropN > 0; i--) if (row.days[i].points <= cut) { row.days[i].dropped = true; dropN--; } }
     return rows.slice().sort((a, b) => b.points - a.points || (a.kind === 'human' ? -1 : 1));
   }
+  // 周星级（§9.6 / ACE-06）：周积分达到 lines[i] 即得 i+1 星（0–5）；L1 以下不评星
+  weekStars(pts) { return this.M.league.stars.lines.filter((t) => pts >= t).length; }
+  // 本周当前（进行中）的星数：L1 / 传奇榜按当前最好 5 天积分；其余联赛返回 null（不评星）
+  weekStarsNow() { const L = this.s.league; if (L.tier !== 'L1') return null; const me = this.standings().find((r) => r.kind === 'human'); return me ? this.weekStars(me.points) : 0; }
   settleIfNeeded() {
     const L = this.s.league, wk = this.week();
     const mk = monthKey(this.now(), this.tz);
@@ -254,7 +258,10 @@ export class MetaCore {
     if (!L.seasonKey) { L.seasonKey = wk; return null; }
     let out = null;
     if (L.seasonKey !== wk) out = this.settleSeason(wk);
-    if (L.monthKey !== mk) { L.monthKey = mk; if (this.M.league.stars.monthlySoftReset && L.legend) { L.stars = Math.floor(L.stars / 2); if (L.stars < this.M.league.stars.legendAt) L.legend = null; } }
+    if (L.monthKey !== mk) { // §9.6 每月软重置：所有人月初星数减半（模拟口径 = econ_ace.py 每 4 个 L1 周减半）；在榜者减半后 < legendKeepAt 掉榜
+      L.monthKey = mk; const ST = this.M.league.stars;
+      if (ST.monthlySoftReset && L.stars > 0) { L.stars = Math.floor(L.stars / 2); if (L.legend) { if (L.stars < ST.legendKeepAt) L.legend = null; else L.legend.stars = L.stars; } }
+    }
     return out;
   }
   settleSeason(nextWeek) {
@@ -271,7 +278,11 @@ export class MetaCore {
     L.seasons = (L.seasons || 0) + 1; if (L.seasons % R.everySeasonsBreakthrough === 0) rw.bt++;
     if (from === 'L1' && pts >= R.l1BreakthroughAt) rw.bt++;
     if (rank === 1 && L.days.length) rw.trophy++;
-    if (from === 'L1') { rw.stars = pts >= C.stars.twoAt ? 2 : pts >= C.stars.oneAt ? 1 : 0; L.stars += rw.stars; L.lifetimeStars += rw.stars; if (L.stars >= C.stars.legendAt) L.legend = { stars: L.stars, since: nextWeek }; }
+    if (from === 'L1') { // §9.6：每周按周积分评 0–5 星（只有 L1 / 传奇榜评）；累计 ≥ legendAt 进榜；5 星周送星探券
+      rw.stars = this.weekStars(pts); L.stars += rw.stars; L.lifetimeStars += rw.stars;
+      if (rw.stars >= C.stars.lines.length && C.stars.fiveStarScout) rw.scout += C.stars.fiveStarScout;
+      if (L.legend) L.legend.stars = L.stars; else if (L.stars >= C.stars.legendAt) L.legend = { stars: L.stars, since: nextWeek };
+    }
     W.cash += rw.cash; W.scoutTickets += rw.scout; W.breakthroughTickets += rw.bt; W.trophies += rw.trophy;
     if (moved > 0) L.protectSeasons = C.protectSeasons; else if (L.protectSeasons > 0) L.protectSeasons--;
     const rec = { seasonKey: L.seasonKey, tier: from, to, moved, points: pts, rank, rewards: rw, days: L.days.length };
