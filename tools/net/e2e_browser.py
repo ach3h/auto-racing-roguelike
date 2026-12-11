@@ -75,6 +75,8 @@ def main():
         B.evaluate("window.__online.bot = true")
         A.wait_for_function("window.__game.race && window.__game.race.phase==='race'", timeout=30000)
         A.wait_for_timeout(250); A.click('#btn-launch'); A.wait_for_timeout(1200)
+        try: A.wait_for_function("window.__game.race.grid && window.__game.race.grid.claim", timeout=8000)  # 公网 RTT 下抢位结果晚到
+        except Exception: pass
         claim = A.evaluate("window.__game.race.grid && window.__game.race.grid.claim")
         chk(claim is not None, f'抢位结果 {claim}'); shot(A, '06_claim'); notut('起步后')
         A.evaluate("window.__online.bot = true")
