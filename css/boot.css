@@ -98,10 +98,10 @@
 #hm.hm-boot #hm-block, #hm.hm-boot #hm-fc { pointer-events: none; }
 /* 没有局外成长（?meta=0）：不画主卡与车队卡，三入口上移；没有联机（?online=0 / 初始化失败）：联机卡隐藏，车队 / 单机各占一半 */
 #hm.nometa #hm-main, #hm.nometa #btn-meta { display: none; }
-#hm.nometa .hm-lower { top: 0; } #hm.nometa #hm-block { height: 140px; } #hm.nometa #btn-start { left: 12px; width: 177px; } #hm.nometa #btn-online { left: 201px; width: 177px; }
+#hm.nometa .hm-lower { top: 0; } #hm.nometa #hm-block { height: 140px; } #hm.nometa #btn-start { left: 12px !important; width: 177px; } #hm.nometa #btn-online { left: 201px !important; width: 177px; }
 #hm.noonline #btn-online, #hm.noonline #nickChip { display: none; }
-#hm.noonline #btn-meta { width: 177px; } #hm.noonline #btn-start { left: 201px; width: 177px; }
-#hm.noonline.nometa #btn-start { left: 12px; width: 366px; }
+#hm.noonline #btn-meta { width: 177px; } #hm.noonline #btn-start { left: 201px !important; width: 177px; }
+#hm.noonline.nometa #btn-start { left: 12px !important; width: 366px; }
 /* 联机子面板（online_sheet[H]：scrim + sheet 贴屏底 36，366×232） */
 #hm-ol { position: absolute; inset: 0; z-index: 8; }
 .hm-scrim { left: 0; top: 0; width: 100%; height: 100%; background: rgba(20, 26, 48, .58); pointer-events: auto !important; animation: hsFade .15s ease-out both; }

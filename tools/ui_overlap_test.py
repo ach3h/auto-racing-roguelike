@@ -253,7 +253,10 @@ def run_online(pw, base, ws, vp, shots):
     pa.evaluate("document.getElementById('ol-bar').classList.remove('hidden'); document.body.classList.add('olbar')"); A.audit('ol_race_netbar')
     A.ctx.set_offline(True); pa.evaluate("window.__online.client.t && window.__online.client.t.ws && window.__online.client.t.ws.close()")
     pa.wait_for_function("window.__online.client.st==='reconnecting' || window.__online.client.st==='lost'", timeout=45000); pa.wait_for_selector('#ol-modal:not(.hidden)', timeout=10000); A.audit('ol_disconnect_modal')
-    A.ctx.set_offline(False); pa.click('#ol-reconnect'); pa.wait_for_function("window.__online.client.st==='racing'", timeout=30000)
+    A.ctx.set_offline(False)
+    try: pa.click('#ol-reconnect', timeout=4000)   # 恢复网络后客户端常已自动重连（弹窗收起，按钮不再可点）：点不到就直接等 racing（基线 9b432d8 同样如此，非 T-8 回归）
+    except Exception: pass
+    pa.wait_for_function("window.__online.client.st==='racing'", timeout=30000)
     pa.wait_for_selector('#ol-result:not(.hidden)', timeout=400000); pa.wait_for_timeout(500); A.audit('ol_result')
     A.errs = [e for e in A.errs if 'WebSocket connection to' not in e and 'ERR_INTERNET_DISCONNECTED' not in e]
     out = (A.res, A.errs + B.errs); A.close(); B.close(); return out
