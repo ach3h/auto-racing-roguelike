@@ -12,6 +12,7 @@ import { applyBalance } from './core/balance.js';
 import { Tutorial, tutorialVars } from './ui/tutorial.js';
 import { Online } from './ui/online.js';
 import { webPlatform } from './net/platform.js';
+import { BUILD } from './build_flags.js';
 import { MetaUI } from './ui/meta.js';
 import { BOOT } from './ui/boot.js';
 import { HOME } from './ui/home.js';
@@ -135,6 +136,7 @@ async function boot() {
   BOOT.stage('online_meta', 1);
   if (DEBUG) buildDebug();
   HOME.init({ CFG, sfx, getMETA: () => META, getOL: () => OL, best });
+  if (BUILD.test) { try { (await import('./ui/testpanel.js')).installTestPanel({ getMETA: () => META, HOME, showTitle, CFG }); } catch (e) { console.error('[test] 测试面板加载失败', e); } } // T-10：只有测试版部署才加载
   showTitle();
   const auto = Q.get('autostart') === '1';
   BOOT.done({ instant: auto }); // 完成序列（停 150 ms → 车冲线 → 首页卡片错峰进入，至少显示 700 ms）结束时加 body.booted
