@@ -1,7 +1,7 @@
 // v2.0 局外成长 · 公共工具：时间键（UTC+8 服务器时间）、FNV-1a 哈希、确定性 RNG
 export function fnv1a(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
 export function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-export function pickWeighted(rnd, w) { const ks = Object.keys(w); let tot = 0; for (const k of ks) tot += w[k]; let x = rnd() * tot; for (const k of ks) { x -= w[k]; if (x < 0) return k; } return ks[ks.length - 1]; }
+export function pickWeighted(rnd, w) { const ks = Object.keys(w); let tot = 0; for (const k of ks) tot += w[k]; let x = rnd() * tot; for (const k of ks) { x -= w[k]; if (x < 0) return k; } for (let i = ks.length - 1; i >= 0; i--) if (w[ks[i]] > 0) return ks[i]; return ks[ks.length - 1]; } // 兜底只返回权重 > 0 的键（权重 0 永不抽中）
 // 日键 / 周键：按 tzOffsetMin（默认 480 = UTC+8）换算；周一 0:00 为周起点（ISO 周）
 export function localDate(ms, tz = 480) { return new Date(ms + tz * 60000); }
 export function dateKey(ms, tz = 480) { return localDate(ms, tz).toISOString().slice(0, 10); }

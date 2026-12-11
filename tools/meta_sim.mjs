@@ -103,7 +103,11 @@ function summarize(all) {
   const N = all.length, at = (w) => { const c = {}; for (const t of all) { const x = t[w - 1]; if (x) c[x.tierAfter] = (c[x.tierAfter] || 0) + 1; } return Object.fromEntries(['L4', 'L3', 'L2', 'L1'].map((k) => [k, +(100 * (c[k] || 0) / N).toFixed(1)])); };
   const cb = {}; for (const t of all) for (const x of t) if (x.theme === 'comeback') { const k = x.tier; (cb[k] = cb[k] || { n: 0, full: 0 }); cb[k].n++; if (x.pts >= 125) cb[k].full++; }
   const all125 = {}; for (const t of all) for (const x of t) { const k = x.theme || '?'; (all125[k] = all125[k] || { n: 0, full: 0 }); all125[k].n++; if (x.pts >= 125) all125[k].full++; }
-  return { players: N, day28_week4: at(4), day91_week13: at(13), comebackFull: Object.fromEntries(Object.entries(cb).map(([k, v]) => [k, `${v.full}/${v.n} = ${(100 * v.full / v.n).toFixed(1)}%`])), comebackAll: (() => { const n = Object.values(cb).reduce((x, v) => x + v.n, 0), f = Object.values(cb).reduce((x, v) => x + v.full, 0); return `${f}/${n} = ${(100 * f / Math.max(1, n)).toFixed(1)}%`; })(), fullByTheme: Object.fromEntries(Object.entries(all125).map(([k, v]) => [k, `${(100 * v.full / v.n).toFixed(1)}% (${v.n})`])) };
+  // v2.0c：车手品级分布（出战车手 / 车队最高品级），按周
+  const GD = { DR000: 'C' }; for (const d of D.drivers) GD[d.id] = d.grade;
+  const gAt = (w, f) => { const c = {}; for (const t of all) { const x = t[w - 1]; if (x) { const g = f(x); c[g] = (c[g] || 0) + 1; } } return Object.fromEntries(['D', 'C', 'B', 'A'].map((k) => [k, +(100 * (c[k] || 0) / N).toFixed(1)])); };
+  const grades = { activeW4: gAt(4, (x) => GD[x.drv] || D.starter.grade), activeW13: gAt(13, (x) => GD[x.drv] || D.starter.grade), bestW4: gAt(4, (x) => x.best || '?'), bestW13: gAt(13, (x) => x.best || '?') };
+  return { players: N, day28_week4: at(4), day91_week13: at(13), grades, comebackFull: Object.fromEntries(Object.entries(cb).map(([k, v]) => [k, `${v.full}/${v.n} = ${(100 * v.full / v.n).toFixed(1)}%`])), comebackAll: (() => { const n = Object.values(cb).reduce((x, v) => x + v.n, 0), f = Object.values(cb).reduce((x, v) => x + v.full, 0); return `${f}/${n} = ${(100 * f / Math.max(1, n)).toFixed(1)}%`; })(), fullByTheme: Object.fromEntries(Object.entries(all125).map(([k, v]) => [k, `${(100 * v.full / v.n).toFixed(1)}% (${v.n})`])) };
 }
 if (PROCS > 1 && !a.includes('--child')) {
   const per = Math.ceil(P / PROCS), me = fileURLToPath(import.meta.url), res = [];
@@ -129,7 +133,7 @@ for (let pl = PL0; pl < PL0 + P; pl++) {
     if (STRAT === 'greedy') spend(mc); else spendEcon(mc, st, day);
     clock += 86400000; const settle = mc.rollDay() && mc.s.pendingSettle; if (settle) { mc.s.pendingSettle = null; }
     if ((day + 1) % 7 === 0 && a.includes('--progress')) console.error(`[进度] 玩家 ${pl}（${pl - PL0 + 1}/${P}）第 ${day + 1}/${DAYS} 天 ${new Date().toISOString().slice(11, 19)}Z`);
-    if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
+    if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, best: ['D', 'C', 'B', 'A'][Math.max(...mc.s.team.roster.map((r) => ['D', 'C', 'B', 'A'].indexOf(mc.def(r.id).grade)))], lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
   }
   out.push(trace); console.log(`玩家 ${pl}：` + trace.map((t) => `W${t.week} ${t.tier}(${t.pts}${t.moved > 0 ? '↑' : t.moved < 0 ? '↓' : ''}) ${t.drv} Lv${t.lv} f${t.f}`).join(' | '));
 }

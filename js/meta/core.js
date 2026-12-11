@@ -26,7 +26,11 @@ export function migrateSave(M, s, nowMs) {
   if (!s || typeof s !== 'object') return newSave(M, nowMs);
   const base = newSave(M, nowMs, s.uid);
   const fill = (dst, src) => { for (const k in src) { if (dst[k] === undefined) dst[k] = clone(src[k]); else if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && dst[k] && typeof dst[k] === 'object') fill(dst[k], src[k]); } };
+  // V20C-11：老存档 / 新存档判定 = 有没有已存在的存档对象。有 → 走这里，team.roster / active 原样保留（老玩家仍是 DR000 开局），
+  // 只补缺的字段；skillSlots 是按车手 id 的字典，不能把新开局车手（starterId）的空槽补进老存档。没有存档 → newSave() 用 starterId（DR007）
+  const hadSlots = !!(s.team && s.team.skillSlots), st = M.drivers.starterId, hadSt = hadSlots && s.team.skillSlots[st] !== undefined;
   fill(s, base);
+  if (hadSlots && !hadSt && !(s.team.roster || []).some((r) => r.id === st)) delete s.team.skillSlots[st];
   if ((s.v || 1) < SAVE_VERSION) s.v = SAVE_VERSION;
   return s;
 }
@@ -105,6 +109,18 @@ export class MetaCore {
 
   // ---------- 星探（§8）----------
   scoutPool() { const own = new Set(this.s.team.roster.map((r) => r.id)); const c = this.s.scout; for (const x of c.candidates) if (x) own.add(x.id); if (c.locked) own.add(c.locked.id); return this.D.drivers.filter((d) => !own.has(d.id)); }
+  // §8.1 / V20C-02 / 05：当前联赛的挖掘概率表；传奇榜（L.legend）用 legend 键（默认同 L1）
+  scoutTableKey() { const L = this.s.league, T = this.M.scout.gradeProbByLeague; return L.legend && T.legend ? 'legend' : T[L.tier] ? L.tier : 'L4'; }
+  scoutProbs() { return this.M.scout.gradeProbByLeague[this.scoutTableKey()]; }
+  // 星探页提示（V20C-10 / §14.3）：本联赛最高出几级、下一个解锁品级在哪个联赛
+  scoutHint() {
+    const T = this.M.scout.gradeProbByLeague, order = ['D', 'C', 'B', 'A'], tiers = ['L4', 'L3', 'L2', 'L1'];
+    const top = (p) => { let g = 'D'; for (const k of order) if ((p[k] || 0) > 0) g = k; return g; };
+    const cur = top(this.scoutProbs()), ci = order.indexOf(cur);
+    let next = null; const ti = tiers.indexOf(this.s.league.tier);
+    for (let i = ti + 1; i < tiers.length && !next; i++) { const g = top(T[tiers[i]] || {}); if (order.indexOf(g) > ci) next = { tier: tiers[i], grade: g }; }
+    return { top: cur, next };
+  }
   expireCandidates() { const t = Math.floor(this.now() / 1000); this.s.scout.candidates = this.s.scout.candidates.map((x) => (x && x.expiresAt > t ? x : null)); }
   scout({ ticket = false, force = null } = {}) {
     const S = this.M.scout;
@@ -112,15 +128,14 @@ export class MetaCore {
     this.expireCandidates();
     const sc = this.s.scout, lockSlot = sc.locked ? sc.locked.slot : -1;
     const rnd = mulberry(fnv1a(`${this.s.uid}|scout|${sc.totalRefreshes}`)); sc.totalRefreshes++;
-    const probs = S.gradeProbByLeague[this.s.league.tier] || S.gradeProbByLeague.L4, order = ['A', 'B', 'C', 'D'];
+    const probs = this.scoutProbs(), order = ['A', 'B', 'C', 'D']; // §8.1.1-1：按挖掘那一刻所在联赛取表（星探券同）
     const exp = Math.floor(this.now() / 1000) + S.expireHours * 3600;
     for (let i = 0; i < S.candidates; i++) {
       if (i === lockSlot) { sc.candidates[i] = null; continue; }
       sc.candidates[i] = null;
       let g = force && force[i] ? force[i] : pickWeighted(rnd, probs), pool = [];
       if (/^DR\d+$/.test(g)) { const d = this.scoutPool().find((q) => q.id === g); if (d) { sc.candidates[i] = { slot: i, id: d.id, expiresAt: exp }; continue; } g = this.def(g)?.grade || 'D'; }
-      for (let gi = order.indexOf(g); gi < order.length && !pool.length; gi++) pool = this.scoutPool().filter((d) => d.grade === order[gi]); // 该品级抽光降一档
-      if (!pool.length) pool = this.scoutPool();
+      for (let gi = order.indexOf(g); gi < order.length && !pool.length; gi++) pool = this.scoutPool().filter((d) => d.grade === order[gi]); // X-03 抽光降一档：只往下（A→B→C→D），永不往上补（§8.1.1-3 / V20C-06）
       if (!pool.length) continue;
       const d = pool[Math.floor(rnd() * pool.length)]; sc.candidates[i] = { slot: i, id: d.id, expiresAt: exp };
     }
