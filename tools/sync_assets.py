@@ -68,7 +68,7 @@ for k, rel in [('gantry4', 'ui/launch/ui_gantry4_88x24x6.png'), ('btn_launch', '
                ('pt_slot', 'ui/pit_timing/pit_timing_slot_9s_24x14.png'), ('pt_green', 'ui/pit_timing/pit_timing_green_9s_16x10.png'), ('pt_gold', 'ui/pit_timing/pit_timing_gold_9s_12x10.png'),
                ('pt_pointer', 'ui/pit_timing/pit_timing_pointer_9x22x2.png'),
                ('btn_pitstop', 'ui/pit_timing/btn_pitstop_183x48x5.png'), ('banner_pit', 'ui/pit_timing/banner_pit_incoming_151x26.png'), ('num_pit', 'ui/pit_timing/num_pit_countdown_20x20x3.png'),
-               ('logo', 'ui/logo/logo_A_x2_380x84.png'), ('tagline_plate', 'ui/logo/title_tagline_plate_121x14.png'), ('num_pit_pop', 'ui/pit_timing/num_pit_countdown_pop_20x20x3.png'),
+               ('num_pit_pop', 'ui/pit_timing/num_pit_countdown_pop_20x20x3.png'),
                ('float_pit_perfect', 'ui/pit_timing/float_pit_perfect_59x17.png'), ('float_pit_hit', 'ui/pit_timing/float_pit_ok_55x17.png'), ('float_pit_miss', 'ui/pit_timing/float_pit_fail_46x17.png')]:
     p = cp(rel)
     if p:
@@ -79,10 +79,18 @@ _meta_src = os.path.join(ART, 'ui', 'meta')
 if os.path.isdir(_meta_src):
     _meta_dst = os.path.join(ROOT, 'assets', 'ui', 'meta'); shutil.rmtree(_meta_dst, ignore_errors=True); shutil.copytree(_meta_src, _meta_dst)
     import subprocess, sys; subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'meta_slice_frames.py')], check=True)
+# v2.0 A35 启动加载页 / 首页（assets/ui/boot_menu/，整目录复制；boot_menu_ui.json 为布局表）+ 2 帧卡片预切单帧；logo 190×42（首页 / 加载页同一 logo，CSS ×2 显示）
+_boot_src = os.path.join(ART, 'ui', 'boot_menu')
+if os.path.isdir(_boot_src):
+    _boot_dst = os.path.join(ROOT, 'assets', 'ui', 'boot_menu'); shutil.rmtree(_boot_dst, ignore_errors=True); shutil.copytree(_boot_src, _boot_dst)
+    import subprocess, sys; subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'boot_slice_frames.py')], check=True)
+cp('ui/logo/logo_A_190x42.png'); cp('ui/logo/title_tagline_plate_121x14.png')
 # v1.4 A18–A22 联机 UI（assets/ui/online/，世界锚定件在 world/ 子目录）：按文件名主干索引 → {src, w, h, frames, slice}；布局见 online_ui.json（写进 js/ui/online.js / css/online.css）
+# v2.0 A35：首页菜单换成 ui/boot_menu（方案 B），这些旧联机菜单素材不再同步 / 不再预加载（美术可删，见 docs/art_asset_format.md §14.6）
+ONLINE_DEPRECATED = {'screen_title_online_art.png', 'btn_menu_solo_115x24x3.png', 'btn_menu_create_115x24x3.png', 'btn_menu_join_115x24x3.png', 'chip_nickname_9s_16x12.png'}
 online = {}
 for rel in sorted(files):
-    if rel.startswith('ui/online/') and rel.endswith('.png'):
+    if rel.startswith('ui/online/') and rel.endswith('.png') and os.path.basename(rel) not in ONLINE_DEPRECATED:
         p = cp(rel)
         if not p: continue
         b = os.path.basename(rel)[:-4]
@@ -122,9 +130,7 @@ for sid, name in [('A', '晨星日间')]:  # 美术定稿：仅风格 A
                     [f'hud/zone_tag_{z}_26x14' for z in 'ABC'] + [f'hud/slot_cell_{b}' for b in BR] + [f'hud/set_chip_{b}' for b in BR] + [f'hud/pip_on_{b}' for b in BR] + ['hud/pip_off']:
         rel = f'ui/{st}/{rel_name}.png'; p = cp(rel)
         if p: ui[rel_name.split('/')[-1]] = {'src': p, 'slice': sl(rel)}
-    # v1.3 标题底图（无奶油面板 / 无 Logo / 无字）优先；旧 screen_title_art 仅在新图缺失时兜底
-    p = cp(f'ui/{st}/screens/screen_title_art_v13.png')
-    if p: ui['screen_title_art'] = {'src': p, 'slice': None}
+    # v2.0 A35：旧标题底图 screen_title_art_v13 / screen_title_online_art 已被首页方案 B（ui/boot_menu）取代，不再同步
     props = {}
     for f in glob.glob(os.path.join(ART, 'props', st, '*.png')):
         rel = os.path.relpath(f, ART); p = cp(rel)

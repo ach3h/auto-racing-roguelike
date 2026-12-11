@@ -671,10 +671,6 @@
     "pip_off": {
      "src": "assets/ui/styleA/hud/pip_off.png",
      "slice": null
-    },
-    "screen_title_art": {
-     "src": "assets/ui/styleA/screens/screen_title_art_v13.png",
-     "slice": null
     }
    },
    "props": {
@@ -1112,20 +1108,6 @@
    "frames": 3,
    "slice": null
   },
-  "logo": {
-   "src": "assets/ui/logo/logo_A_x2_380x84.png",
-   "w": 380,
-   "h": 84,
-   "frames": 1,
-   "slice": null
-  },
-  "tagline_plate": {
-   "src": "assets/ui/logo/title_tagline_plate_121x14.png",
-   "w": 121,
-   "h": 14,
-   "frames": 1,
-   "slice": null
-  },
   "num_pit_pop": {
    "src": "assets/ui/pit_timing/num_pit_countdown_pop_20x20x3.png",
    "w": 20,
@@ -1212,27 +1194,6 @@
    "frames": 3,
    "slice": null
   },
-  "btn_menu_create": {
-   "src": "assets/ui/online/btn_menu_create_115x24x3.png",
-   "w": 115,
-   "h": 24,
-   "frames": 3,
-   "slice": null
-  },
-  "btn_menu_join": {
-   "src": "assets/ui/online/btn_menu_join_115x24x3.png",
-   "w": 115,
-   "h": 24,
-   "frames": 3,
-   "slice": null
-  },
-  "btn_menu_solo": {
-   "src": "assets/ui/online/btn_menu_solo_115x24x3.png",
-   "w": 115,
-   "h": 24,
-   "frames": 3,
-   "slice": null
-  },
   "btn_reconnect": {
    "src": "assets/ui/online/btn_reconnect_115x24x3.png",
    "w": 115,
@@ -1253,16 +1214,6 @@
    "h": 24,
    "frames": 2,
    "slice": null
-  },
-  "chip_nickname_9s": {
-   "src": "assets/ui/online/chip_nickname_9s_16x12.png",
-   "w": 16,
-   "h": 12,
-   "frames": 1,
-   "slice": [
-    5,
-    5
-   ]
   },
   "chip_tire": {
    "src": "assets/ui/online/chip_tire_24x12x6.png",
@@ -1437,13 +1388,6 @@
   },
   "screen_online_bg_art": {
    "src": "assets/ui/online/screen_online_bg_art.png",
-   "w": null,
-   "h": null,
-   "frames": 1,
-   "slice": null
-  },
-  "screen_title_online_art": {
-   "src": "assets/ui/online/screen_title_online_art.png",
    "w": null,
    "h": null,
    "frames": 1,

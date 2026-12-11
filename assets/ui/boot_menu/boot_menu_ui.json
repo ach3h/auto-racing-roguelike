@@ -1,0 +1,1547 @@
+{
+ "note": "启动加载页 + 首页（方案 B 纸面卡片 · 赛道风格背景）。美术网格 195×422（×2 = 390×844 逻辑）；坐标除特别标 art_xy 外一律逻辑 px（CSS），art_xy = 美术像素。H = clamp(vh/vw×390, 693, 910)，设计基准 H=694 / 844；其它 H：底部块（home.block_top / loading.card）整体按 H − 36 − 块高 算，背景纵向平铺不拉伸，logo 在 H<770 用 694 的 y，>=770 用 844 的 y。",
+ "canvas": {
+  "W": 390,
+  "designs": [
+   694,
+   844
+  ],
+  "bottom_margin": 36
+ },
+ "background": {
+  "tile": "ui/boot_menu/bg_track_tile_195x96.png",
+  "tile_art": [
+   195,
+   96
+  ],
+  "tile_logical": [
+   390,
+   192
+  ],
+  "css": "background:url(tile) 0 0/390px 192px repeat-y; image-rendering:pixelated; 铺满 #app 整屏（含刘海区）",
+  "overlays": [
+   {
+    "file": "ui/boot_menu/bunting_195x14.png",
+    "art_xy": [
+     0,
+     0
+    ]
+   },
+   {
+    "file": "ui/boot_menu/start_line_44x6.png",
+    "note": "位置见 home[H].start_line（加载页不画）"
+   }
+  ],
+  "dim": {
+   "note": "卡片区下方不需要压暗：卡片自带 2px 投影 + 页脚用 footer_plate；如需额外对比度，可在 y≥block_top−8 铺 rgba(20,26,48,.18) 渐变（可选，预览未用）"
+  },
+  "scroll": {
+   "used_on": "loading",
+   "speed_px_per_s": 160,
+   "period_logical": 192,
+   "note": "加载页让 background-position-y 以 160 px/s 向下滚（car 向右 = 赛道向下），首页静止；prefers-reduced-motion 时静止"
+  }
+ },
+ "layout": {
+  "home": {
+   "694": {
+    "logo": {
+     "file": "ui/logo/logo_A_190x42.png",
+     "art_xy": [
+      2,
+      22
+     ],
+     "note": "与旧标题页同一 logo，位置换成新的（H<770 用 694 栏）"
+    },
+    "tagline_plate": {
+     "file": "ui/logo/title_tagline_plate_121x14.png",
+     "art_xy": [
+      37,
+      70
+     ],
+     "text": {
+      "xy": [
+       195,
+       148
+      ],
+      "align": "center",
+      "size": 12,
+      "color": "#FFF1D8",
+      "shadow": "#1A1626",
+      "value": "25 圈 · 末位发车 · 实时抽卡构筑"
+     }
+    },
+    "bunting": {
+     "art_xy": [
+      0,
+      0
+     ]
+    },
+    "start_line": {
+     "art_xy": [
+      79,
+      150
+     ],
+     "note": "横跨赛道 x 80–123；H=694 落在 tagline 与主卡之间，H=844 落在 tagline 与明日预告卡之间；加载页不画"
+    },
+    "block_top": 390,
+    "block_h": 268,
+    "challenge_card": {
+     "rect": [
+      12,
+      390,
+      366,
+      116
+     ],
+     "note": "rect 含底部 4 px 投影（9-slice 下 8 art = 含 2 art 投影）",
+     "slice": "card_main",
+     "press_dy": 2,
+     "env_icon": {
+      "file": "ui/meta/env/weather_{sun|cloud|rain}_16.png",
+      "art_xy": [
+       13,
+       199
+      ],
+      "note": "天气图标 16 art（=32 逻辑）放左"
+     },
+     "title": {
+      "xy": [
+       66,
+       402
+      ],
+      "text": "今日挑战",
+      "size": 12,
+      "color": "#1D2B53",
+      "bold": true
+     },
+     "sub": {
+      "xy": [
+       66,
+       422
+      ],
+      "text": "{天气} · {气温} · 今日剩 {n} 次",
+      "size": 10,
+      "color": "#7A6F58"
+     },
+     "attempt_lamps": {
+      "file": "ui/meta/icon_attempt_12x12x5.png",
+      "art_xy": [
+       [
+        145,
+        200
+       ],
+       [
+        159,
+        200
+       ],
+       [
+        173,
+        200
+       ]
+      ],
+      "note": "复用 icon_attempt（帧语义见 meta_ui.json）；3 盏，间距 14 art = 28 逻辑，靠右"
+     },
+     "btn": {
+      "rect": [
+       24,
+       448,
+       342,
+       48
+      ],
+      "file": "ui/meta/btn_meta_blank_orange_9s_24x24x3.png",
+      "text": "开始今日挑战",
+      "size": 24,
+      "note": "有未领取的奖励 / 次数时右上角 red_dot_6x6"
+     }
+    },
+    "tiles": [
+     {
+      "id": "team",
+      "rect": [
+       12,
+       518,
+       114,
+       92
+      ],
+      "slice": "card_tile",
+      "icon": {
+       "file": "icon_team_16x16.png",
+       "art_xy": [
+        26,
+        264
+       ],
+       "size_logical": [
+        32,
+        32
+       ]
+      },
+      "title": {
+       "center_xy": [
+        69,
+        566
+       ],
+       "text": "车队",
+       "size": 12,
+       "bold": true,
+       "color": "#1D2B53"
+      },
+      "sub": {
+       "center_xy": [
+        69,
+        584
+       ],
+       "text": "席位 {n}/{m}",
+       "size": 10,
+       "color": "#7A6F58"
+      },
+      "red_dot_art_xy": [
+       56,
+       262
+      ]
+     },
+     {
+      "id": "solo",
+      "rect": [
+       138,
+       518,
+       114,
+       92
+      ],
+      "slice": "card_tile",
+      "icon": {
+       "file": "icon_solo_16x16.png",
+       "art_xy": [
+        89,
+        264
+       ],
+       "size_logical": [
+        32,
+        32
+       ]
+      },
+      "title": {
+       "center_xy": [
+        195,
+        566
+       ],
+       "text": "单机",
+       "size": 12,
+       "bold": true,
+       "color": "#1D2B53"
+      },
+      "sub": {
+       "center_xy": [
+        195,
+        584
+       ],
+       "text": "{laps} 圈 · 最佳 {best}",
+       "size": 10,
+       "color": "#7A6F58"
+      },
+      "red_dot_art_xy": [
+       119,
+       262
+      ]
+     },
+     {
+      "id": "online",
+      "rect": [
+       264,
+       518,
+       114,
+       92
+      ],
+      "slice": "card_tile",
+      "icon": {
+       "file": "icon_online_16x16.png",
+       "art_xy": [
+        152,
+        264
+       ],
+       "size_logical": [
+        32,
+        32
+       ]
+      },
+      "title": {
+       "center_xy": [
+        321,
+        566
+       ],
+       "text": "联机",
+       "size": 12,
+       "bold": true,
+       "color": "#1D2B53"
+      },
+      "sub": {
+       "center_xy": [
+        321,
+        584
+       ],
+       "text": "创建 / 加入房间",
+       "size": 10,
+       "color": "#7A6F58"
+      },
+      "red_dot_art_xy": [
+       182,
+       262
+      ]
+     }
+    ],
+    "util": {
+     "y": 622,
+     "h": 36,
+     "nick": {
+      "rect": [
+       12,
+       624,
+       170,
+       32
+      ],
+      "note": "昵称胶囊：btn_meta_mini_cream 32 高；文字 12px 左 10；右端 icon_edit_8x8（ui/online）"
+     },
+     "sound": {
+      "rect": [
+       190,
+       622,
+       90,
+       36
+      ],
+      "file": "ui/meta/btn_meta_small_cream_9s_24x18x3.png",
+      "icon": {
+       "file": "icon_sound_10x10x2.png",
+       "art_xy": [
+        100,
+        315
+       ]
+      },
+      "text": {
+       "xy": [
+        248,
+        633
+       ],
+       "align": "center",
+       "value": [
+        "声音 开",
+        "声音 关"
+       ],
+       "size": 12
+      }
+     },
+     "help": {
+      "rect": [
+       288,
+       622,
+       90,
+       36
+      ],
+      "file": "ui/meta/btn_meta_small_cream_9s_24x18x3.png",
+      "icon": {
+       "file": "icon_help_10x10.png",
+       "art_xy": [
+        149,
+        315
+       ]
+      },
+      "text": {
+       "xy": [
+        346,
+        633
+       ],
+       "align": "center",
+       "value": "教程",
+       "size": 12
+      }
+     }
+    },
+    "footer": {
+     "plate_rect": [
+      86,
+      668,
+      218,
+      18
+     ],
+     "plate": "footer_plate_9s_8x10.png",
+     "text": {
+      "xy": [
+       195,
+       672
+      ],
+      "align": "center",
+      "size": 10,
+      "color": "#E8E8F0",
+      "value": "Lap Rush · v{ver} · Fusion Pixel (OFL)"
+     }
+    }
+   },
+   "844": {
+    "logo": {
+     "file": "ui/logo/logo_A_190x42.png",
+     "art_xy": [
+      2,
+      30
+     ],
+     "note": "与旧标题页同一 logo，位置换成新的（H<770 用 694 栏）"
+    },
+    "tagline_plate": {
+     "file": "ui/logo/title_tagline_plate_121x14.png",
+     "art_xy": [
+      37,
+      78
+     ],
+     "text": {
+      "xy": [
+       195,
+       164
+      ],
+      "align": "center",
+      "size": 12,
+      "color": "#FFF1D8",
+      "shadow": "#1A1626",
+      "value": "25 圈 · 末位发车 · 实时抽卡构筑"
+     }
+    },
+    "bunting": {
+     "art_xy": [
+      0,
+      0
+     ]
+    },
+    "start_line": {
+     "art_xy": [
+      79,
+      190
+     ],
+     "note": "横跨赛道 x 80–123；H=694 落在 tagline 与主卡之间，H=844 落在 tagline 与明日预告卡之间；加载页不画"
+    },
+    "block_top": 540,
+    "block_h": 268,
+    "challenge_card": {
+     "rect": [
+      12,
+      540,
+      366,
+      116
+     ],
+     "note": "rect 含底部 4 px 投影（9-slice 下 8 art = 含 2 art 投影）",
+     "slice": "card_main",
+     "press_dy": 2,
+     "env_icon": {
+      "file": "ui/meta/env/weather_{sun|cloud|rain}_16.png",
+      "art_xy": [
+       13,
+       274
+      ],
+      "note": "天气图标 16 art（=32 逻辑）放左"
+     },
+     "title": {
+      "xy": [
+       66,
+       552
+      ],
+      "text": "今日挑战",
+      "size": 12,
+      "color": "#1D2B53",
+      "bold": true
+     },
+     "sub": {
+      "xy": [
+       66,
+       572
+      ],
+      "text": "{天气} · {气温} · 今日剩 {n} 次",
+      "size": 10,
+      "color": "#7A6F58"
+     },
+     "attempt_lamps": {
+      "file": "ui/meta/icon_attempt_12x12x5.png",
+      "art_xy": [
+       [
+        145,
+        275
+       ],
+       [
+        159,
+        275
+       ],
+       [
+        173,
+        275
+       ]
+      ],
+      "note": "复用 icon_attempt（帧语义见 meta_ui.json）；3 盏，间距 14 art = 28 逻辑，靠右"
+     },
+     "btn": {
+      "rect": [
+       24,
+       598,
+       342,
+       48
+      ],
+      "file": "ui/meta/btn_meta_blank_orange_9s_24x24x3.png",
+      "text": "开始今日挑战",
+      "size": 24,
+      "note": "有未领取的奖励 / 次数时右上角 red_dot_6x6"
+     }
+    },
+    "tiles": [
+     {
+      "id": "team",
+      "rect": [
+       12,
+       668,
+       114,
+       92
+      ],
+      "slice": "card_tile",
+      "icon": {
+       "file": "icon_team_16x16.png",
+       "art_xy": [
+        26,
+        339
+       ],
+       "size_logical": [
+        32,
+        32
+       ]
+      },
+      "title": {
+       "center_xy": [
+        69,
+        716
+       ],
+       "text": "车队",
+       "size": 12,
+       "bold": true,
+       "color": "#1D2B53"
+      },
+      "sub": {
+       "center_xy": [
+        69,
+        734
+       ],
+       "text": "席位 {n}/{m}",
+       "size": 10,
+       "color": "#7A6F58"
+      },
+      "red_dot_art_xy": [
+       56,
+       337
+      ]
+     },
+     {
+      "id": "solo",
+      "rect": [
+       138,
+       668,
+       114,
+       92
+      ],
+      "slice": "card_tile",
+      "icon": {
+       "file": "icon_solo_16x16.png",
+       "art_xy": [
+        89,
+        339
+       ],
+       "size_logical": [
+        32,
+        32
+       ]
+      },
+      "title": {
+       "center_xy": [
+        195,
+        716
+       ],
+       "text": "单机",
+       "size": 12,
+       "bold": true,
+       "color": "#1D2B53"
+      },
+      "sub": {
+       "center_xy": [
+        195,
+        734
+       ],
+       "text": "{laps} 圈 · 最佳 {best}",
+       "size": 10,
+       "color": "#7A6F58"
+      },
+      "red_dot_art_xy": [
+       119,
+       337
+      ]
+     },
+     {
+      "id": "online",
+      "rect": [
+       264,
+       668,
+       114,
+       92
+      ],
+      "slice": "card_tile",
+      "icon": {
+       "file": "icon_online_16x16.png",
+       "art_xy": [
+        152,
+        339
+       ],
+       "size_logical": [
+        32,
+        32
+       ]
+      },
+      "title": {
+       "center_xy": [
+        321,
+        716
+       ],
+       "text": "联机",
+       "size": 12,
+       "bold": true,
+       "color": "#1D2B53"
+      },
+      "sub": {
+       "center_xy": [
+        321,
+        734
+       ],
+       "text": "创建 / 加入房间",
+       "size": 10,
+       "color": "#7A6F58"
+      },
+      "red_dot_art_xy": [
+       182,
+       337
+      ]
+     }
+    ],
+    "util": {
+     "y": 772,
+     "h": 36,
+     "nick": {
+      "rect": [
+       12,
+       774,
+       170,
+       32
+      ],
+      "note": "昵称胶囊：btn_meta_mini_cream 32 高；文字 12px 左 10；右端 icon_edit_8x8（ui/online）"
+     },
+     "sound": {
+      "rect": [
+       190,
+       772,
+       90,
+       36
+      ],
+      "file": "ui/meta/btn_meta_small_cream_9s_24x18x3.png",
+      "icon": {
+       "file": "icon_sound_10x10x2.png",
+       "art_xy": [
+        100,
+        390
+       ]
+      },
+      "text": {
+       "xy": [
+        248,
+        783
+       ],
+       "align": "center",
+       "value": [
+        "声音 开",
+        "声音 关"
+       ],
+       "size": 12
+      }
+     },
+     "help": {
+      "rect": [
+       288,
+       772,
+       90,
+       36
+      ],
+      "file": "ui/meta/btn_meta_small_cream_9s_24x18x3.png",
+      "icon": {
+       "file": "icon_help_10x10.png",
+       "art_xy": [
+        149,
+        390
+       ]
+      },
+      "text": {
+       "xy": [
+        346,
+        783
+       ],
+       "align": "center",
+       "value": "教程",
+       "size": 12
+      }
+     }
+    },
+    "footer": {
+     "plate_rect": [
+      86,
+      818,
+      218,
+      18
+     ],
+     "plate": "footer_plate_9s_8x10.png",
+     "text": {
+      "xy": [
+       195,
+       822
+      ],
+      "align": "center",
+      "size": 10,
+      "color": "#E8E8F0",
+      "value": "Lap Rush · v{ver} · Fusion Pixel (OFL)"
+     }
+    },
+    "forecast": {
+     "rect": [
+      12,
+      440,
+      366,
+      88
+     ],
+     "note": "H≥800 才显示「明日预告」：ui/meta/env/forecast_card_{天气}_183x44（art 183×44 = 逻辑 366×88）；H=694 隐藏"
+    }
+   }
+  },
+  "loading": {
+   "694": {
+    "card": {
+     "rect": [
+      12,
+      470,
+      366,
+      188
+     ],
+     "slice": "card_tile",
+     "note": "rect 含底部 4 px 投影"
+    },
+    "tire": {
+     "art_xy": [
+      14,
+      242
+     ],
+     "size_art": [
+      12,
+      12
+     ],
+     "note": "轮胎自转 8 帧 60 ms"
+    },
+    "stage_name": {
+     "xy": [
+      60,
+      486
+     ],
+     "size": 12,
+     "bold": true,
+     "color": "#1D2B53",
+     "text": "载入美术…",
+     "note": "随阶段切换，见 stages.items[].title"
+    },
+    "percent": {
+     "right": 346,
+     "y": 486,
+     "size": 12,
+     "bold": true,
+     "color": "#B9540A",
+     "text": "{p}%"
+    },
+    "track": {
+     "file": "progress_track_171x18.png",
+     "art_xy": [
+      12,
+      257
+     ],
+     "size_art": [
+      171,
+      18
+     ],
+     "car": {
+      "size_art": [
+       28,
+       14
+      ],
+      "x_art_range": [
+       6,
+       132
+      ],
+      "y_art": 2,
+      "formula": "car_x_art = 6 + prog × 126（相对 progress_track 左上角）；nose 最远到 x=160，不压终点方格（x 161–168）"
+     },
+     "trail": {
+      "file": "trail_tile_8x14.png",
+      "y_art": 2,
+      "x_art_from": 4,
+      "x_art_to": "car_x_art + 8",
+      "repeat": "x",
+      "draw_order": "trail → speed → car"
+     },
+     "speed": {
+      "size_art": [
+       16,
+       10
+      ],
+      "right_art": "car_x_art + 2",
+      "y_art": 4
+     }
+    },
+    "stage_row": {
+     "items": [
+      {
+       "dot_xy": [
+        24,
+        562
+       ],
+       "label_xy": [
+        48,
+        563
+       ],
+       "label": "配置"
+      },
+      {
+       "dot_xy": [
+        108,
+        562
+       ],
+       "label_xy": [
+        132,
+        563
+       ],
+       "label": "字体"
+      },
+      {
+       "dot_xy": [
+        192,
+        562
+       ],
+       "label_xy": [
+        216,
+        563
+       ],
+       "label": "美术"
+      },
+      {
+       "dot_xy": [
+        276,
+        562
+       ],
+       "label_xy": [
+        300,
+        563
+       ],
+       "label": "联机"
+      }
+     ],
+     "dot_art_size": [
+      8,
+      8
+     ],
+     "label": {
+      "size": 10,
+      "current_color": "#1D2B53",
+      "done_color": "#3FB34F",
+      "pending_color": "#7F8AB0"
+     }
+    },
+    "divider": {
+     "y": 588,
+     "x": [
+      26,
+      364
+     ],
+     "color": "#E3D5B0"
+    },
+    "tip": {
+     "xy": [
+      195,
+      598
+     ],
+     "center": true,
+     "w": 318,
+     "size": 12,
+     "max_lines": 2,
+     "line_h": 18,
+     "color": "#1D2B53"
+    },
+    "hint": {
+     "xy": [
+      195,
+      638
+     ],
+     "center": true,
+     "size": 10,
+     "color": "#9A8F72",
+     "text": "载入完成后自动进入菜单"
+    }
+   },
+   "844": {
+    "card": {
+     "rect": [
+      12,
+      620,
+      366,
+      188
+     ],
+     "slice": "card_tile",
+     "note": "rect 含底部 4 px 投影"
+    },
+    "tire": {
+     "art_xy": [
+      14,
+      317
+     ],
+     "size_art": [
+      12,
+      12
+     ],
+     "note": "轮胎自转 8 帧 60 ms"
+    },
+    "stage_name": {
+     "xy": [
+      60,
+      636
+     ],
+     "size": 12,
+     "bold": true,
+     "color": "#1D2B53",
+     "text": "载入美术…",
+     "note": "随阶段切换，见 stages.items[].title"
+    },
+    "percent": {
+     "right": 346,
+     "y": 636,
+     "size": 12,
+     "bold": true,
+     "color": "#B9540A",
+     "text": "{p}%"
+    },
+    "track": {
+     "file": "progress_track_171x18.png",
+     "art_xy": [
+      12,
+      332
+     ],
+     "size_art": [
+      171,
+      18
+     ],
+     "car": {
+      "size_art": [
+       28,
+       14
+      ],
+      "x_art_range": [
+       6,
+       132
+      ],
+      "y_art": 2,
+      "formula": "car_x_art = 6 + prog × 126（相对 progress_track 左上角）；nose 最远到 x=160，不压终点方格（x 161–168）"
+     },
+     "trail": {
+      "file": "trail_tile_8x14.png",
+      "y_art": 2,
+      "x_art_from": 4,
+      "x_art_to": "car_x_art + 8",
+      "repeat": "x",
+      "draw_order": "trail → speed → car"
+     },
+     "speed": {
+      "size_art": [
+       16,
+       10
+      ],
+      "right_art": "car_x_art + 2",
+      "y_art": 4
+     }
+    },
+    "stage_row": {
+     "items": [
+      {
+       "dot_xy": [
+        24,
+        712
+       ],
+       "label_xy": [
+        48,
+        713
+       ],
+       "label": "配置"
+      },
+      {
+       "dot_xy": [
+        108,
+        712
+       ],
+       "label_xy": [
+        132,
+        713
+       ],
+       "label": "字体"
+      },
+      {
+       "dot_xy": [
+        192,
+        712
+       ],
+       "label_xy": [
+        216,
+        713
+       ],
+       "label": "美术"
+      },
+      {
+       "dot_xy": [
+        276,
+        712
+       ],
+       "label_xy": [
+        300,
+        713
+       ],
+       "label": "联机"
+      }
+     ],
+     "dot_art_size": [
+      8,
+      8
+     ],
+     "label": {
+      "size": 10,
+      "current_color": "#1D2B53",
+      "done_color": "#3FB34F",
+      "pending_color": "#7F8AB0"
+     }
+    },
+    "divider": {
+     "y": 738,
+     "x": [
+      26,
+      364
+     ],
+     "color": "#E3D5B0"
+    },
+    "tip": {
+     "xy": [
+      195,
+      748
+     ],
+     "center": true,
+     "w": 318,
+     "size": 12,
+     "max_lines": 2,
+     "line_h": 18,
+     "color": "#1D2B53"
+    },
+    "hint": {
+     "xy": [
+      195,
+      788
+     ],
+     "center": true,
+     "size": 10,
+     "color": "#9A8F72",
+     "text": "载入完成后自动进入菜单"
+    }
+   }
+  },
+  "online_sheet": {
+   "694": {
+    "scrim": {
+     "color": "rgba(20,26,48,0.58)",
+     "note": "全屏压暗；点空白处 / 关闭键收起"
+    },
+    "sheet": {
+     "rect": [
+      12,
+      426,
+      366,
+      232
+     ],
+     "slice": "sheet_9s_16x16.png",
+     "slice_px": [
+      5,
+      5,
+      5,
+      6
+     ]
+    },
+    "title": {
+     "xy": [
+      28,
+      440
+     ],
+     "text": "联机对战",
+     "size": 12,
+     "bold": true
+    },
+    "close": {
+     "rect": [
+      336,
+      434,
+      32,
+      32
+     ],
+     "file": "ui/meta/btn_close_16x16x3.png"
+    },
+    "create_btn": {
+     "rect": [
+      28,
+      476,
+      334,
+      48
+     ],
+     "file": "ui/meta/btn_meta_blank_blue_9s_24x24x3.png",
+     "text": "创建房间",
+     "size": 24
+    },
+    "or_row": {
+     "y": 534,
+     "text": "或 输入房间号加入",
+     "size": 10,
+     "color": "#7A6F58",
+     "line_color": "#E3D5B0",
+     "note": "文字居中，左右各一条 1 art px 线"
+    },
+    "code_boxes": {
+     "file": "input_box_9s_12x12.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "rects": [
+      [
+       28,
+       554,
+       54,
+       48
+      ],
+      [
+       90,
+       554,
+       54,
+       48
+      ],
+      [
+       152,
+       554,
+       54,
+       48
+      ],
+      [
+       214,
+       554,
+       54,
+       48
+      ]
+     ],
+     "char_size": 24,
+     "note": "4 位房间号，每格 54×48，大号数字（Fusion Pixel 24）居中"
+    },
+    "join_btn": {
+     "rect": [
+      276,
+      554,
+      86,
+      48
+     ],
+     "file": "ui/meta/btn_meta_blank_cream_9s_24x24x3.png",
+     "text": "加入",
+     "size": 24,
+     "note": "未满 4 位用 off 帧"
+    },
+    "hint": {
+     "xy": [
+      195,
+      614
+     ],
+     "center": true,
+     "size": 10,
+     "line_h": 14,
+     "color": "#7A6F58",
+     "lines": [
+      "与好友同场竞技 · 最多 2 名真人 + AI",
+      "联机不使用车队成长和技能"
+     ]
+    }
+   },
+   "844": {
+    "scrim": {
+     "color": "rgba(20,26,48,0.58)",
+     "note": "全屏压暗；点空白处 / 关闭键收起"
+    },
+    "sheet": {
+     "rect": [
+      12,
+      576,
+      366,
+      232
+     ],
+     "slice": "sheet_9s_16x16.png",
+     "slice_px": [
+      5,
+      5,
+      5,
+      6
+     ]
+    },
+    "title": {
+     "xy": [
+      28,
+      590
+     ],
+     "text": "联机对战",
+     "size": 12,
+     "bold": true
+    },
+    "close": {
+     "rect": [
+      336,
+      584,
+      32,
+      32
+     ],
+     "file": "ui/meta/btn_close_16x16x3.png"
+    },
+    "create_btn": {
+     "rect": [
+      28,
+      626,
+      334,
+      48
+     ],
+     "file": "ui/meta/btn_meta_blank_blue_9s_24x24x3.png",
+     "text": "创建房间",
+     "size": 24
+    },
+    "or_row": {
+     "y": 684,
+     "text": "或 输入房间号加入",
+     "size": 10,
+     "color": "#7A6F58",
+     "line_color": "#E3D5B0",
+     "note": "文字居中，左右各一条 1 art px 线"
+    },
+    "code_boxes": {
+     "file": "input_box_9s_12x12.png",
+     "slice": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "rects": [
+      [
+       28,
+       704,
+       54,
+       48
+      ],
+      [
+       90,
+       704,
+       54,
+       48
+      ],
+      [
+       152,
+       704,
+       54,
+       48
+      ],
+      [
+       214,
+       704,
+       54,
+       48
+      ]
+     ],
+     "char_size": 24,
+     "note": "4 位房间号，每格 54×48，大号数字（Fusion Pixel 24）居中"
+    },
+    "join_btn": {
+     "rect": [
+      276,
+      704,
+      86,
+      48
+     ],
+     "file": "ui/meta/btn_meta_blank_cream_9s_24x24x3.png",
+     "text": "加入",
+     "size": 24,
+     "note": "未满 4 位用 off 帧"
+    },
+    "hint": {
+     "xy": [
+      195,
+      764
+     ],
+     "center": true,
+     "size": 10,
+     "line_h": 14,
+     "color": "#7A6F58",
+     "lines": [
+      "与好友同场竞技 · 最多 2 名真人 + AI",
+      "联机不使用车队成长和技能"
+     ]
+    }
+   }
+  }
+ },
+ "nine_slice": {
+  "card_main": {
+   "file": "ui/boot_menu/card_main_9s_24x26x2.png",
+   "frame": [
+    24,
+    26
+   ],
+   "frames": 2,
+   "slice": [
+    6,
+    6,
+    6,
+    8
+   ],
+   "note": "slice 顺序 左右上下；下 8 含投影，投影区不要被内容覆盖"
+  },
+  "card_tile": {
+   "file": "ui/boot_menu/card_tile_9s_24x26x2.png",
+   "frame": [
+    24,
+    26
+   ],
+   "frames": 2,
+   "slice": [
+    6,
+    6,
+    6,
+    8
+   ]
+  },
+  "footer_plate": {
+   "file": "ui/boot_menu/footer_plate_9s_8x10.png",
+   "slice": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  "input_box": {
+   "file": "ui/boot_menu/input_box_9s_12x12.png",
+   "slice": [
+    4,
+    4,
+    4,
+    4
+   ]
+  },
+  "sheet": {
+   "file": "ui/boot_menu/sheet_9s_16x16.png",
+   "slice": [
+    5,
+    5,
+    5,
+    6
+   ]
+  }
+ },
+ "buttons": {
+  "note": "全部复用 assets/ui/meta/ 现有按钮，不新增",
+  "primary": "ui/meta/btn_meta_blank_orange_9s_24x24x3.png（开始今日挑战，342×48）",
+  "util": "ui/meta/btn_meta_blank_cream_9s_24x24x3.png / blue / green（昵称 / 声音 / 教程 / 创建 / 加入）",
+  "close": "ui/meta/btn_close_*",
+  "seg": "ui/meta/seg_tab_*",
+  "nick_icon": "ui/online/icon_edit_8x8.png"
+ },
+ "sprites": {
+  "runner_car": {
+   "file": "ui/boot_menu/runner_car_28x14x3.png",
+   "frame": [
+    28,
+    14
+   ],
+   "frames": 3,
+   "ms": 80,
+   "loop": true
+  },
+  "runner_speed": {
+   "file": "ui/boot_menu/runner_speed_16x10x3.png",
+   "frame": [
+    16,
+    10
+   ],
+   "frames": 3,
+   "ms": 80,
+   "loop": true
+  },
+  "tire_spin": {
+   "file": "ui/boot_menu/tire_spin_12x12x8.png",
+   "frame": [
+    12,
+    12
+   ],
+   "frames": 8,
+   "ms": 60,
+   "loop": true
+  },
+  "stage_dot": {
+   "file": "ui/boot_menu/stage_dot_8x8x3.png",
+   "frame": [
+    8,
+    8
+   ],
+   "frames": 3,
+   "map": "0 未到 / 1 进行中 / 2 完成"
+  },
+  "trail": {
+   "file": "ui/boot_menu/trail_tile_8x14.png",
+   "repeat": "x"
+  },
+  "progress_track": {
+   "file": "ui/boot_menu/progress_track_171x18.png",
+   "size": [
+    171,
+    18
+   ]
+  },
+  "icons": {
+   "team": "ui/boot_menu/icon_team_16x16.png",
+   "solo": "ui/boot_menu/icon_solo_16x16.png",
+   "online": "ui/boot_menu/icon_online_16x16.png",
+   "sound": "ui/boot_menu/icon_sound_10x10x2.png",
+   "help": "ui/boot_menu/icon_help_10x10.png"
+  }
+ },
+ "anim": {
+  "runner": {
+   "ms_per_frame": 80,
+   "note": "car x 每帧向目标 progress 逼近：car_prog += (target − car_prog) × 0.18（≈60 fps），只增不减；car 和 speed 帧同步循环"
+  },
+  "finish": {
+   "sequence": [
+    "progress=1 后停 150 ms",
+    "车以 480 px/s 加速冲出终点（car_x 继续 +），同时整个加载卡下滑淡出 280 ms",
+    "首页卡片自下而上错峰进入：主卡 0 ms、三卡 60/120/180 ms、底栏 240 ms，各 220 ms ease-out（位移 16 px + 淡入）"
+   ],
+   "min_loading_ms": 700,
+   "note": "加载过快时至少停留 700 ms，避免一闪而过"
+  },
+  "tip": {
+   "interval_ms": 2600,
+   "fade_ms": 220,
+   "order": "随机起点顺序轮播，不重复到下一条"
+  },
+  "card_press": {
+   "note": "主卡 / 三卡按下：切到第 1 帧，内容整体 +2 px（卡体下沉 1 art px）",
+   "ms": 70
+  },
+  "sheet": {
+   "open": "scrim 淡入 150 ms + 面板自下 24 px 滑入 180 ms ease-out",
+   "close": "反向 120 ms"
+  },
+  "percent": {
+   "note": "显示值向目标值平滑：shown += (target − shown) × 0.2；到 100 前最多显示 99"
+  }
+ },
+ "stages": {
+  "items": [
+   {
+    "id": "config",
+    "label": "配置",
+    "title": "载入配置…",
+    "weight": 0.1,
+    "hook": "main.js boot() 前 4 步各 +0.25：loadConfig / applyBalance（balance.json）+ prepareConfig / tutorial.json / injectArtCss + injectV13Css；全部完成 → 1.0",
+    "progress": "完成项 / 总项"
+   },
+   {
+    "id": "font",
+    "label": "字体",
+    "title": "载入字体…",
+    "weight": 0.08,
+    "hook": "await Promise.race([document.fonts.load(\"12px FP12\"), 1500 ms 超时]) 结束 → 1.0（建议再并行 load 10px FP10）",
+    "progress": "0 → 1 二值"
+   },
+   {
+    "id": "art",
+    "label": "美术",
+    "title": "载入美术…",
+    "weight": 0.62,
+    "hook": "preloadAll(CFG.assets, onEach) 每张图 onload/onerror 调一次 onEach(done,total) → ratio×0.85；其后 loadArt → +0.05；track.props / v13ui / ai 图标 → +0.05；new Track + new Renderer → 1.0（preloadAll 现在没有进度回调，需要加）",
+    "progress": "已载入图片数 / 总数"
+   },
+   {
+    "id": "online_meta",
+    "label": "联机",
+    "title": "连接联机与局外…",
+    "weight": 0.2,
+    "hook": "await OL.init()（ratio 0.5）→ await new MetaUI().init()（ratio 1.0）；两者 try/catch 失败也算完成，联机超过 3 s 未返回则放行（现状不会阻塞）",
+    "progress": "完成项 / 2"
+   }
+  ],
+  "total_weight": 1.0,
+  "formula": "progress = Σ(已完成阶段权重) + 当前阶段权重 × 阶段内比例；单调不回退；阶段回调 BOOT.stage(id, ratio) 见 docs/art_asset_format.md §14.4",
+  "callback": {
+   "name": "BOOT.stage(id, ratio)",
+   "ids": [
+    "config",
+    "font",
+    "art",
+    "online_meta"
+   ],
+   "ratio": "0..1，阶段内完成度",
+   "done": "BOOT.done() → 触发 finish 动画并 body.classList.add(\"booted\")"
+  }
+ },
+ "tips": {
+  "list": [
+   "小提示：起步灯变绿的瞬间再点「起步」，抢跑会被罚时。",
+   "小提示：每天第 1 次挑战免费，第 2 次可看广告，之后是练习赛。",
+   "小提示：雨天带「雨战专家」，冷天带「耐寒体质」，成绩差很多。",
+   "小提示：进站时指针停在绿区再按「换胎」，金区出站更快。",
+   "小提示：星探每次挖掘给 3 名候选，锁定的不会被刷新。",
+   "小提示：A 级车手自带「王牌技能」，不占普通技能槽。"
+  ],
+  "status": "美术自拟（Y-37），待策划确认"
+ },
+ "texts": {
+  "home": {
+   "challenge_title": "今日挑战",
+   "challenge_btn": "开始今日挑战",
+   "team": "车队",
+   "solo": "单机",
+   "online": "联机",
+   "sound_on": "声音 开",
+   "sound_off": "声音 关",
+   "help": "教程"
+  },
+  "online_sheet": {
+   "title": "联机对战",
+   "tabs": [
+    "创建房间",
+    "加入房间"
+   ],
+   "create_btn": "创建并等待",
+   "join_btn": "加入"
+  },
+  "loading": {
+   "hint": "载入完成后自动进入菜单"
+  }
+ },
+ "deprecated": [
+  "ui/online/screen_title_online_art.png",
+  "ui/logo/title_layout.json 中的按钮位置字段（logo 位置仍沿用）",
+  "旧标题页 #title 的 CSS 底图 / 按钮绝对定位（改走 boot_menu_ui.json）"
+ ]
+}
