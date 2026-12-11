@@ -95,3 +95,4 @@ body.meta-res #res-sets { visibility: hidden; }
 @keyframes fxplay { from { background-position: 0 0; } to { background-position: var(--n) 0; } }
 @keyframes fxhide { to { opacity: 0; visibility: hidden; } }
 @keyframes fxvis { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+.nbg.acebar { border-width: 12px 20px; border-image-slice: 6 10 fill; border-image-width: 12px 20px; } /* ace_frame_9s_24x14：横向切 10、纵向切 6（art） */

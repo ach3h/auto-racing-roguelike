@@ -5,6 +5,7 @@ import { MetaCore, STAT_KEYS, STAT_CN } from '../meta/core.js';
 import { makeStore } from '../meta/store.js';
 import { MockAdProvider } from '../meta/ads.js';
 import { runMetaRace } from '../meta/runner.js';
+import { aceFactor } from '../meta/patch.js';
 import { nextMidnight, nextMonday } from '../meta/util.js';
 
 const U = 'assets/ui/meta/';
@@ -63,6 +64,8 @@ function Seg(key, opts, cur, x, y, w = 366) {
   return `<div class="seg" style="left:${x}px;top:${y}px;width:${w}px">${opts.map(([v, n], i) => `<button class="segb${v === cur ? ' on' : ''}" data-a="seg" data-k="${key}" data-v="${v}" style="left:${Math.round(i * sw)}px;width:${Math.round((i + 1) * sw) - Math.round(i * sw)}px">${n}</button>`).join('')}</div>`;
 }
 // 组件：ⓘ 键（btn_info，显示 32×32 = 命中区）→ 详情弹层；✕ 键（btn_close）
+// A 级车手暂定人名（Y-29：aces.<id>.driver）；其余车手没有人名，沿用 id
+const ACE_OF = (M, id) => (M.aces && M.aces[id]) || null;
 const InfoBtn = (k, x, y) => fbtn(`${U}btn_info_16x16x3.png`, x, y, 32, 32, `data-a="info" data-k="${k}" aria-label="详情"`);
 const CloseBtn = (x, y) => fbtn(`${U}btn_close_16x16x3.png`, x, y, 32, 32, 'data-a="closesheet" aria-label="关闭"', false, 'm-x');
 // 组件：SkillCell 88×96（layout.onescreen.components.skill_cell）；商店与技能选择弹层共用；未拥有 = CSS grayscale(1) opacity(.55)
@@ -155,7 +158,7 @@ export class MetaUI {
       return fl(0, b, 'base') + fl(b, t, 'train') + tx(STAT_CN[STAT_KEYS[i]], 92, A2(ry) + 1, { c: '#7A6F58' }) + tx(Math.round(st[i]), 0, A2(ry) + 1, { w: 354, al: 'right', b: 1 });
     }).join('');
     const trait = d.envTrait === 'heatHater' ? chip(1, '怕热', 0, 0, true) : d.envTrait === 'coldHater' ? chip(2, '怕冷', 0, 0, true) : '';
-    const head = `<div class="idrow" style="left:92px;top:9px"><b>${r.id}</b>${chip(0, ARCH_CN[d.arch] || d.archCN || '', 0, 0, true)}${trait}</div>`;
+    const head = `<div class="idrow" style="left:92px;top:9px"><b>${this.dn(r.id)}</b>${chip(0, ARCH_CN[d.arch] || d.archCN || '', 0, 0, true)}${trait}</div>`;
     let bottom = '';
     if (mode === 'team' || mode === 'dialog') { // dialog：车手详情弹层里卡内升级 / 训练小键不画（弹层自己有）
       const why = mc.canLevelUp(r);
@@ -269,19 +272,36 @@ export class MetaUI {
       if (nxt && r.points >= down && nxt.points < down) lines.push(['down', ry + 36]);
     });
     for (const [k, y] of lines) h += px(`${U}league_line_${k}_183x7.png`, 12, y - 7, 366, 14);
-    const by = 436 + o;
-    h += fcard(12, by, 366, 40) + px(`${U}res/res_star_16.png`, 18, by + 4, 32, 32) + tx(`冠军星 ${L.stars}${L.legend ? ' · 传奇榜在榜' : ''}${L.history[0] ? ` · 上周 ${L.history[0].points} 分` : ''}`, 54, by + 13, { s: 12, b: 1 });
-    h += `<button class="nbtn cream k-mini" data-a="info" data-k="league" style="left:278px;top:${by + 4}px;width:96px;--b0:url(${UA}_f/btn_meta_mini_cream_9s_f0.png);--b1:url(${UA}_f/btn_meta_mini_cream_9s_f1.png);--b2:url(${U}_f/btn_meta_mini_cream_9s_f2.png)"><span>奖励说明</span>${px(`${U}btn_info_16x16x3.png`, 70, 7, 18, 18, 3, 0)}</button>`;
+    const by = 436 + o, st = this.M.league.stars, ws = mc.weekStarsNow();
+    h += fcard(12, by, 366, 40) + this.weekStrip(by);
+    h += `<button class="nbtn cream k-mini" data-a="info" data-k="league" style="left:278px;top:${by + 4}px;width:96px;--b0:url(${UA}_f/btn_meta_mini_cream_9s_f0.png);--b1:url(${UA}_f/btn_meta_mini_cream_9s_f1.png);--b2:url(${UA}_f/btn_meta_mini_cream_9s_f2.png)"><span>奖励说明</span>${px(`${U}btn_info_16x16x3.png`, 70, 7, 18, 18, 3, 0)}</button>`;
     return this.page(h);
+  }
+  // 奖励条（layout.onescreen.league.week_strip；Y-36）：L1 =「本周」+ 周星条 +「累计 x / 10 星进传奇榜」；在榜 =「传奇榜 · 累计 N 星」；L2 以下不评星 =「上周 76 分 · 升级线 104」
+  weekStrip(by, legendPage = false) {
+    const mc = this.mc, L = mc.s.league, C = this.M.league, st = C.stars;
+    if (L.tier !== 'L1' && !L.legend) { const lw = L.history[0]; return tx(lw ? `上周 ${lw.points} 分 · 升级线 ${C.upLine}` : `升级线 ${C.upLine} 分`, 20, by + 13, { s: 12, b: 1, w: 250 }); }
+    if (legendPage || L.legend) return px(`${U}res/res_star_16.png`, 18, by + 4, 32, 32) + tx(`传奇榜 · 累计 ${L.stars} 星`, 58, by + 13, { s: 12, b: 1, w: 210 });
+    const ws = mc.weekStarsNow() || 0;
+    return tx('本周', 20, by + 13, { s: 12, b: 1 }) + px(`${U}week_stars_33x5x6.png`, 60, by + 15, 66, 10, 6, ws) + tx(`累计 ${L.stars} / ${st.legendAt} 星进传奇榜`, 136, by + 13, { s: 12, w: 140 });
   }
   // 传奇榜分段：本机没有全服传奇榜数据，显示自己的传奇状态 + 赛季记录（10 条 / 页，Pager）——见 v2_open_decisions X-24
   legendPanel(y0) {
-    const L = this.mc.s.league, C = this.M.league, hs = L.history, pages = Math.max(1, Math.ceil(hs.length / 10)); this.lgPage = Math.min(this.lgPage || 0, pages - 1);
-    let h = tx(L.legend ? `传奇榜在榜 · 冠军星 ${L.stars}（累计 ${L.lifetimeStars}）` : `冠军星 ${L.stars} / ${C.stars.legendAt} 颗进传奇榜（累计 ${L.lifetimeStars}）`, 12, y0, { s: 12, b: 1 });
-    h += tx('赛季', 22, y0 + 24, { c: '#7A6F58' }) + tx('联赛', 140, y0 + 24, { c: '#7A6F58' }) + tx('名次', 230, y0 + 24, { c: '#7A6F58' }) + tx('积分', 330, y0 + 24, { c: '#7A6F58', w: 44, al: 'right' });
-    hs.slice(this.lgPage * 10, this.lgPage * 10 + 10).forEach((r, i) => { const ry = y0 + 42 + i * 36; h += `<i class="nbg row" style="border-image-source:url(${U}_f/league_row_9s_h18_f${i % 2}.png);left:12px;top:${ry}px;width:366px;height:36px"></i>` + tx(r.seasonKey || '-', 22, ry + 11, { s: 12 }) + tx(`${r.tier}${r.to !== r.tier ? ` → ${r.to}` : ''}`, 140, ry + 11, { s: 12, c: r.moved > 0 ? '#1E7A3A' : r.moved < 0 ? '#B02A1E' : '#1D2B53' }) + tx(`第 ${r.rank} 名`, 230, ry + 11, { s: 12 }) + tx(r.points, 330, ry + 11, { s: 12, b: 1, w: 44, al: 'right' }); });
-    if (!hs.length) h += tx('还没有赛季记录', 0, y0 + 60, { w: 390, al: 'center', c: '#7A6F58' });
-    if (pages > 1) h += Pager('lgd', this.lgPage, pages, 12, y0 + 42 + 360 + 4);
+    const mc = this.mc, L = mc.s.league, C = this.M.league, hs = L.history, PER = 8, pages = Math.max(1, Math.ceil(hs.length / PER)); this.lgPage = Math.min(this.lgPage || 0, pages - 1);
+    const ws = mc.weekStarsNow() || 0, tc = '#7A6F58';
+    // th（92–108）：名次 12 / 车队 84 / 本周星 190 / 累计星（右 378）
+    let h = tx('名次', 12, y0, { c: tc, w: 28, al: 'center' }) + tx('车队', 84, y0, { c: tc }) + tx('本周星', 190, y0, { c: tc }) + tx('累计', 330, y0, { c: tc, w: 48, al: 'right' });
+    const ry = y0 + 18; // 本机只有自己的一行（没有全服数据，X-24 / X-39）：行高 36、本周星条 x190、累计星图标 318 + 数字右对齐 374
+    h += `<i class="nbg row" style="border-image-source:url(${U}_f/league_row_9s_h18_f2.png);left:12px;top:${ry}px;width:366px;height:36px"></i>` + tx(L.legend ? '1' : '-', 12, ry + 11, { w: 28, al: 'center', b: 1, s: 12, c: '#B9540A' })
+      + `<img class="sp" src="${U}league/team_player_18.png" style="left:44px;top:${ry}px;width:36px;height:36px" alt="">` + tx('我的车队', 84, ry + 3, { s: 12 }) + tx(esc(this.dn(mc.s.team.active)), 84, ry + 19, { c: tc })
+      + px(`${U}week_stars_33x5x6.png`, 190, ry + 13, 66, 10, 6, ws) + px(`${U}res/res_star_16.png`, 318, ry + 2, 32, 32) + tx(L.stars, 340, ry + 11, { s: 12, b: 1, w: 34, al: 'right' });
+    h += tx(L.legend ? `在榜 · 月初星数减半，低于 ${C.stars.legendKeepAt} 掉回 L1 周表` : `累计 ${C.stars.legendAt} 星进榜 · 还差 ${Math.max(0, C.stars.legendAt - L.stars)} 星`, 12, ry + 42, { c: tc, w: 366 });
+    h += tx('赛季记录', 12, ry + 64, { c: tc }) + tx('联赛', 140, ry + 64, { c: tc }) + tx('名次', 230, ry + 64, { c: tc }) + tx('积分', 330, ry + 64, { c: tc, w: 44, al: 'right' });
+    hs.slice(this.lgPage * PER, this.lgPage * PER + PER).forEach((r, i) => { const y = ry + 80 + i * 24; h += tx(r.seasonKey || '-', 12, y, { s: 12 }) + tx(`${r.tier}${r.to !== r.tier ? ` → ${r.to}` : ''}`, 140, y, { s: 12, c: r.moved > 0 ? '#1E7A3A' : r.moved < 0 ? '#B02A1E' : '#1D2B53' }) + tx(`第 ${r.rank} 名`, 230, y, { s: 12 }) + tx(r.points, 330, y, { s: 12, b: 1, w: 44, al: 'right' }); });
+    if (!hs.length) h += tx('还没有赛季记录', 0, ry + 100, { w: 390, al: 'center', c: tc });
+    h += Pager('lgd', this.lgPage, pages, 12, 474); // Pager 474–510（页面坐标）
+    const by = 514; // 奖励条 514–554
+    h += fcard(12, by, 366, 40) + this.weekStrip(by, true) + `<button class="nbtn cream k-mini" data-a="info" data-k="league" style="left:278px;top:${by + 4}px;width:96px;--b0:url(${UA}_f/btn_meta_mini_cream_9s_f0.png);--b1:url(${UA}_f/btn_meta_mini_cream_9s_f1.png);--b2:url(${UA}_f/btn_meta_mini_cream_9s_f2.png)"><span>奖励说明</span>${px(`${U}btn_info_16x16x3.png`, 70, 7, 18, 18, 3, 0)}</button>`;
     return h;
   }
   // 星探（layout.onescreen.scout）：头 0–36（图鉴 / 席位 / 扩建）/ 3 张紧凑卡 / 挖掘 + 星探券（bottom）/ 概率行 + ⓘ（bottom）
@@ -309,7 +329,7 @@ export class MetaUI {
     const anim = fx < 0 ? '' : `<i class="fx fx-flip" style="left:0;top:0;width:366px;height:128px;background-image:url(${U}scout_flip_183x64x6.png);--n:-2196px;--d:${dl}ms"></i>` + (g === 'A' ? `<i class="fx fx-rev a" style="left:-48px;top:-48px;width:462px;height:224px;background-image:url(${U}fx_reveal_A_231x112x8.png);--n:-3696px;--d:${dl + 300}ms"></i>` : `<i class="fx fx-rev s" style="left:0;top:0;width:366px;height:128px;background-image:url(${U}fx_reveal_sweep_183x64x6.png);--n:-2196px;--d:${dl + 300}ms"></i>`);
     return `<div class="dcard scoutc" style="left:12px;top:${y}px;width:366px;height:128px;background-image:url(${U}scout_card_${g}_183x64.png)">`
       + `<img class="av" src="${U}avatars/avatar_${c.id}_32x32.png" style="left:6px;top:6px" alt="">${px(`${U}grade_tab_15x15x4.png`, -2, -2, 30, 30, 4, GI[g])}`
-      + `<div class="idrow" style="left:80px;top:6px"><b>${c.id}</b>${chip(0, ARCH_CN[d.arch] || d.archCN || '', 0, 0, true)}${trait}</div>`
+      + `<div class="idrow" style="left:80px;top:6px"><b>${this.dn(c.id)}</b>${chip(0, ARCH_CN[d.arch] || d.archCN || '', 0, 0, true)}${trait}</div>`
       + `<span class="pill" style="left:256px;top:6px;width:100px;height:22px">${nbg('pillbg fillp', `_f/pill_countdown_9s_f${frame}.png`)}${sp('icon_clock_7x7.png', 7, 7, 1, 0, 2, 2)}<em style="color:${frame === 2 ? '#8A5A00' : '#FFF1D8'}">${ctxt}</em></span>`
       + bars + px(`${U}icon_coin_mini_8x8.png`, 8, 78, 16, 16) + tx(fmtN(fee), 24, 79, { c: '#8A5A00', b: 1 }) + (c.locked ? px(`${U}badge_locked_20x22.png`, 326, -8, 40, 44) : '')
       + fbtn(`${U}btn_card_sign_34x16x3.png`, 144, 90, 68, 32, `data-a="sign" data-i="${c.slot}" aria-label="签约"`)
@@ -378,11 +398,19 @@ export class MetaUI {
     return `<div class="m-modal" data-a="closesheet"><div class="m-dlg ${sh.type}" data-stop="1" style="left:${(390 - w) / 2}px;top:${top}px;width:${w}px;height:${hh}px">${inner}${CloseBtn(w - 36, 4)}</div></div>`;
   }
   // 车手详情（layout.onescreen.driver_dialog，366 × 430）：◀ n/N · id ▶ / 车手卡（卡内升级 / 训练小键换成 出战 / 放弃 + 突破次数）/ 训练 2 行 + ⓘ / 训练 5 键 / 技能槽 56×56 ×2 / 升级 · 突破券 / 一行说明
+  // 王牌横幅（layout.onescreen.driver_dialog.ace）：金色框 342×28（ace_frame_9s_24x14，切 10 / 6 art）+ 16 art 图标显示 32（探出 2）+ 名 12px + 摘要 10px + ⓘ
+  aceBanner(id, ace, r, y) {
+    const nm = ace.name;
+    return `<i class="nbg acebar" style="left:12px;top:${y}px;width:342px;height:28px;border-image-source:url(${U}ace_frame_9s_24x14.png)"></i>`
+      + px(`${U}skills/ace_${id}_16.png`, 16, y - 2, 32, 32) + tx(nm, 12 + 44 - 12 + 12, y + 8, { s: 12, b: 1, c: '#6E4A00' }) + tx(ace.short, 12 + 44 + nm.length * 12 + 8, y + 9, { s: 10, c: '#7A5A10', w: 342 - 44 - nm.length * 12 - 8 - 40 })
+      + InfoBtn(`ace_${id}`, 12 + 306, y - 2);
+  }
+  dn(id) { const a = ACE_OF(this.M, id); return a && a.driver ? a.driver : id; }
   driverDetail(id) {
     const mc = this.mc, s = mc.s, r = mc.entry(id); if (!r) return [0, ''];
     const T = this.M.train, eff = mc.trainEffect(r), wk = r.train.weekKey === mc.week() ? r.train.weekCount : 0, d = mc.def(id), ro = s.team.roster, idx = ro.findIndex((x) => x.id === id), B = this.M.breakthrough;
     const btMax = Math.max(0, Math.ceil((this.M.drivers.globalLevelCap - d.levelCap) / (B.levelCapStep || 5)));
-    let h = fbtn(`${U}pager_prev_28x16x3.png`, 8, 4, 56, 32, 'data-a="pg" data-k="drv" data-d="-1" aria-label="上一位"', idx <= 0) + tx(`${idx + 1} / ${ro.length} · ${id}`, 64, 13, { w: 182, al: 'center', s: 12, b: 1 }) + fbtn(`${U}pager_next_28x16x3.png`, 246, 4, 56, 32, 'data-a="pg" data-k="drv" data-d="1" aria-label="下一位"', idx >= ro.length - 1);
+    let h = fbtn(`${U}pager_prev_28x16x3.png`, 8, 4, 56, 32, 'data-a="pg" data-k="drv" data-d="-1" aria-label="上一位"', idx <= 0) + tx(`${idx + 1} / ${ro.length} · ${this.dn(id)}`, 64, 13, { w: 182, al: 'center', s: 12, b: 1 }) + fbtn(`${U}pager_next_28x16x3.png`, 246, 4, 56, 32, 'data-a="pg" data-k="drv" data-d="1" aria-label="下一位"', idx >= ro.length - 1);
     const act = id === s.team.active; // 出战 / 放弃 放进卡片内（卡片坐标：弹层 y 164 = 卡内 124），作为卡片子元素不与卡片互相遮挡
     const cardBtns = (act ? tx('出战中', 212, 128, { w: 68, al: 'center', s: 12, b: 1, c: '#1E7A3A' }) : nbtn('green', '出战', 212, 124, 68, `data-a="setactive" data-id="${id}"`, false, 'mini'))
       + nbtn('cream', '放弃', 286, 124, 68, `data-a="release" data-id="${id}"`, act, 'mini');
@@ -391,14 +419,16 @@ export class MetaUI {
     h += STAT_KEYS.map((k, i) => nbtn('green', `+${STAT_CN[k]}`, 7 + i * 71, 244, 68, `data-a="train" data-id="${id}" data-i="${i}"`, false, 'small')).join('');
     const sl = s.team.skillSlots[id] || [null, null];
     h += [0, 1].map((i) => { const x = [12, 186][i], y = 288; if (i >= mc.slotsOpen(r)) return px(`${U}skill_slot_lock_28.png`, x, y, 56, 56) + tx(`槽 ${i + 1}`, x + 64, y + 10, { s: 12, c: '#7A6F58' }) + tx(`Lv${this.M.drivers.skillSlotLevels[i]} 解锁`, x + 64, y + 30, { c: '#7A6F58' }); const k = sl[i] && mc.skill(sl[i]); return `<button class="skslot big" data-a="pick" data-id="${id}" data-slot="${i}" aria-label="技能槽 ${i + 1}" style="left:${x}px;top:${y}px;width:56px;height:56px">${k ? px(`${U}skill_frame_${k.rar}_28x28.png`, 0, 0, 56, 56) + px(`${U}skills/skill_${k.id}_16.png`, 12, 12, 32, 32) : px(`${U}skill_slot_empty_28.png`, 0, 0, 56, 56)}</button>` + (k ? tx(k.name, x + 64, y + 10, { s: 12, b: 1 }) + px(`${U}skill_stars_29x5x6.png`, x + 64, y + 30, 58, 10, 6, s.skills[k.id] ? s.skills[k.id].lv : 0) : tx('空槽', x + 64, y + 10, { s: 12, c: '#7A6F58' }) + tx('点框装备', x + 64, y + 30, { c: '#7A6F58' })); }).join('');
-    h += nbtn('orange', `升级 ${fmtN(mc.levelFee(r.lv))}`, 12, 352, 166, `data-a="levelup" data-id="${id}"`, !!mc.canLevelUp(r)) + nbtn('blue', `突破券 ×${s.wallet.breakthroughTickets}`, 188, 352, 166, `data-a="bt" data-id="${id}"`, !(s.wallet.breakthroughTickets && mc.levelCap(r) < this.M.drivers.globalLevelCap));
-    h += tx(`体质 ${d.envTrait === 'heatHater' ? '怕热' : d.envTrait === 'coldHater' ? '怕冷' : '无'} · 品级 ${d.grade} · 等级上限 Lv${mc.levelCap(r)}（突破 ${r.bt || 0} / ${btMax}）${mc.canLevelUp(r) === 'xp' ? ' · 经验不足' : ''}`, 0, 408, { w: 366, al: 'center', c: '#7A6F58' });
-    return [434, h]; // 底边框 12：说明行 408–422 不压框
+    const ace = ACE_OF(this.M, id), ay = ace ? 28 : 0; // §19.4.6：A 级在技能槽下多一行王牌横幅（28），其余行下移，弹层 430 → 458
+    if (ace) h += this.aceBanner(id, ace, r, 348);
+    h += nbtn('orange', `升级 ${fmtN(mc.levelFee(r.lv))}`, 12, 352 + ay, 166, `data-a="levelup" data-id="${id}"`, !!mc.canLevelUp(r)) + nbtn('blue', `突破券 ×${s.wallet.breakthroughTickets}`, 188, 352 + ay, 166, `data-a="bt" data-id="${id}"`, !(s.wallet.breakthroughTickets && mc.levelCap(r) < this.M.drivers.globalLevelCap));
+    h += tx(`体质 ${d.envTrait === 'heatHater' ? '怕热' : d.envTrait === 'coldHater' ? '怕冷' : '无'} · 品级 ${d.grade} · 等级上限 Lv${mc.levelCap(r)}（突破 ${r.bt || 0} / ${btMax}）${mc.canLevelUp(r) === 'xp' ? ' · 经验不足' : ''}`, 0, 408 + ay, { w: 366, al: 'center', c: '#7A6F58' });
+    return [434 + ay, h]; // 底边框 12：说明行 408–422 不压框
   }
   // 技能选择（layout.onescreen.skill_picker，366 × 480）：标题 40 + SkillCell 4 × 4（未拥有灰掉不可点）+ 卸下 342×48；点格 = 装备并关闭
   skillPicker(sh) {
     const mc = this.mc, s = mc.s, sl = s.team.skillSlots[sh.id] || [null, null], cur = sl[sh.slot];
-    let h = tx(`选择技能 · 槽 ${sh.slot + 1} · ${sh.id}`, 12, 13, { s: 12, b: 1 });
+    let h = tx(`选择技能 · 槽 ${sh.slot + 1} · ${this.dn(sh.id)}`, 12, 13, { s: 12, b: 1 });
     this.M.skills.list.forEach((k, i) => { const own = s.skills[k.id]; h += SkillCell(k, own, 7 + (i % 4) * 88, 40 + Math.floor(i / 4) * 96, { sel: cur === k.id, eq: sl.includes(k.id) && cur !== k.id, dim: !own, dis: !own, attrs: `data-a="pickset" data-id="${k.id}"` }); });
     h += nbtn('cream', '卸下', 12, 426, 342, 'data-a="pickset" data-id=""', !cur);
     return [480, h];
@@ -409,15 +439,21 @@ export class MetaUI {
       + nbtn('cream', '取消', 16, 100, 128, 'data-a="closesheet"') + nbtn('orange', '返回标题', 156, 100, 128, 'data-a="home"')];
   }
   // ⓘ 详情弹层：长文本 / 规则全文（R7）；关键数字仍常显在页面上
+  // 王牌说明（ⓘ）：全文按 27 字折行；不用 ≥ › ✓ ✕ − 这几个字体里没有的字符
+  aceInfo(k) {
+    const id = (k || '').startsWith('ace_') ? k.slice(4) : null, a = id && ACE_OF(this.M, id); if (!a) return null;
+    const r = this.mc.entry(id), AX = r ? aceFactor(this.M, r.lv) : aceFactor(this.M, 1), wrap = (t) => t.match(/.{1,26}/g) || [];
+    return [`${a.driver} · ${a.name}`, [...wrap(a.desc), r ? `当前 Lv${r.lv}：强度 ${Math.round(AX * 100)}%（Lv1 ${Math.round(aceFactor(this.M, 1) * 100)}% 到 Lv${this.M.aceScale.lvMax} 100%）` : `强度随车手等级 ${Math.round(aceFactor(this.M, 1) * 100)}% 到 100%`, '不占技能槽，不花钱，出战时才生效', '只在每日挑战 / 联赛生效，联机和自由赛不生效']];
+  }
   infoSheet(k) {
     const mc = this.mc, s = mc.s, C = this.M.league, L = s.league, E = this.CFG.game.environment, env = s.daily.env, T = this.M.train, sc = this.M.scout;
     const P = {
       daily: ['今日挑战', [`固定种子 · ${this.CFG.game.race.laps || 25} 圈，每天 0 点刷新`, '第 1 次：免费，有奖金，计入联赛', '第 2 次：看完广告开始，有奖金，计入联赛', '第 3 次起：练习赛，只得经验，不计联赛', '联赛当日取最好一场计分']],
       race: ['今日环境与联赛机制', [`${s.daily.dateKey} · 主题周：${mc.theme().name}`, `天气 ${E.weatherTable[env.weather].label} · 气温 ${E.temperatureTable[env.temp].label}（约 ${env.tempC}°，±3°）`, env.change ? `第 ${env.change.atLap} 圈起转雨` : '全场天气不变', `联赛 ${L.tier} ${C.names[L.tier]} · AI 成长 ${C.growth[L.tier]}`, `机制：${C.mechText[L.tier]}`, '雨天 / 高温 / 低温影响抓地与轮胎，推荐技能可抵消']],
-      league: ['赛季奖励说明', [`奖金 = 12 × 积分 × ${C.cashMul[L.tier]}`, '积分满 90：星探券 ×1；满 105：再 1 张', '升级：星探券 + 突破券；每 4 个赛季再送突破券', `升级线 ${C.upLine} 分 · 降级线 ${C.downLine} 分`, `L1 冠军星：满 ${C.stars.legendAt} 颗进传奇榜`, `当前冠军星 ${L.stars}（累计 ${L.lifetimeStars}）`]],
+      league: ['赛季奖励说明', [`奖金 = 12 × 积分 × ${C.cashMul[L.tier]}`, '积分满 90：星探券 ×1；满 105：再 1 张', '升级：星探券 + 突破券；每 4 个赛季再送突破券', `升级线 ${C.upLine} 分 · 降级线 ${C.downLine} 分`, `L1 周星级：周分 ${C.stars.lines.join(' / ')} 各得 1 星`, `累计 ${C.stars.legendAt} 星进传奇榜；月初星数减半，低于 ${C.stars.legendKeepAt} 掉榜`, '5 星周：再送星探券 ×1', `当前累计 ${L.stars} 星（历史共 ${L.lifetimeStars}）`]],
       scout: ['星探说明', [`挖掘 ${fmtN(sc.price)} / 次，或用星探券`, `签约费：D ${fmtN(sc.signFee.D)} · C ${fmtN(sc.signFee.C)} · B ${fmtN(sc.signFee.B)} · A ${fmtN(sc.signFee.A)}`, `候选 ${sc.expireHours || 24} 小时后消失；可锁定 ${sc.maxLocked || 1} 名，锁定不限时`, '概率按挖掘那一刻所在的联赛（星探券同）', 'B 级从 L3 起出，A 级只在 L1 / 传奇榜出', '降级后已锁定的候选保留，仍可签约', '已拥有的车手不会出现在候选里', '成长评级到 Lv5 才揭晓']],
       train: ['训练规则', [`${fmtN(T.price)} / 次，每次给一项属性加成`, `每周前 ${T.fullPerWeek} 次满效`, `第 ${T.fullPerWeek + 1} 到 ${T.halfUntil} 次 ×${T.halfMul}，之后 ×${T.lowMul}`, `终身训练上限 ${T.lifetimeCap}（按品级与突破调整）`]],
-    }[k];
+    }[k] || this.aceInfo(k);
     if (!P) return [0, ''];
     const h = tx(P[0], 12, 13, { s: 12, b: 1 }) + P[1].map((t, i) => tx(t, 12, 48 + i * 24, { s: 12, w: 342, c: '#1D2B53' })).join('');
     return [48 + P[1].length * 24 + 12, h];
@@ -486,13 +522,13 @@ export class MetaUI {
     const h = this.mc.s.pendingSettle; if (!h) return; const C = this.M.league, R = h.rewards;
     const el = document.createElement('div'); el.className = 'm-settle';
     const fr = h.moved > 0 ? 0 : h.moved < 0 ? 2 : 1;
-    const rows = [['cash', '奖金', `+${fmtN(R.cash)}`], R.scout ? ['scout', '星探券', `×${R.scout}`] : null, R.bt ? ['breakthrough', '突破券', `×${R.bt}`] : null, R.trophy ? ['trophy', '奖杯', `×${R.trophy}`] : null, R.stars ? ['star', '冠军星', `×${R.stars}`] : null].filter(Boolean);
+    const rows = [['cash', '奖金', `+${fmtN(R.cash)}`], R.scout ? ['scout', '星探券', `×${R.scout}`] : null, R.bt ? ['breakthrough', '突破券', `×${R.bt}`] : null, R.trophy ? ['trophy', '奖杯', `×${R.trophy}`] : null, h.tier === 'L1' ? ['stars', '本周星级', R.stars || 0] : null].filter(Boolean);
     const pitch = rows.length > 4 ? 16 : 20, W = A2(171);
     el.innerHTML = `<div class="m-card" style="left:${A2(12)}px;top:${Math.max(12, Math.round(((this.root.clientHeight || 844) - A2(224)) / 2))}px;width:${W}px;height:${A2(224)}px">${nbg('card fillp', 'card_frame_A_9s_24x24.png')}
       ${sp('season_head_171x36x4.png', 171, 36, 4, fr, 0, 0)}${tx(`第 ${h.rank} 名 · ${h.points} 分`, 0, 16, { w: W - 18, al: 'right', s: 12, b: 1, c: '#fff', css: 'text-shadow:-1px 0 #1D2B53,1px 0 #1D2B53,0 -1px #1D2B53,0 1px #1D2B53' })}
       ${sp(`league/league_${h.tier}_32.png`, 32, 32, 1, 0, 27, 46)}${sp(`league/league_${h.to}_32.png`, 32, 32, 1, 0, 111, 46)}${tx('▶', 0, A2(46) + 22, { w: W, al: 'center', s: 12, c: '#1D2B53' })}
       ${tx(C.names[h.tier], A2(27) - 20, A2(82), { w: A2(32) + 40, al: 'center' })}${tx(C.names[h.to], A2(111) - 20, A2(82), { w: A2(32) + 40, al: 'center' })}
-      ${rows.map(([k, n, v], i) => sp(`res/res_${k}_16.png`, 16, 16, 1, 0, 14, 96 + i * pitch) + tx(n, 68, A2(96 + i * pitch) + 8, { s: 12 }) + tx(v, 0, A2(96 + i * pitch) + 8, { w: W - 28, al: 'right', s: 12, b: 1 })).join('')}
+      ${rows.map(([k, n, v], i) => sp(`res/res_${k === 'stars' ? 'star' : k}_16.png`, 16, 16, 1, 0, 14, 96 + i * pitch) + tx(n, 68, A2(96 + i * pitch) + 8, { s: 12 }) + (k === 'stars' ? sp('week_stars_33x5x6.png', 33, 5, 6, Math.min(5, v), 124, 96 + i * pitch + 5) : tx(v, 0, A2(96 + i * pitch) + 8, { w: W - 28, al: 'right', s: 12, b: 1 }))).join('')}
       ${tx(`下一联赛：${C.names[h.to]} · ${C.mechText[h.to]}`, 10, A2(178), { w: W - 20, al: 'center', c: '#33406B', css: 'line-height:13px;white-space:normal' })}
       ${nbtn('green', '领取奖励', (W - 140) / 2, A2(224) - 12 - 48 - 4, 140, 'data-a="settleok"')}</div>`;
     this.root.appendChild(el);

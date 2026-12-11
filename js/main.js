@@ -328,13 +328,18 @@ function float(text, cls = '', top = 200) {
   const d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text; d.style.top = top + 'px';
   $('floaters').appendChild(d); setTimeout(() => d.remove(), 1400);
 }
+// 王牌触发飘字（art Y-33 / ace_ui.proc_rule）：16 art 图标（显示 32）+ 王牌名 12px 金字，上飘 24、0.9 s 淡出；出现在赛道视窗上部（不遮底部操作区）
+function aceFloat(name) {
+  const d = document.createElement('div'); d.className = 'afloat'; d.innerHTML = `<i></i><b></b>`; d.querySelector('b').textContent = name;
+  $('app').appendChild(d); setTimeout(() => d.remove(), 950);
+}
 function banner(text, ms = 1500, cls = '') { const b = $('banner'); b.textContent = text; b.className = cls; clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.add('hidden'), ms); }
 function onEvents(evs) {
   const r = S.race;
   for (const e of evs) {
     switch (e.type) {
       case 'go': sfx.play('go'); banner('GO!', 900); break;
-      case 'meta': banner(e.skill ? '被动 · ' + e.text : e.text, 1200, 'meta'); break; // v2.0 被动技能 / 环境提示
+      case 'meta': if (e.ace) { aceFloat(e.text); break; } banner(e.skill ? '被动 · ' + e.text : e.text, 1200, 'meta'); break; // v2.0 被动技能 / 环境提示
       case 'pitGame': // A17 飘字：水平居中，条上方 40 art px（逻辑 y 560）
         if (e.result === 'perfect') { sfx.play('pass'); imgFloat('float_pit_perfect', 195, opsY(560)) || float('完美换胎!', 'gold big', 230); }
         else if (e.result === 'hit') imgFloat('float_pit_hit', 195, opsY(560)) || float('换胎完成', '', 240);

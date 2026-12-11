@@ -67,6 +67,10 @@ with sync_playwright() as p:
         pg.evaluate("window.__meta.mc.s.team.roster.find(r => r.id === window.__meta.sheet.id).lv = 20; window.__meta.render()"); pg.click('.m-dlg [data-a=pick][data-slot="0"]'); pg.wait_for_timeout(100); run(pg, f'{tag} skill-picker')
         pg.click('.m-dlg .m-x'); pg.wait_for_timeout(100); pg.click('.m-dlg [data-a=info]'); pg.wait_for_timeout(100); run(pg, f'{tag} info-train')
         pg.click('.m-dlg .m-x'); pg.wait_for_timeout(100); pg.click('.m-dlg .m-x'); pg.wait_for_timeout(100)
+        # v2.0d：A 级王牌横幅（弹层 430 → 458）+ ⓘ 全文
+        pg.evaluate("() => { const m = window.__meta, s = m.mc.s; s.team.seats = 8; for (const id of ['DR028']) if (!m.mc.entry(id)) s.team.roster.push({id, lv: 30, xp: 0, bt: 0, train: {pts: [0,0,0,0,0], weekKey: null, weekCount: 0}, revealed: false}); m.mc.entry('DR028').lv = 30; m.openSheet({type: 'driver', id: 'DR028', back: null}); }"); pg.wait_for_timeout(150); run(pg, f'{tag} driver-dialog-ace')
+        pg.click('.m-dlg [data-a=info][data-k=ace_DR028]'); pg.wait_for_timeout(100); run(pg, f'{tag} info-ace')
+        pg.click('.m-dlg .m-x'); pg.wait_for_timeout(100); pg.click('.m-dlg .m-x'); pg.wait_for_timeout(100)
         pg.click('.m-tab[data-tab=scout]'); pg.click('[data-a=dex]'); pg.wait_for_timeout(100); run(pg, f'{tag} dex'); pg.click('.m-dlg .m-x')
         pg.click('.m-tab[data-tab=race]'); pg.click('[data-a=info][data-k=race]'); pg.wait_for_timeout(100); run(pg, f'{tag} info-race'); pg.click('.m-dlg .m-x')
         pg.click('.m-tab[data-tab=shop]'); pg.click('[data-a=seg][data-v=fac]'); pg.wait_for_timeout(100); run(pg, f'{tag} shop-facility')

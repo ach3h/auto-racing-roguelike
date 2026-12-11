@@ -2019,6 +2019,72 @@
       32,
       "奖励说明 ⓘ"
      ]
+    },
+    "legend": {
+     "note": "§19.4.3 L1 / 传奇榜：分段「本周｜传奇榜」52–88；传奇榜 10 名 / 页 + Pager",
+     "th": {
+      "y": [
+       92,
+       108
+      ],
+      "cols": {
+       "rank": 12,
+       "team": 84,
+       "week": 190,
+       "total_right": 378
+      }
+     },
+     "rows": {
+      "y0": 110,
+      "h": 36,
+      "n": 10,
+      "row_file": "league_row_9s_12x18x3.png"
+     },
+     "week_stars": {
+      "file": "week_stars_33x5x6.png",
+      "x": 190,
+      "y_in_row": 13,
+      "size_art": [
+       33,
+       5
+      ],
+      "size_logical": [
+       66,
+       10
+      ],
+      "frame": "帧 = 本周星 0–5"
+     },
+     "total": {
+      "icon": "res/res_star_16.png",
+      "icon_x": 318,
+      "text_right": 374,
+      "px": 12,
+      "bold": true,
+      "rule": "累计星，传奇榜排名依据；同分按本月最高周积分"
+     },
+     "pager": {
+      "y": [
+       474,
+       510
+      ],
+      "x": 12,
+      "w": 366,
+      "dots": "≥3 页时显示"
+     },
+     "reward": {
+      "y": [
+       514,
+       554
+      ],
+      "text": "「传奇榜 · 累计 12 星」+ 奖励说明 ⓘ"
+     }
+    },
+    "week_strip": {
+     "note": "L1 本周表的奖励条（436–476，有分段标签时 476–516）：「本周」12px + week_stars（显示 66×10）+「累计 4 / 10 星进传奇榜」12px；L2 以下不评星，写「上周 76 分 · 升级线 104」",
+     "label_x": 20,
+     "stars_x": 60,
+     "stars_y_in_strip": 15,
+     "text_x": 136
     }
    },
    "scout": {
@@ -2228,6 +2294,7 @@
    "driver_dialog": {
     "w": 366,
     "h": 430,
+    "h_ace": 458,
     "rows": [
      [
       "title",
@@ -2248,6 +2315,11 @@
      [
       "skill_slots",
       56
+     ],
+     [
+      "ace",
+      28,
+      "仅 A 级"
      ],
      [
       "up_btns",
@@ -2304,7 +2376,49 @@
       48
      ]
     ],
-    "vcenter": true
+    "vcenter": true,
+    "ace": {
+     "note": "§19.4.6：A 级车手在技能槽下多一行王牌横幅，行高 28 逻辑（= 14 art）；非 A 级不渲染这一行，弹层回到 430",
+     "row_h": 28,
+     "after": "skill_slots",
+     "x": 12,
+     "w": 342,
+     "frame": "ace_frame_9s_24x14.png",
+     "frame_slice": [
+      10,
+      6
+     ],
+     "frame_h_art": 14,
+     "frame_h_logical": 28,
+     "icon": {
+      "file": "skills/ace_{id}_16.png",
+      "x": 4,
+      "y": -2,
+      "size_logical": 32,
+      "rule": "16 art 图标（显示 32）比横幅高 4 逻辑，上下各探出 2，压在左端深金座上"
+     },
+     "name": {
+      "x": 44,
+      "y": 8,
+      "px": 12,
+      "bold": true,
+      "colour": "#6E4A00"
+     },
+     "effect": {
+      "x": "名字右侧 +8",
+      "y": 9,
+      "px": 10,
+      "colour": "#7A5A10",
+      "rule": "一行效果摘要（≤ 16 字，见 aces.<id>.short）"
+     },
+     "info_btn": {
+      "x": 318,
+      "y": -2,
+      "file": "btn_info_16x16x3.png",
+      "rule": "点开 ⓘ 看 aces.<id>.desc 全文"
+     },
+     "dialog_h_with_ace": 458
+    }
    },
    "skill_picker": {
     "w": 366,
@@ -2352,5 +2466,85 @@
     "note": "🏠 → 二次确认「返回标题？进度已自动保存」+ 取消 / 返回标题（X-18）"
    }
   }
+ },
+ "aces": {
+  "DR028": {
+   "kind": "tyre",
+   "name": "胎纹大师",
+   "driver": "沙漏",
+   "driverStatus": "美术-待确认（Y-29）",
+   "icon16": "skills/ace_DR028_16.png",
+   "icon32": "skills/ace_DR028_32.png",
+   "avatar": "avatars/avatar_DR028_32x32.png",
+   "avatarMini": "avatars/avatar_mini_DR028_16x16.png",
+   "short": "磨胎掉速 -21%",
+   "desc": "轮胎磨损造成的圈速损失 −21%（热天 / 磨胎周 −31%）"
+  },
+  "DR029": {
+   "kind": "weather",
+   "name": "风雨无阻",
+   "driver": "雨燕",
+   "driverStatus": "美术-待确认（Y-29）",
+   "icon16": "skills/ace_DR029_16.png",
+   "icon32": "skills/ace_DR029_32.png",
+   "avatar": "avatars/avatar_DR029_32x32.png",
+   "avatarMini": "avatars/avatar_mini_DR029_16x16.png",
+   "short": "雨阴冷热都更快",
+   "desc": "雨 / 阴 / 冷 / 热天圈速加成（雨 −0.020 s/圈…），雨天不再失误、雨天超车 +1%、冷天升温惩罚 −60%"
+  },
+  "DR030": {
+   "kind": "closer",
+   "name": "终盘猎手",
+   "driver": "夜枭",
+   "driverStatus": "美术-待确认（Y-29）",
+   "icon16": "skills/ace_DR030_16.png",
+   "icon32": "skills/ace_DR030_32.png",
+   "avatar": "avatars/avatar_DR030_32x32.png",
+   "avatarMini": "avatars/avatar_mini_DR030_16x16.png",
+   "short": "最后 5 圈 ATK +14",
+   "desc": "最后 5 圈 ATK +14、三项速度 +3；与前车间隔 ≤0.30 s 时 ATK +8（超车周 +13）"
+  }
+ },
+ "ace_ui": {
+  "frame": "ace_frame_9s_24x14.png",
+  "frame_slice": [
+   10,
+   6
+  ],
+  "frame_h": {
+   "art": 14,
+   "logical": 28
+  },
+  "proc_icon": "icon_ace_proc_16x16.png",
+  "proc_rule": "局内飘字：图标 16 art（显示 32）+ 王牌名 12px 金字 #FFD23A 藏青描边，从车上方 −40 逻辑起向上飘 24、0.9 s 淡出；每次触发条件由假变真时播一次（DR028 常驻：每局开场 1 次）",
+  "colours": {
+   "gold": "#F0A800",
+   "light": "#FFE7A0",
+   "mid": "#F2C230",
+   "dark": "#8A5A00",
+   "ink": "#6E4A00",
+   "bg": "#FFF4CC"
+  }
+ },
+ "week_stars": {
+  "file": "week_stars_33x5x6.png",
+  "frames": 6,
+  "size": [
+   33,
+   5
+  ],
+  "logical": [
+   66,
+   10
+  ],
+  "star_pitch": 7,
+  "rule": "帧 n = 本周 n 星（L1 / 传奇榜才评）；与技能等级星 skill_stars_29x5x6 不混用",
+  "lines": [
+   80,
+   90,
+   100,
+   105,
+   112
+  ]
  }
 }

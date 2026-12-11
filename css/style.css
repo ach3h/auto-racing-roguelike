@@ -303,3 +303,9 @@ body.v13logo #best-record { top: 711px; height: auto; line-height: 17px; }
 body.v13logo #best-record span { display: block; height: 17px; }
 body.v13logo #title-stage .credits { top: 820px; line-height: 10px; }
 #pitWarn, #gaps, #lights, #mini, #floaters, #zonehint { pointer-events: none; } /* 纯展示层不吃点击 */
+
+/* 王牌触发飘字（Y-33）：图标 icon_ace_proc_16x16（显示 32×32）+ 王牌名 12px 金字藏青描边，上飘 24 px、0.9 s 淡出 */
+.afloat { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; pointer-events: none; z-index: 14; animation: aceUp .9s ease-out forwards; }
+.afloat i { width: 32px; height: 32px; background: url(../assets/ui/meta/icon_ace_proc_16x16.png) 0 0 / 32px 32px no-repeat; image-rendering: pixelated; }
+.afloat b { font: bold 12px/14px "FP12", sans-serif; color: #FFD23A; text-shadow: -1px 0 #1D2B53, 1px 0 #1D2B53, 0 -1px #1D2B53, 0 1px #1D2B53; white-space: nowrap; }
+@keyframes aceUp { 0% { opacity: 0; transform: translate(-50%, 10px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -24px); } }
