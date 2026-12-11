@@ -12,7 +12,7 @@ body.olmenu #btn-sound2 { left: 80px; } body.olmenu #btn-tut { left: 200px; }
 body.olmenu #best-record { top: 744px; line-height: 17px; height: auto; }
 body.olmenu #best-record span { display: block; height: 17px; }
 body.olmenu #title-stage .credits { top: 813px; }
-#nickChip { position: absolute; right: 12px; top: 48px; height: 24px; display: none; align-items: center; padding: 0 8px 0 10px; gap: 6px; border: 0; border-style: solid; border-width: 0 10px; background: transparent; color: #FFF1D8; font: 10px "FP10", "FP12", sans-serif; cursor: pointer; box-sizing: border-box; }
+#nickChip { position: absolute; right: 12px; top: 48px; height: 24px; display: none; align-items: center; padding: 0 8px 0 10px; gap: 6px; border: 0; border-style: solid; border-width: 0 10px; background: transparent; color: #FFF1D8; font: 12px "FP12", sans-serif; cursor: pointer; box-sizing: border-box; }
 body.olmenu #nickChip { display: flex; }
 #nickChip span { white-space: nowrap; line-height: 10px; margin-left: -5px; }
 #nickChip i { width: 16px; height: 16px; display: block; margin-right: -2px; }
@@ -46,7 +46,7 @@ body.olmenu #nickChip { display: flex; }
 #ol-cards .nm { position: absolute; left: 44px; top: 7px; font: 24px/24px "FP12", sans-serif; color: #1d2b53; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 #ol-cards .nm .host { width: 68px; height: 22px; display: inline-block; }
 #ol-cards .rd { position: absolute; left: 252px; top: 10px; width: 24px; height: 24px; }
-#ol-cards .rt { position: absolute; left: 280px; top: 14px; font: 10px/14px "FP10", "FP12", sans-serif; color: #3a8d3a; }
+#ol-cards .rt { position: absolute; left: 280px; top: 14px; font: 12px/14px "FP12", sans-serif; color: #3a8d3a; }
 #ol-cards .rt.no { color: #5b6380; }
 #ol-cards .nd { position: absolute; left: 324px; top: 16px; width: 12px; height: 12px; }
 #ol-cards .tl { position: absolute; left: 20px; top: 57px; font: 12px/12px "FP12", sans-serif; color: #5b6380; }
@@ -54,7 +54,7 @@ body.olmenu #nickChip { display: flex; }
 #ol-cards .tc.t0 { left: 88px; } #ol-cards .tc.t1 { left: 142px; } #ol-cards .tc.t2 { left: 196px; }
 #ol-cards .card.mine .tc { cursor: pointer; }
 #ol-cards .empty { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #FFF1D8; }
-#ol-info { position: absolute; left: 0; right: 0; top: 272px; text-align: center; font: 10px/18px "FP10", "FP12", sans-serif; color: #FFF1D8; text-shadow: 1px 1px 0 #1d2b53; }
+#ol-info { position: absolute; left: 0; right: 0; top: 272px; text-align: center; font: 12px/18px "FP12", sans-serif; color: #FFF1D8; text-shadow: 1px 1px 0 #1d2b53; }
 #ol-status { position: absolute; left: 24px; top: 736px; width: 342px; height: 28px; box-sizing: border-box; border-style: solid; border-width: 0 10px; text-align: center; font: 12px/28px "FP12", sans-serif; color: #FFF1D8; }
 #ol-share { left: 24px; top: 776px; width: 168px; height: 48px; }
 #ol-main { left: 198px; top: 776px; width: 168px; height: 48px; }
@@ -67,18 +67,18 @@ body.olmenu #nickChip { display: flex; }
 .ol-pan { position: absolute; left: 24px; width: 342px; box-sizing: border-box; border-style: solid; border-width: 10px; color: #1d2b53; font: 12px/22px "FP12", sans-serif; }
 .ol-pan .pad { margin: -6px -4px; }
 #ol-rrank { top: 136px; height: 252px; }
-#ol-rrank .h { font-size: 10px; line-height: 16px; font-weight: bold; }
+#ol-rrank .h { font-size: 12px; line-height: 16px; font-weight: bold; }
 #ol-rrank .r { display: flex; height: 20px; line-height: 20px; padding: 0 6px; margin: 0 -6px; box-sizing: border-box; }
-#ol-rrank .r .n { width: 34px; } #ol-rrank .r .nm { flex: 1; display: flex; align-items: center; gap: 2px; } #ol-rrank .r .k { width: 40px; text-align: right; font-size: 10px; color: #7b8098; }
+#ol-rrank .r .n { width: 34px; } #ol-rrank .r .nm { flex: 1; display: flex; align-items: center; gap: 2px; } #ol-rrank .r .k { width: 40px; text-align: right; font-size: 12px; color: #7b8098; }
 #ol-rrank .r.h0, #ol-rrank .r.h1 { border-style: solid; border-width: 2px 4px; }
 #ol-rrank .r .dot { width: 10px; height: 10px; display: inline-block; }
 #ol-rbuild { top: 392px; height: 140px; }
 #ol-rbuild .col { position: absolute; top: 4px; width: 150px; } #ol-rbuild .col.c1 { left: 170px; } #ol-rbuild .col.c0 { left: 4px; }
-#ol-rbuild .h { font-size: 10px; line-height: 16px; font-weight: bold; position: absolute; left: 4px; top: -6px; }
+#ol-rbuild .h { font-size: 12px; line-height: 16px; font-weight: bold; position: absolute; left: 4px; top: -6px; }
 #ol-rbuild .who { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: bold; }
 #ol-rbuild .who i { width: 24px; height: 24px; display: inline-block; }
-#ol-rbuild .it { background: #efe4c7; border-radius: 2px; margin-top: 4px; padding: 0 8px; font-size: 10px; line-height: 18px; white-space: nowrap; overflow: hidden; }
-#ol-rstart { top: 536px; height: 128px; font-size: 10px; line-height: 18px; }
+#ol-rbuild .it { background: #efe4c7; border-radius: 2px; margin-top: 4px; padding: 0 8px; font-size: 12px; line-height: 18px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#ol-rstart { top: 536px; height: 128px; font-size: 12px; line-height: 18px; }
 #ol-rstart .h { font-weight: bold; }
 #ol-again { left: 24px; top: 776px; width: 168px; height: 48px; }
 #ol-tolobby { left: 198px; top: 776px; width: 168px; height: 48px; }
@@ -103,7 +103,7 @@ body.olbar #standings, body.olbar #gaps { transform: translateY(28px); }
 #ol-catch { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 #ol-catch::before { content: ""; position: absolute; left: 0; right: 0; top: 38px; height: 468px; background: rgba(29,43,83,.45); }
 #ol-catch .plate { position: absolute; left: 48px; top: 268px; width: 294px; height: 88px; background: rgba(29,43,83,.85); }
-#ol-catch .sub { position: absolute; left: 0; right: 0; top: 272px; text-align: center; font: 10px/12px "FP10", "FP12", sans-serif; color: #FFF1D8; }
+#ol-catch .sub { position: absolute; left: 0; right: 0; top: 272px; text-align: center; font: 12px/14px "FP12", sans-serif; color: #FFF1D8; }
 #ol-catch .slot { position: absolute; left: 60px; top: 300px; width: 270px; height: 20px; box-sizing: border-box; border-style: solid; border-width: 0 8px; }
 #ol-catch .slot i { position: absolute; left: -4px; top: 4px; height: 12px; width: 0; border-style: solid; border-width: 0 2px; box-sizing: border-box; }
 #ol-catch .txt { position: absolute; left: 0; right: 0; top: 322px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #FFF1D8; }
@@ -118,7 +118,7 @@ body.olbar #standings, body.olbar #gaps { transform: translateY(28px); }
 #ol-modal .spin { position: absolute; left: 92px; top: 62px; width: 20px; height: 20px; }
 #ol-modal .l2 { position: absolute; left: 0; right: 0; top: 50px; text-align: center; font: 12px/12px "FP12", sans-serif; color: #1d2b53; }
 #ol-modal .cd { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font: 24px/24px "FP12", sans-serif; color: #E0483A; }
-#ol-modal .tip { position: absolute; left: 0; right: 0; top: 106px; text-align: center; font: 10px/12px "FP10", "FP12", sans-serif; color: #5b6380; }
+#ol-modal .tip { position: absolute; left: 0; right: 0; top: 106px; text-align: center; font: 12px/14px "FP12", sans-serif; color: #5b6380; }
 #ol-modal button { position: absolute; left: 56px; top: 140px; width: 230px; height: 48px; border: 0; padding: 0; background-color: transparent; font-size: 0; cursor: pointer; }
 #ol-toast { position: absolute; left: 50%; top: 380px; transform: translateX(-50%); z-index: 40; background: rgba(29,43,83,.92); color: #FFF1D8; font: 12px/28px "FP12", sans-serif; padding: 0 14px; white-space: nowrap; pointer-events: none; }
 

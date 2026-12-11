@@ -215,7 +215,7 @@ def run_meta(pw, base, vp, shots):
     pg.click('#ad-close'); pg.wait_for_timeout(200)
     pg.click('.m-tab[data-tab=league]'); pg.evaluate("window.__meta.debugAct('week')"); pg.wait_for_selector('.m-settle', timeout=240000); pg.wait_for_timeout(300); R.audit('meta_season_settle')
     pg.click('[data-a=settleok]'); pg.wait_for_timeout(200); scroll_audit('meta_league_after')
-    pg.click('.m-tab[data-tab=team]'); pg.click('#screen-meta [data-a=home]'); pg.wait_for_timeout(400); R.audit('meta_back_title')
+    pg.click('.m-tab[data-tab=team]'); pg.click('#screen-meta [data-a=homeask]'); pg.wait_for_timeout(150); R.audit('meta_home_confirm'); pg.click('.m-dlg [data-a=home]'); pg.wait_for_timeout(400); R.audit('meta_back_title')
     out = (R.res, R.errs); R.close(); return out
 
 

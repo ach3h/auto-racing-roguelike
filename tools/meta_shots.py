@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.click('[data-a=start]'); pg.wait_for_timeout(600); pg.screenshot(path=f'{out}/13_mock_ad.png')
     pg.click('#ad-close'); pg.wait_for_timeout(200)
     # 调试：一键加速一周 → 赛季结算卡
-    pg.click('.m-tab[data-tab=league]'); pg.click('[data-a=dbg][data-k=week]'); pg.wait_for_selector('.m-settle', timeout=120000); pg.wait_for_timeout(300); pg.screenshot(path=f'{out}/14_season_settle.png')
+    pg.click('.m-tab[data-tab=league]'); pg.evaluate("document.querySelector('[data-a=dbg][data-k=week]').click()"); pg.wait_for_selector('.m-settle', timeout=120000); pg.wait_for_timeout(300); pg.screenshot(path=f'{out}/14_season_settle.png')
     pg.click('[data-a=settleok]'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/15_league_after.png')
     pg.evaluate('() => { const m = window.__meta; m.mc.s.debugEnv = { weather: "rain", temp: "hot" }; m.mc.s.daily.env = m.mc.envFor(m.mc.s.daily.dateKey, m.mc.s.league.tier); m.open("race"); }'); pg.wait_for_timeout(200); pg.screenshot(path=f'{out}/16_race_rain_hot.png')
     b.close()

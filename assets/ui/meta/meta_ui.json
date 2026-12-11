@@ -713,7 +713,21 @@
    "side",
    "long",
    "beard"
-  ]
+  ],
+  "mini": {
+   "size": [
+    16,
+    16
+   ],
+   "logical": [
+    32,
+    32
+   ],
+   "atlas": "avatars/avatar_mini_atlas_16x16x31.png",
+   "file": "avatars/avatar_mini_{id}_16x16.png",
+   "unknown": "avatars/avatar_mini_unknown_16x16.png",
+   "note": "按 16 格重画头部构图（头盔 + 脸 + 肩），参数同 table；不要把 32px 头像缩放"
+  }
  },
  "environment": {
   "weather": {
@@ -778,37 +792,117 @@
   }
  },
  "anim": {
+  "note": "X-16 实现用：帧条横排，帧宽 = 文件名 _WxH；frameMs 每帧毫秒；loop=false 播完停在最后一帧（或切真实卡）。一屏版星探用 compact 组，车队 / 旧版用 full 组",
   "flip": {
    "file": "scout_flip_183x84x6.png",
-   "frameMs": 60
+   "frameMs": 60,
+   "frames": 6,
+   "size": [
+    183,
+    84
+   ],
+   "loop": false,
+   "staggerMs": 120,
+   "then": "第 5 帧后（360 ms）换成真实品级卡 + 播 revealA / revealSweep",
+   "compact": {
+    "file": "scout_flip_183x64x6.png",
+    "size": [
+     183,
+     64
+    ]
+   }
   },
   "revealA": {
    "file": "fx_reveal_A_231x132x8.png",
    "frameMs": 80,
+   "frames": 8,
+   "size": [
+    231,
+    132
+   ],
    "offset": [
     -24,
     -24
-   ]
+   ],
+   "loop": false,
+   "blend": "普通 alpha（可 lighter）",
+   "when": "品级 = A",
+   "compact": {
+    "file": "fx_reveal_A_231x112x8.png",
+    "size": [
+     231,
+     112
+    ],
+    "offset": [
+     -24,
+     -24
+    ]
+   }
   },
   "revealSweep": {
    "file": "fx_reveal_sweep_183x84x6.png",
-   "frameMs": 50
+   "frameMs": 50,
+   "frames": 6,
+   "size": [
+    183,
+    84
+   ],
+   "loop": false,
+   "when": "品级 = D / C / B",
+   "compact": {
+    "file": "fx_reveal_sweep_183x64x6.png",
+    "size": [
+     183,
+     64
+    ]
+   }
   },
   "rain": {
    "file": "env/rain_overlay_64x64x4.png",
-   "fps": 12
+   "fps": 12,
+   "frames": 4,
+   "size": [
+    64,
+    64
+   ],
+   "loop": true,
+   "tile": "屏幕空间平铺（不随镜头滚动），叠在赛道 + 车之上、HUD 之下",
+   "alpha": 1.0,
+   "wetRoad": {
+    "colour": "#6A7FA8",
+    "alpha": 0.18,
+    "area": "赛道路面区域（或整个赛区）multiply/普通 alpha 一次填充",
+    "when": "weather=rain"
+   }
   },
   "splash": {
    "file": "env/rain_splash_7x4x4.png",
-   "frameMs": 80
+   "frameMs": 80,
+   "frames": 4,
+   "size": [
+    7,
+    4
+   ],
+   "loop": false,
+   "spawn": "每帧随机 2–4 个，位置落在路面像素内，播完即删"
   },
   "skillProc": {
    "file": "skill_proc_20x20x4.png",
-   "frameMs": 70
+   "frameMs": 70,
+   "frames": 4,
+   "size": [
+    20,
+    20
+   ],
+   "loop": false,
+   "hold": "停在帧 3 共 600 ms 后淡出 150 ms",
+   "icon": "skills/skill_{id}_16.png 放框内 (2,2)",
+   "where": "局内 HUD：玩家头像 / 名牌右侧，多个同时触发横向排列间距 22"
   }
  },
  "layout": {
   "home": {
+   "superseded_by": "layout.onescreen.team（一屏版，§19.4.1）；本组为 2.0 第一版坐标，X-15 / X-17 已按开发实测改正：第 2 技能槽 x=117、「＋」20×20 在 (161,144)、次数灯间距 30",
    "league_badge": [
     6,
     22
@@ -853,9 +947,13 @@
      136
     ],
     [
-     52,
+     117,
      136
     ]
+   ],
+   "skill_plus_cell": [
+    161,
+    144
    ],
    "skill_name_text_logical": [
     [
@@ -879,11 +977,11 @@
      192
     ],
     [
-     30,
+     44,
      192
     ],
     [
-     46,
+     74,
      192
     ]
    ],
@@ -1293,6 +1391,966 @@
    "area": "赛区 art y 19–253（顶栏以下、操作区以上）平铺，每帧整体平移 0 px（动画由 4 帧完成），屏幕空间不随镜头",
    "wet_road": "湿润路面 = 赛道层上叠 #6A7FA8 alpha 0.18 multiply（或普通 alpha 0.14），并把赛道高光色 #F4F1EA 标线 alpha −20%；不新增赛道图",
    "splash": "rain_splash_7x4x4：每帧在赛区随机撒 6 个（世界坐标落在路面时才画），4 帧 × 80 ms"
+  },
+  "onescreen": {
+   "note": "一屏版（§19）。坐标为逻辑 px（CSS），y 相对内容区 #m-body 顶（= 顶栏 40 下沿）；art = 逻辑 / 2。画布 H = clamp(vh/vw×390, 693, 910) 取偶 → 内容区高 = H − 112（582…798）。设计基准 H=694（内容 582）；更高的屏只把 flex 区拉高：bottom=true 的块整体下移 (H − 694)，其余块位置不变（R1）。不滚动、不分页手势（R2/OS-03）。",
+   "frame": {
+    "topbar_h": 40,
+    "tabbar_h": 72,
+    "content_h_at": {
+     "H694": 582,
+     "H844": 732,
+     "H910": 798
+    },
+    "side_margin": 12,
+    "usable_w": 366,
+    "budget": 560,
+    "dialog_max_h": "H − 96",
+    "hit_min": [
+     32,
+     32
+    ],
+    "main_btn_h": 48
+   },
+   "components": {
+    "pager": {
+     "h": 36,
+     "w": 366,
+     "prev": "pager_prev_28x16x3.png",
+     "next": "pager_next_28x16x3.png",
+     "btn": [
+      56,
+      32
+     ],
+     "frames": "0 on / 1 pressed / 2 off（第 1 / 末页）",
+     "text": "页码 12px #1D2B53 居中「2 / 3」",
+     "dots": "pager_dot_4x4x2.png（≥3 页时显示，逻辑 8×8，间距 6，页码下方 6）"
+    },
+    "seg": {
+     "h": 36,
+     "file": "seg_tab_9s_16x18x3.png",
+     "slice": [
+      6,
+      6
+     ],
+     "frames": "0 未选 / 1 选中 / 2 按下",
+     "min_seg_w": 88,
+     "text": "12px：选中 #1D2B53 粗，未选 #7A6F58"
+    },
+    "icon_btn": {
+     "files": [
+      "btn_info_16x16x3.png",
+      "btn_close_16x16x3.png",
+      "btn_home_16x16x3.png"
+     ],
+     "visual": [
+      32,
+      32
+     ],
+     "hit": [
+      32,
+      32
+     ],
+     "frames": "0 on / 1 pressed / 2 off"
+    },
+    "mini_btn": {
+     "files": "btn_meta_mini_{orange,blue,green,cream}_9s_24x16x3.png",
+     "h": 32,
+     "slice": [
+      4,
+      4
+     ],
+     "text": "12px"
+    },
+    "small_btn": {
+     "files": "btn_meta_small_{orange,blue,green,cream}_9s_24x18x3.png",
+     "h": 36,
+     "slice": [
+      4,
+      4
+     ],
+     "text": "12px"
+    },
+    "main_btn": {
+     "files": "btn_meta_blank_{orange,blue,green,cream}_9s_24x24x3.png",
+     "h": 48
+    },
+    "sheet": {
+     "file": "sheet_9s_16x16.png",
+     "slice": [
+      5,
+      5,
+      5,
+      6
+     ],
+     "close_btn": "右上角 btn_close（距右 / 上 4）",
+     "title_h": 40
+    },
+    "skill_cell": {
+     "size": [
+      88,
+      96
+     ],
+     "frame": [
+      8,
+      0,
+      72,
+      72
+     ],
+     "icon32": [
+      12,
+      4
+     ],
+     "stars": [
+      14,
+      72,
+      58,
+      10
+     ],
+     "name_center": [
+      44,
+      83
+     ],
+     "name_px": 12,
+     "sel": "skill_cell_sel_44x48.png（9-slice 6，叠在格 (0,0)）",
+     "dim": "未拥有：CSS filter: grayscale(1) opacity(.55)，不出图",
+     "equipped": [
+      20,
+      -6
+     ],
+     "env_icon": [
+      52,
+      44
+     ]
+    },
+    "bench_cell": {
+     "size": [
+      88,
+      50
+     ],
+     "files": "bench_cell_{D,C,B,A}_44x25.png / bench_cell_empty_44x25.png",
+     "slice": [
+      44,
+      20
+     ],
+     "avatar": [
+      8,
+      8
+     ],
+     "avatar_file": "avatars/avatar_mini_DR0xx_16x16.png（显示 32×32）",
+     "lv_text": [
+      44,
+      8,
+      "12px 粗 #1D2B53（Lv50 宽 24，止于 68）"
+     ],
+     "id_text": [
+      44,
+      30,
+      "10px #7A6F58"
+     ],
+     "grade_letter": "已烘在右上角 art (35,2)–(42,12)（逻辑 70–86）"
+    },
+    "scout_card": {
+     "size": [
+      366,
+      128
+     ],
+     "files": "scout_card_{D,C,B,A}_183x64.png",
+     "in_card_art": {
+      "avatar": [
+       3,
+       3
+      ],
+      "avatar_win": [
+       2,
+       2,
+       35,
+       35
+      ],
+      "grade_tab": [
+       -1,
+       -1
+      ],
+      "fee_icon": [
+       4,
+       39
+      ],
+      "fee_text_logical": [
+       24,
+       78
+      ],
+      "id_text_logical": [
+       80,
+       6
+      ],
+      "chips_after_id_gap": 3,
+      "chip_y": 3,
+      "countdown_pill": [
+       128,
+       3,
+       178,
+       14
+      ],
+      "countdown_text_logical": [
+       278,
+       9
+      ],
+      "stat_label_logical_x": 80,
+      "stat_rows_y": [
+       15,
+       21,
+       27,
+       33,
+       39
+      ],
+      "stat_slot": [
+       58,
+       134
+      ],
+      "stat_slot_h": 5,
+      "stat_value_right_logical": 298,
+      "buttons": {
+       "sign": [
+        72,
+        45
+       ],
+       "lock": [
+        108,
+        45
+       ],
+       "discard": [
+        144,
+        45
+       ]
+      },
+      "lock_badge": [
+       163,
+       -4
+      ]
+     },
+     "avatar_px": 64,
+     "rule": "属性底槽内宽 75 art（逻辑 150）：值 0–100 → round(v × 0.75) art；行距 6 art；id 12px 粗；属性名 10px；数值 12px 粗右对齐；倒计时胶囊 pill_countdown_9s 拉到 50×11 art；底行三键 btn_card_*_34x16x3；不画 Lv 徽章 / 成长位（§19.4.4）",
+     "back": "scout_card_back_183x64.png",
+     "empty": "scout_slot_empty_183x64.png",
+     "flip": "scout_flip_183x64x6.png",
+     "revealA": "fx_reveal_A_231x112x8.png（卡 (−24,−24)）",
+     "sweep": "fx_reveal_sweep_183x64x6.png"
+    },
+    "league_row": {
+     "h": 36,
+     "file": "league_row_9s_12x18x3.png",
+     "slice": [
+      3,
+      3
+     ],
+     "frames": "0 奇 / 1 偶 / 2 玩家",
+     "cols": {
+      "rank": [
+       12,
+       40
+      ],
+      "logo": [
+       44,
+       36,
+       "18 art = 36 逻辑，与行同高"
+      ],
+      "names": [
+       84,
+       186
+      ],
+      "days": [
+       190,
+       330,
+       20,
+       18
+      ],
+      "total_right": 378
+     },
+     "lines": "league_line_up/down_183x7（逻辑 14 高）压在两行之间，中心 = 行界"
+    },
+    "facility": {
+     "card": "facility_card_9s_24x24.png / facility_card_sel_9s_24x24.png",
+     "slice": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "pip": "pip_lv_8x8x2.png（0 空 / 1 满；逻辑 16×16，间距 4）"
+    },
+    "skill_mini": {
+     "note": "OS-A11 已确认：skill_frame_{N,R,SR}_20x20 + skill_slot_{empty,lock}_20 + skills/*_16 覆盖 N / R / SR 全部；20×20 显示 40×40"
+    },
+    "skill_frame28": {
+     "files": "skill_frame_{N,R,SR}_28x28.png / skill_slot_{empty,lock}_28.png",
+     "icon16": [
+      6,
+      6
+     ],
+     "logical": [
+      56,
+      56
+     ],
+     "use": "车手详情弹层技能槽"
+    },
+    "dex": {
+     "cell": [
+      45,
+      50
+     ],
+     "avatar": [
+      6,
+      2,
+      32,
+      32
+     ],
+     "id_center": [
+      22,
+      44
+     ],
+     "owned": "icon_check_7x7.png 贴头像右下 (30,26)",
+     "unknown": "avatars/avatar_mini_unknown_16x16.png"
+    }
+   },
+   "team": {
+    "status": {
+     "y": [
+      0,
+      36
+     ],
+     "badge16": [
+      12,
+      2
+     ],
+     "line1": [
+      52,
+      2,
+      "12px 粗"
+     ],
+     "line2": [
+      52,
+      20,
+      "10px"
+     ],
+     "env_chip": [
+      198,
+      2,
+      142,
+      32
+     ],
+     "home_btn": [
+      346,
+      2,
+      32,
+      32
+     ]
+    },
+    "card": {
+     "y": [
+      40,
+      208
+     ],
+     "x": 12,
+     "file": "driver_card_*_183x84（逻辑 366×168）"
+    },
+    "skills": {
+     "y": [
+      214,
+      266
+     ],
+     "panel": [
+      12,
+      214,
+      366,
+      52
+     ],
+     "slots": [
+      [
+       20,
+       220
+      ],
+      [
+       178,
+       220
+      ]
+     ],
+     "slot_size": 40,
+     "name": [
+      [
+       66,
+       222
+      ],
+      [
+       224,
+       222
+      ]
+     ],
+     "stars": [
+      [
+       66,
+       244
+      ],
+      [
+       224,
+       244
+      ]
+     ],
+     "shop_btn": [
+      322,
+      224,
+      48,
+      32,
+      "商店"
+     ]
+    },
+    "daily": {
+     "y": [
+      272,
+      348
+     ],
+     "panel": [
+      12,
+      272,
+      366,
+      76
+     ],
+     "title": [
+      24,
+      278,
+      "12px 粗"
+     ],
+     "lamp_cols": [
+      [
+       12,
+       88
+      ],
+      [
+       88,
+       164
+      ],
+      [
+       164,
+       240
+      ]
+     ],
+     "lamp_icon": 24,
+     "lamp_icon_y": 300,
+     "lamp_label_y": 328,
+     "btn": [
+      248,
+      290,
+      122,
+      48
+     ]
+    },
+    "seats": {
+     "y": [
+      356,
+      482
+     ],
+     "title": [
+      12,
+      358,
+      "12px 粗"
+     ],
+     "grid": {
+      "x": 12,
+      "y": 378,
+      "cols": 4,
+      "rows": 2,
+      "cell": [
+       87,
+       50
+      ],
+      "gap": 6
+     },
+     "note": "7 板凳 + 1 空位 / 扩建；出战车手不在板凳里"
+    },
+    "flex": [
+     482,
+     582
+    ]
+   },
+   "race": {
+    "forecast": {
+     "y": [
+      0,
+      88
+     ],
+     "file": "env/forecast_card_*_183x44"
+    },
+    "summary": {
+     "y": [
+      92,
+      124
+     ],
+     "text": "10px 一行 + 右端 btn_info"
+    },
+    "chips": {
+     "y": [
+      128,
+      156
+     ],
+     "max": 3
+    },
+    "attempts": {
+     "y": [
+      160,
+      236
+     ],
+     "cols": 3,
+     "col_w": 118,
+     "lamp_icon": 24,
+     "line": "12px 一行（y 220）"
+    },
+    "skills": {
+     "y": [
+      240,
+      292
+     ],
+     "slots": [
+      [
+       20,
+       246
+      ],
+      [
+       72,
+       246
+      ]
+     ],
+     "repair_chip": [
+      220,
+      250,
+      150,
+      32
+     ]
+    },
+    "prep": {
+     "y": [
+      296,
+      386
+     ],
+     "title": [
+      12,
+      296,
+      "12px 粗"
+     ],
+     "cards": [
+      [
+       12,
+       312,
+       180,
+       72
+      ],
+      [
+       198,
+       312,
+       180,
+       72
+      ]
+     ],
+     "sel": "facility_card_sel_9s"
+    },
+    "start": {
+     "y": [
+      526,
+      574
+     ],
+     "btn": [
+      12,
+      526,
+      366,
+      48
+     ],
+     "bottom": true
+    }
+   },
+   "league": {
+    "header": {
+     "y": [
+      0,
+      48
+     ],
+     "badge32": [
+      12,
+      0
+     ],
+     "name": [
+      52,
+      0,
+      "24px"
+     ],
+     "theme_chip": "右端",
+     "line2": [
+      52,
+      34,
+      "10px"
+     ],
+     "protect": "名称后"
+    },
+    "seg": {
+     "y": [
+      52,
+      88
+     ],
+     "only": "L1 或传奇榜（本周｜传奇榜）；有标签时下方整体 +40"
+    },
+    "th": {
+     "y": [
+      52,
+      68
+     ]
+    },
+    "rows": {
+     "y0": 70,
+     "h": 36,
+     "n": 10
+    },
+    "reward": {
+     "y": [
+      436,
+      476
+     ],
+     "text": "12px",
+     "btn": [
+      282,
+      440,
+      96,
+      32,
+      "奖励说明 ⓘ"
+     ]
+    }
+   },
+   "scout": {
+    "header": {
+     "y": [
+      0,
+      36
+     ],
+     "title": [
+      12,
+      0,
+      "24px"
+     ],
+     "dex_btn": [
+      84,
+      2,
+      68,
+      32
+     ],
+     "seats": [
+      300,
+      10,
+      "12px 右对齐"
+     ],
+     "expand_btn": [
+      310,
+      2,
+      68,
+      32
+     ]
+    },
+    "cards": {
+     "y": [
+      [
+       40,
+       168
+      ],
+      [
+       174,
+       302
+      ],
+      [
+       308,
+       436
+      ]
+     ],
+     "x": 12
+    },
+    "buttons": {
+     "y": [
+      442,
+      490
+     ],
+     "dig": [
+      12,
+      442,
+      178,
+      48
+     ],
+     "ticket": [
+      200,
+      442,
+      178,
+      48
+     ],
+     "bottom": true
+    },
+    "odds": {
+     "y": [
+      496,
+      526
+     ],
+     "text": "10px",
+     "info_btn": [
+      346,
+      494
+     ],
+     "bottom": true
+    }
+   },
+   "shop_skills": {
+    "seg": {
+     "y": [
+      0,
+      36
+     ],
+     "segs": 2,
+     "w": 183
+    },
+    "count": {
+     "y": [
+      40,
+      56
+     ]
+    },
+    "grid": {
+     "x": 12,
+     "y": 60,
+     "cols": 4,
+     "rows": 4,
+     "cell": [
+      88,
+      96
+     ],
+     "gap_x": 4
+    },
+    "detail": {
+     "y": [
+      448,
+      552
+     ],
+     "icon": [
+      20,
+      456
+     ],
+     "name": [
+      68,
+      456
+     ],
+     "desc": [
+      [
+       68,
+       474
+      ],
+      [
+       68,
+       486
+      ]
+     ],
+     "lvl_line": [
+      68,
+      500
+     ],
+     "btns": [
+      [
+       206,
+       512,
+       80,
+       36
+      ],
+      [
+       292,
+       512,
+       86,
+       36
+      ]
+     ]
+    }
+   },
+   "shop_facility": {
+    "repair": {
+     "y": [
+      40,
+      160
+     ],
+     "card": [
+      12,
+      40,
+      366,
+      120
+     ],
+     "icon64": [
+      24,
+      56
+     ],
+     "pips": [
+      108,
+      74
+     ],
+     "upgrade": [
+      268,
+      112,
+      100,
+      36
+     ]
+    },
+    "seats": {
+     "y": [
+      168,
+      288
+     ],
+     "card": [
+      12,
+      168,
+      366,
+      120
+     ],
+     "pips8": [
+      24,
+      214
+     ],
+     "expand": [
+      268,
+      240,
+      100,
+      36
+     ]
+    },
+    "paint": {
+     "y": [
+      296,
+      416
+     ],
+     "rule": "meta.optional.paint=false 时不渲染"
+    }
+   },
+   "driver_dialog": {
+    "w": 366,
+    "h": 430,
+    "rows": [
+     [
+      "title",
+      40
+     ],
+     [
+      "card",
+      168
+     ],
+     [
+      "train_note",
+      28
+     ],
+     [
+      "train_btns",
+      44
+     ],
+     [
+      "skill_slots",
+      56
+     ],
+     [
+      "up_btns",
+      48
+     ],
+     [
+      "note",
+      14
+     ]
+    ],
+    "title": {
+     "prev": [
+      8,
+      4
+     ],
+     "next": [
+      246,
+      4
+     ],
+     "page_center": [
+      183,
+      14
+     ],
+     "close": [
+      330,
+      4
+     ]
+    },
+    "train_btns": {
+     "n": 5,
+     "w": 68,
+     "h": 36,
+     "gap": 4
+    },
+    "skill_slots": {
+     "size": 56,
+     "xs": [
+      12,
+      186
+     ],
+     "name_after": 8
+    },
+    "up_btns": [
+     [
+      12,
+      0,
+      175,
+      48
+     ],
+     [
+      191,
+      0,
+      175,
+      48
+     ]
+    ],
+    "vcenter": true
+   },
+   "skill_picker": {
+    "w": 366,
+    "h": 480,
+    "title": 40,
+    "grid": [
+     4,
+     4,
+     88,
+     96
+    ],
+    "unequip_btn": [
+     12,
+     0,
+     342,
+     48
+    ],
+    "rule": "点格 = 装备并关闭；未拥有灰掉不可点"
+   },
+   "dex": {
+    "title": 36,
+    "filter": {
+     "h": 36,
+     "segs": [
+      "全部",
+      "D",
+      "C",
+      "B",
+      "A"
+     ]
+    },
+    "grid": {
+     "cols": 8,
+     "rows": 4,
+     "cell": [
+      45,
+      50
+     ]
+    },
+    "h": 280
+   },
+   "home_confirm": {
+    "w": 300,
+    "h": 160,
+    "note": "🏠 → 二次确认「返回标题？进度已自动保存」+ 取消 / 返回标题（X-18）"
+   }
   }
  }
 }
