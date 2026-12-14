@@ -110,8 +110,8 @@
   },
   "aceScale": {"lvMax": 50, "min": 0.8, "max": 1.0},
   "aces": {
-    "DR028": {"kind": "tyre", "v": {"cut": 0.21, "extra": 0.1}, "name": "胎纹大师", "desc": "轮胎磨损造成的圈速损失 −21%（热天 / 磨胎周 −31%）", "driver": "沙漏", "short": "磨胎掉速 -21%"},
-    "DR029": {"kind": "weather", "v": {"rain": {"speed": 0.02, "ob": 0.01, "errCut": 1.0}, "overcast": {"speed": 0.008}, "cold": {"speed": 0.012, "warmCut": 0.6}, "hot": {"speed": 0.012}, "themeExtra": 0.008}, "name": "风雨无阻", "desc": "雨 / 阴 / 冷 / 热天圈速加成（雨 −0.020 s/圈…），雨天不再失误、雨天超车 +1%、冷天升温惩罚 −60%", "driver": "雨燕", "short": "雨阴冷热都更快"},
-    "DR030": {"kind": "closer", "v": {"laps": 5, "atk": 14, "stat": 3, "huntGap": 0.3, "hunt": 8, "huntTheme": 5}, "name": "终盘猎手", "desc": "最后 5 圈 ATK +14、三项速度 +3；与前车间隔 ≤0.30 s 时 ATK +8（超车周 +13）", "driver": "夜枭", "short": "最后 5 圈 ATK +14"}
+    "DR028": {"kind": "tyre", "v": {"cut": 0.18, "extra": 0.08}, "name": "胎纹大师", "desc": "轮胎磨损造成的圈速损失 −18%（热天 / 磨胎周 −26%）", "driver": "沙漏", "short": "磨胎掉速 -18%"},
+    "DR029": {"kind": "weather", "v": {"rain": {"speed": 0.006, "ob": 0.01, "errCut": 0.4}, "overcast": {"speed": 0.002}, "cold": {"speed": 0.004, "warmCut": 0.6}, "hot": {"speed": 0.004}, "themeExtra": 0.002}, "name": "风雨无阻", "desc": "雨 / 阴 / 冷 / 热天圈速加成（雨 −0.006 s/圈…），雨天失误 −40%、雨天超车 +1%、冷天升温惩罚 −60%", "driver": "雨燕", "short": "雨阴冷热都更快"},
+    "DR030": {"kind": "closer", "v": {"laps": 5, "atk": 10, "stat": 2, "huntGap": 0.3, "hunt": 6, "huntTheme": 3}, "name": "终盘猎手", "desc": "最后 5 圈 ATK +10、三项速度 +2；与前车间隔 ≤0.30 s 时 ATK +6（超车周 +9）", "driver": "夜枭", "short": "最后 5 圈 ATK +10"}
   }
 }

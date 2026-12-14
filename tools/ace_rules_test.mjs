@@ -46,35 +46,38 @@ for (const k of ['assets/ui/meta/skills/ace_DR028_32.png', 'assets/ui/meta/ace_f
 
 // 2. 效果探针（直接读补丁结果）
 { // 终盘猎手
+  const C = M.aces.DR030.v, F = (x) => +x.toFixed(2);
   const tk = token('DR030', 50, {}, 'normal'), { race } = mkRace(tk, M), p = race.player, base = { ...race.stats(p) }, AX = 1;
-  p.lapsDone = race.laps - 6; p.gapAhead = 99; const s0 = { ...race.stats(p) };
-  p.lapsDone = race.laps - 5; const s1 = { ...race.stats(p) };
-  ok(near(s1.ATK - s0.ATK, 14 * AX) && near(s1.TOP - s0.TOP, 3 * AX) && near(s1.COR - s0.COR, 3 * AX) && near(s1.ACC - s0.ACC, 3 * AX), `DR030 Lv50：最后 5 圈起 ATK +14、TOP/COR/ACC +3（实测 ATK +${(s1.ATK - s0.ATK).toFixed(2)}）`);
+  p.lapsDone = race.laps - C.laps - 1; p.gapAhead = 99; const s0 = { ...race.stats(p) };
+  p.lapsDone = race.laps - C.laps; const s1 = { ...race.stats(p) };
+  ok(near(s1.ATK - s0.ATK, C.atk * AX) && near(s1.TOP - s0.TOP, C.stat * AX) && near(s1.COR - s0.COR, C.stat * AX) && near(s1.ACC - s0.ACC, C.stat * AX), `DR030 Lv50：最后 ${C.laps} 圈起 ATK +${C.atk}、TOP/COR/ACC +${C.stat}（实测 ATK +${(s1.ATK - s0.ATK).toFixed(2)}）`);
   p.lapsDone = 3; p.gapAhead = 0.3; const h1 = race.stats(p).ATK; p.gapAhead = 0.31; const h0 = race.stats(p).ATK;
-  ok(near(h1 - h0, 8), `DR030：前后间隔 ≤ 0.30 s 追击 ATK +8（实测 +${(h1 - h0).toFixed(2)}），0.31 s 不触发`);
-  const tkO = token('DR030', 50, {}, 'overtake'), r2 = mkRace(tkO, M).race, p2 = r2.player; p2.lapsDone = 3; p2.gapAhead = 0.2; const o1 = r2.stats(p2).ATK; p2.gapAhead = 9; ok(near(o1 - r2.stats(p2).ATK, 13), '超车周追击 ATK +13（+8 + 5）');
-  const tkL = token('DR030', 1, {}, 'normal'), r3 = mkRace(tkL, M).race, p3 = r3.player; p3.lapsDone = 3; p3.gapAhead = 99; const l0 = r3.stats(p3).ATK; p3.lapsDone = r3.laps - 1; ok(near(r3.stats(p3).ATK - l0, 14 * 0.8), 'DR030 Lv1：强度 80%（ATK +11.2）');
+  ok(near(h1 - h0, C.hunt), `DR030：前后间隔 ≤ 0.30 s 追击 ATK +${C.hunt}（实测 +${(h1 - h0).toFixed(2)}），0.31 s 不触发`);
+  const tkO = token('DR030', 50, {}, 'overtake'), r2 = mkRace(tkO, M).race, p2 = r2.player; p2.lapsDone = 3; p2.gapAhead = 0.2; const o1 = r2.stats(p2).ATK; p2.gapAhead = 9; ok(near(o1 - r2.stats(p2).ATK, C.hunt + C.huntTheme), `超车周追击 ATK +${C.hunt + C.huntTheme}（+${C.hunt} + ${C.huntTheme}）`);
+  const tkL = token('DR030', 1, {}, 'normal'), r3 = mkRace(tkL, M).race, p3 = r3.player; p3.lapsDone = 3; p3.gapAhead = 99; const l0 = r3.stats(p3).ATK; p3.lapsDone = r3.laps - 1; ok(near(r3.stats(p3).ATK - l0, C.atk * 0.8), `DR030 Lv1：强度 80%（ATK +${F(C.atk * 0.8)}）`);
   const tkN = token('DR007', 50, {}, 'normal'), r4 = mkRace(tkN, M).race, p4 = r4.player; p4.lapsDone = 3; p4.gapAhead = 99; const n0 = r4.stats(p4).ATK; p4.lapsDone = r4.laps - 1; p4.gapAhead = 0.1; ok(near(r4.stats(p4).ATK, n0), '非 A 级车手（DR007）：最后 5 圈 / 追击没有任何加成');
 }
 { // 风雨无阻
+  const W = M.aces.DR029.v;
   const run = (env, theme, lv = 50) => { const tk = token('DR029', lv, env, theme), m = mkRace(tk, M); for (let i = 0; i < 300 && m.race.phase !== 'race'; i++) m.step(); for (let i = 0; i < 5; i++) m.step(); return m; };
   let m = run({ weather: 'rain', temp: 'normal' }, 'normal'); let E = acePlayerBuffs(m.race, 'ACE'), E2 = acePlayerBuffs(m.race, 'ACE2');
-  ok(E.length === 1 && near(E[0].value, -0.02) && E2.length === 1 && near(E2[0].value, 0.01), `DR029 雨天：圈速 −0.020 s、超车 +0.010（实测 ${E[0]?.value} / ${E2[0]?.value}）`);
-  m = run({ weather: 'rain', temp: 'cold' }, 'rain'); E = acePlayerBuffs(m.race, 'ACE'); ok(E.length === 1 && near(E[0].value, -(0.02 + 0.012 + 0.008)), '雨 + 冷 + 雨主题周：−(0.020 + 0.012 + 0.008) 相加');
-  m = run({ weather: 'overcast', temp: 'normal' }, 'normal'); E = acePlayerBuffs(m.race, 'ACE'); ok(E.length === 1 && near(E[0].value, -0.008) && !acePlayerBuffs(m.race, 'ACE2').length, '阴天：−0.008，无超车加成');
+  ok(E.length === 1 && near(E[0].value, -W.rain.speed) && E2.length === 1 && near(E2[0].value, W.rain.ob), `DR029 雨天：圈速 −${W.rain.speed} s、超车 +${W.rain.ob}（实测 ${E[0]?.value} / ${E2[0]?.value}）`);
+  m = run({ weather: 'rain', temp: 'cold' }, 'rain'); E = acePlayerBuffs(m.race, 'ACE'); ok(E.length === 1 && near(E[0].value, -(W.rain.speed + W.cold.speed + W.themeExtra)), `雨 + 冷 + 雨主题周：−(${W.rain.speed} + ${W.cold.speed} + ${W.themeExtra}) 相加`);
+  m = run({ weather: 'overcast', temp: 'normal' }, 'normal'); E = acePlayerBuffs(m.race, 'ACE'); ok(E.length === 1 && near(E[0].value, -W.overcast.speed) && !acePlayerBuffs(m.race, 'ACE2').length, `阴天：−${W.overcast.speed}，无超车加成`);
   m = run({ weather: 'clear', temp: 'normal' }, 'normal'); ok(!acePlayerBuffs(m.race, 'ACE').length, '晴 + 常温：不触发（无加成 buff）');
-  m = run({ weather: 'clear', temp: 'hot' }, 'normal'); E = acePlayerBuffs(m.race, 'ACE'); ok(E.length === 1 && near(E[0].value, -0.012), '热天：−0.012');
-  m = run({ weather: 'rain', temp: 'normal' }, 'normal', 1); E = acePlayerBuffs(m.race, 'ACE'); ok(near(E[0].value, -0.02 * 0.8), 'DR029 Lv1：雨天 −0.016（强度 80%）');
-  // 雨天失误率 −100%：Lv50 时失误概率 0（统计 40 场雨天，玩家 0 次“雨天失误！”）；对照 DR007 有失误
+  m = run({ weather: 'clear', temp: 'hot' }, 'normal'); E = acePlayerBuffs(m.race, 'ACE'); ok(E.length === 1 && near(E[0].value, -W.hot.speed), `热天：−${W.hot.speed}`);
+  m = run({ weather: 'rain', temp: 'normal' }, 'normal', 1); E = acePlayerBuffs(m.race, 'ACE'); ok(near(E[0].value, -W.rain.speed * 0.8), `DR029 Lv1：雨天 −${+(W.rain.speed * 0.8).toFixed(4)}（强度 80%）`);
+  // 雨天失误率 −errCut：errCut = 1 时 Lv50 失误 0 次；< 1 时少于对照 DR007（12 场雨天统计“雨天失误！”）
   const count = (id, lv) => { let n = 0; for (let s = 0; s < 12; s++) { const tk = token(id, lv, { weather: 'rain', temp: 'normal' }, 'normal'); tk.seed += s * 7919; const mm = mkRace(tk, M); let g = 0; while (mm.race.phase !== 'done' && g++ < 60 * 60 * 45) { for (const e of mm.step()) if (e.type === 'meta' && e.text === '雨天失误！') n++; } } return n; };
-  const eA = count('DR029', 50), eB = count('DR007', 50); ok(eA === 0 && eB > 0, `雨天失误：DR029 Lv50 共 ${eA} 次（12 场），对照 DR007 ${eB} 次`);
+  const eA = count('DR029', 50), eB = count('DR007', 50); ok(eB > 0 && (W.rain.errCut >= 1 ? eA === 0 : eA < eB), `雨天失误（−${Math.round(W.rain.errCut * 100)}%）：DR029 Lv50 共 ${eA} 次（12 场），对照 DR007 ${eB} 次`);
 }
 { // 胎纹大师
+  const Y = M.aces.DR028.v, P = (x) => Math.round(x * 100);
   const tire = (env, theme, lv = 50) => { const tk = token('DR028', lv, env, theme), m = mkRace(tk, M); let g = 0; while (m.race.lapsDone < 0 || (m.race.player.lapsDone < 4 && g++ < 60 * 400)) { m.step(); if (m.race.phase === 'done') break; }
     const p = m.race.player, L0 = Math.max(0, tireLoss(m.cfg.game.tires, p.compound, p.lapStartWear, m.race.me.build.mods.cliffMul)); const v = acePlayerBuffs(m.race, 'ACE')[0]?.value; return { v, L0 }; };
-  let t = tire({}, 'normal'); ok(t.L0 > 0 && near(t.v, -0.21 * t.L0, 1e-9), `DR028：磨损造成的圈速损失 −21%（损失 ${t.L0.toFixed(4)} → 省 ${(-t.v).toFixed(4)}）`);
-  t = tire({ temp: 'hot' }, 'normal'); ok(t.L0 > 0 && near(t.v, -0.31 * t.L0, 1e-9), '热天 −31%'); t = tire({}, 'wear'); ok(t.L0 > 0 && near(t.v, -0.31 * t.L0, 1e-9), '磨胎周 −31%');
-  t = tire({}, 'normal', 1); ok(t.L0 > 0 && near(t.v, -0.21 * 0.8 * t.L0, 1e-9), 'DR028 Lv1：强度 80%');
+  let t = tire({}, 'normal'); ok(t.L0 > 0 && near(t.v, -Y.cut * t.L0, 1e-9), `DR028：磨损造成的圈速损失 −${P(Y.cut)}%（损失 ${t.L0.toFixed(4)} → 省 ${(-t.v).toFixed(4)}）`);
+  t = tire({ temp: 'hot' }, 'normal'); ok(t.L0 > 0 && near(t.v, -(Y.cut + Y.extra) * t.L0, 1e-9), `热天 −${P(Y.cut + Y.extra)}%`); t = tire({}, 'wear'); ok(t.L0 > 0 && near(t.v, -(Y.cut + Y.extra) * t.L0, 1e-9), `磨胎周 −${P(Y.cut + Y.extra)}%`);
+  t = tire({}, 'normal', 1); ok(t.L0 > 0 && near(t.v, -Y.cut * 0.8 * t.L0, 1e-9), 'DR028 Lv1：强度 80%');
 }
 
 // 3. 触发飘字事件（Y-33）：条件由假变真播一次
