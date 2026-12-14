@@ -79,7 +79,17 @@ export function install(race, M, tk) {
   const aceTk = tk.ace || (tk.driver && M.aces && M.aces[tk.driver.id] ? { id: tk.driver.id, lv: tk.driver.lv } : null); // 正式接入：只看出战车手的 id / 等级，不需要新增 token 字段
   const ACE = aceTk && M.aces && M.aces[aceTk.id], AX = ACE ? aceFactor(M, aceTk.lv) : 0;
   const aw = tk.env?.weather, at = tk.env?.temp, aTheme = tk.theme;
-  if (SK.PS08) S0.build.mods.wearMul *= 1 - V('PS08').wear * SK.PS08;
+  // D50：局外对 build.mods 的修正统一登记在 metaMods 里。Build.recompute() 每次选零件都会用 emptyMods() 重建整个 mods，
+  // 以前在这里直接乘的 PS08 wearMul ×0.94 选第一个零件后就被冲掉（赛前准备「零件包」甚至开局就冲掉）。
+  // 改为：只包这一个 Build 实例的 recompute（不动原型 → 标准车 / 联机 / AI / 自动玩家 clone() 不受影响），每次重建后在新 mods 上各套一次，
+  // 因为每次都从 emptyMods() 起算，所以每个乘数恰好生效一次、重复 recompute 不会叠加。
+  const metaMods = [];
+  if (SK.PS08) metaMods.push((m) => { m.wearMul *= 1 - V('PS08').wear * SK.PS08; });
+  if (metaMods.length) {
+    const bld = S0.build, rc0 = bld.recompute;
+    bld.recompute = function () { const m = rc0.call(this); for (const f of metaMods) f(m); return m; };
+    bld.recompute(); // 开局立即生效（同时刷新 counts / activeSets，与原值一致）
+  }
   race.stats = (c) => {
     const o = st0(c); if (!c.isPlayer) return o;
     o.TOP += B.PAC; o.COR += B.PAC; o.ACC += B.PAC; o.ATK += B.ATK; o.DEF += B.DEF; o.TYR += B.TYR;
