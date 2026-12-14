@@ -1,6 +1,7 @@
 // v1.4 D23 联机 UI（A18 菜单 / 加入、A20 大厅、A19 世界层名牌、A21 网络 / 断线 / 结算）。
 // 布局 = online_ui.json（art 网格 195×422，×2 = 逻辑 px）；贴图 = config/assets.json → online。只碰 DOM，不碰模拟。
 import { NetClient } from '../net/client.js';
+import { trackIds } from '../core/config.js';
 import { WebSocketTransport } from '../net/transport.js';
 import { webPlatform } from '../net/platform.js';
 import { BV } from '../net/bv.js';
@@ -86,6 +87,7 @@ export class Online {
     this.spr($('ol-copy'), 'icon_copy'); tap($('ol-copy'), async () => { const ok = await this.P.clipboard(this.client?.roomCode || ''); this.toast(ok ? '已复制房间码' : '复制失败'); });
     this.btn($('ol-share'), 'btn_lobby_share'); tap($('ol-share'), async () => { const ok = await this.P.shareRoom(this.client?.roomCode || ''); this.toast(ok ? '邀请链接已复制' : '分享失败'); });
     tap($('ol-main'), () => this.lobbyMain());
+    if ($('ol-track')) $('ol-track').addEventListener('click', (e) => { const b = e.target.closest('button[data-trk]'); const m = this.client && this.client.room; if (!b || b.disabled || !m || m.host !== m.you || m.st !== 'lobby') return; this.client.setTrack(b.dataset.trk); }); // v2.0e D45：房主选赛道
     $('ol-cards').addEventListener('click', (e) => { const b = e.target.closest('.tc'); if (!b || !b.closest('.mine') || !this.client || !this.client.room) return; const me = this.mePlayer(); this.client.ready(me ? me.ready : false, b.dataset.t); });
     this.nine($('ol-modal').querySelector('.box'), 'modal_disconnect'); if (this.A.modal_disconnect) { const bx = $('ol-modal').querySelector('.box'); bx.style.border = '0'; bx.style.borderImage = 'none'; this.spr(bx, 'modal_disconnect'); }
     this.spr($('ol-modal').querySelector('.spin'), 'icon_spinner'); this.spr($('ol-wait').querySelector('.spin'), 'icon_spinner');
@@ -195,6 +197,10 @@ export class Online {
     cards.querySelectorAll('.nd').forEach((e) => this.spr(e, 'icon_netdot', +e.dataset.f));
     cards.querySelectorAll('.tc').forEach((e) => this.spr(e, 'chip_tire', +e.dataset.f));
     $('ol-info').innerHTML = '发车位：两名真人并排第 9 / 10 格<br>AI 对手 8 辆（共 10 辆车）';
+    { // v2.0e D45 / A42：选赛道行（4 张 84×60；房主可点，对手只看；标准车，不套磨胎 / 圈时修正 §20.8）
+      const el = $('ol-track'), ids = trackIds(this.G.CFG), cur = m.track || 'morningstar', TN = (id) => (this.G.CFG.tracksMeta && this.G.CFG.tracksMeta.defs[id] && this.G.CFG.tracksMeta.defs[id].name) || '晨星环道';
+      if (el) el.innerHTML = ids.length < 2 ? '' : ids.map((id) => `<button data-trk="${id}" class="olt${id === cur ? ' sel' : ''}" ${host ? '' : 'disabled'} aria-label="${TN(id)}"><i style="background-image:url(assets/ui/tracks/minimap_${id}_bg_84x60.png)"></i><b>${TN(id)}</b></button>`).join('') + `<div class="oltn">${host ? '房主选赛道' : '房主选的赛道'}：只换赛道形状，不套用磨胎 / 圈时修正</div>`;
+    }
     const st = $('ol-status'), main = $('ol-main');
     let sf = 0, stt;
     if (this.versionBad) { sf = 2; stt = '版本不一致：请刷新页面后重进'; }

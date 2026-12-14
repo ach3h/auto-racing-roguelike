@@ -1,0 +1,319 @@
+{
+ "note": "v2.0e 多赛道 UI（§20.5 / §20.8 / §20.11.1 A39–A43）。素材在 art 网格（195×422，逻辑 ×2）；小地图按逻辑像素 1:1。中文 Fusion Pixel（10 / 12px）；文字里不用大于等于号、单尖括号、对勾、叉号、长减号（箭头用 →，减号用半角 -）。所有 y 都是内容区内坐标（内容区从逻辑 y=40 起；H=694 时高 582，H=844 时高 732）；带 bottom 的按“距内容区底”算。",
+ "tracks": [
+  "morningstar",
+  "galeway",
+  "serpent",
+  "harbor"
+ ],
+ "names": {
+  "morningstar": "晨星环道",
+  "galeway": "长风高速环",
+  "serpent": "九曲山道",
+  "harbor": "雨港街道"
+ },
+ "files": {
+  "cardPlate": "ui/tracks/track_card_{id}_183x38.png",
+  "minimap": "ui/tracks/minimap_{id}_84x60.png",
+  "minimapBg": "ui/tracks/minimap_{id}_bg_84x60.png",
+  "minimapMini": "ui/tracks/minimap_{id}_24x18.png",
+  "mapLarge": "ui/tracks/map_{id}_340x200.png",
+  "sheetHeader": "ui/tracks/sheet_header_{id}_183x36.png",
+  "titleWord": "ui/tracks/title_{id}.png",
+  "chips": "ui/tracks/chip_track_9s_12x10x3.png",
+  "chipIcons": "ui/tracks/icon_chip_{kind}_8x8.png",
+  "pickFrame": "ui/tracks/track_pick_frame_42x30x3.png",
+  "banner": "ui/tracks/banner_new_track_{id}_183x16.png",
+  "weekBadge": "ui/tracks/badge_week_9s_16x12.png"
+ },
+ "chipFrames": {
+  "order": [
+   "overtake",
+   "tyre",
+   "weather"
+  ],
+  "nine": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "textColor": {
+   "overtake": "#7A3FD0",
+   "tyre": "#C8501E",
+   "weather": "#2F6FC0"
+  },
+  "textSize": 10,
+  "padL": 8,
+  "iconGap": 2
+ },
+ "chipsDefault": {
+  "morningstar": [
+   {
+    "kind": "overtake",
+    "text": "超车区 ×3"
+   },
+   {
+    "kind": "tyre",
+    "text": "磨胎 ×1"
+   },
+   {
+    "kind": "weather",
+    "text": "天气平稳"
+   }
+  ],
+  "galeway": [
+   {
+    "kind": "overtake",
+    "text": "超车区 ×4"
+   },
+   {
+    "kind": "tyre",
+    "text": "磨胎 ×0.4"
+   },
+   {
+    "kind": "weather",
+    "text": "天气平稳"
+   }
+  ],
+  "serpent": [
+   {
+    "kind": "overtake",
+    "text": "超车区 ×2"
+   },
+   {
+    "kind": "tyre",
+    "text": "磨胎 ×1.7"
+   },
+   {
+    "kind": "weather",
+    "text": "冷天多"
+   }
+  ],
+  "harbor": [
+   {
+    "kind": "overtake",
+    "text": "超车区 ×3"
+   },
+   {
+    "kind": "tyre",
+    "text": "磨胎 ×0.9"
+   },
+   {
+    "kind": "weather",
+    "text": "雨多"
+   }
+  ]
+ },
+ "recommendDefault": {
+  "galeway": "推荐 0 停 · 中→硬 · 夜枭",
+  "serpent": "推荐 1 停 · 硬→中 · 沙漏",
+  "harbor": "推荐 0 停 · 硬胎 · 雨燕",
+  "morningstar": "标准赛道 · 1 停 · 软→中"
+ },
+ "raceCard": {
+  "spec": "§20.5 ①b：插在预告卡（0–88）与摘要行之间，y 92–168（76 高）；②–⑥ 整体下移 80；⑥ 终点 466 < 526（开始键贴底不变）",
+  "H694": {
+   "y": 92,
+   "h": 76
+  },
+  "H844": {
+   "y": 92,
+   "h": 76,
+   "note": "同 694：比赛页多出的 150 留在 ⑥ 与开始键之间"
+  },
+  "x": 12,
+  "w": 366,
+  "plate": "cardPlate",
+  "minimap": {
+   "x": 8,
+   "y": 8,
+   "w": 84,
+   "h": 60,
+   "file": "minimap"
+  },
+  "name": {
+   "x": 104,
+   "y": 8,
+   "size": 12,
+   "bold": true,
+   "color": "#1D2B53",
+   "fmt": "{name} · {laps} 圈"
+  },
+  "chips": {
+   "x": 104,
+   "y": 30,
+   "h": 20,
+   "gap": 4,
+   "size": 10
+  },
+  "recommend": {
+   "x": 104,
+   "y": 54,
+   "size": 10,
+   "color": "#1F4F8F",
+   "icon": "recommend",
+   "iconX": 0,
+   "textX": 20
+  },
+  "info": {
+   "x": 334,
+   "y": 4,
+   "file": "ui/meta/btn_info_16x16x3.png",
+   "size": [
+    32,
+    32
+   ],
+   "hit": [
+    32,
+    76
+   ],
+   "note": "整张卡可点 → 详情弹层"
+  }
+ },
+ "detailSheet": {
+  "spec": "ⓘ 详情弹层（一屏）：头图 72（标题字）+ 大地图 340×200 + 5 个决策点（每行 18）+ 本周环境概率 + 关闭；全部放进内容区",
+  "H694": {
+   "top": 8,
+   "header": 72,
+   "map": {
+    "x": 13,
+    "y": 84,
+    "w": 340,
+    "h": 200
+   },
+   "lines": {
+    "y": 292,
+    "step": 20,
+    "n": 5,
+    "size": 10
+   },
+   "env": {
+    "y": 400,
+    "h": 40
+   },
+   "close": {
+    "bottom": 8,
+    "h": 48
+   },
+   "sheetH": 566
+  },
+  "H844": {
+   "top": 40,
+   "header": 72,
+   "map": {
+    "x": 13,
+    "y": 84,
+    "w": 340,
+    "h": 200
+   },
+   "lines": {
+    "y": 300,
+    "step": 24,
+    "n": 5,
+    "size": 12
+   },
+   "env": {
+    "y": 430,
+    "h": 44
+   },
+   "close": {
+    "bottom": 40,
+    "h": 48
+   },
+   "sheetH": 652
+  },
+  "titleWord": {
+   "x": 16,
+   "y": 18,
+   "note": "title_{id}.png 按 ×2 放大（art→逻辑）"
+  },
+  "sheet": "ui/meta/sheet_9s_16x16.png"
+ },
+ "onlinePick": {
+  "spec": "§20.8 联机房间 / 自由赛：房主选赛道，一行 4 张 84×60 卡，行高 72（卡 60 + 名字 10px 在卡内底部）；房间面板 232 高",
+  "row": {
+   "h": 72,
+   "cardW": 84,
+   "cardH": 60,
+   "gap": 6,
+   "x0": 18,
+   "frame": "pickFrame",
+   "frames": [
+    "normal",
+    "selected",
+    "disabled"
+   ],
+   "minimap": "minimapBg",
+   "name": {
+    "dy": 62,
+    "size": 10,
+    "align": "center"
+   }
+  },
+  "roomPanel": {
+   "h": 232,
+   "rows": [
+    "标题 24",
+    "赛道行 72",
+    "赛道名 + 3 chip 48",
+    "说明 1 行 20",
+    "留白"
+   ]
+  },
+  "H694": {
+   "roomPanelY": 200
+  },
+  "H844": {
+   "roomPanelY": 240
+  }
+ },
+ "newTrackBanner": {
+  "spec": "§20.11.1 A43：周一“新赛道”横幅 ≤366×32（联赛页顶部 / 比赛页预告卡上方，可关）",
+  "w": 366,
+  "h": 32,
+  "file": "banner",
+  "miniMap": {
+   "x": 6,
+   "y": 6,
+   "w": 24,
+   "h": 18
+  },
+  "text": {
+   "x": 40,
+   "y": 9,
+   "size": 12,
+   "color": "#FFFFFF",
+   "shadow": "#1D2B53",
+   "fmt": "新赛道：{name} · 本周"
+  },
+  "close": {
+   "x": 338,
+   "y": 4
+  }
+ },
+ "weekBadge": {
+  "spec": "联赛页顶部一行小字“本周：九曲山道”",
+  "file": "weekBadge",
+  "nine": [
+   5,
+   5,
+   4,
+   4
+  ],
+  "h": 24,
+  "miniMap": {
+   "x": 4,
+   "y": 3
+  },
+  "text": {
+   "x": 32,
+   "y": 6,
+   "size": 10,
+   "fmt": "本周：{name}"
+  }
+ },
+ "skillTrackTag": {
+  "note": "技能弹层“赛道”小标（8×8 逻辑）沿用 chip 超车色；本次未出新图（Y-58）"
+ }
+}

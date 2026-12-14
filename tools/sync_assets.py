@@ -193,6 +193,34 @@ if have(_rel):
         # v1.3：成品图已含全部装饰，不再同步 deco 层
     else:
         track_out['skipped'] = f'{_rel}: size {sz} / 期望 {_expect}（geometryId {_gid}）不一致，回退程序烘焙'
+# v2.0e 多赛道 A36–A43：赛道 UI 整目录（assets/ui/tracks/，tracks_ui.json 为布局表）+ 三条新赛道整图 / 联机图 / props。
+# 成品图必须与开发导出的几何一致（尺寸 = assets/track/track_centerline_<id>_1.2px.json 的 sizePx，且 props.geometry.source = dev-export），否则 image = null → 程序烘焙兜底。
+_tui_src = os.path.join(ART, 'ui', 'tracks')
+if os.path.isdir(_tui_src):
+    _tui_dst = os.path.join(ROOT, 'assets', 'ui', 'tracks'); shutil.rmtree(_tui_dst, ignore_errors=True); shutil.copytree(_tui_src, _tui_dst)
+tracks_out = {}
+try: _tdefs = json.load(open(os.path.join(ROOT, 'config', 'meta.json'))).get('tracks', {}).get('defs', {})
+except Exception: _tdefs = {}
+import struct
+def _pngwh(p):
+    with open(p, 'rb') as fh: hd = fh.read(24)
+    return list(struct.unpack('>II', hd[16:24]))
+for _id in _tdefs:
+    _o = {'image': None, 'imageOnline': None, 'props': None, 'sizePx': None, 'skipped': None}
+    _cl = os.path.join(ART, 'track', f'track_centerline_{_id}_1.2px.json')
+    _exp = json.load(open(_cl)).get('sizePx') if os.path.exists(_cl) else None
+    _ri, _ro, _rp = f'track/tracks/{_id}/track_art_{_id}_A_1.2px.png', f'track/tracks/{_id}/track_art_{_id}_A_online_1.2px.png', f'track/tracks/{_id}/track_props_{_id}_1.2px.json'
+    _src = None
+    if os.path.exists(os.path.join(ART, _rp)):
+        try: _src = json.load(open(os.path.join(ART, _rp))).get('geometry', {}).get('source')
+        except Exception: _src = None
+    if have(_ri) and _exp and _pngwh(os.path.join(ART, _ri)) == _exp and _src == 'dev-export':
+        _o['image'] = cp(_ri); _o['sizePx'] = _exp; _o['props'] = cp(_rp) if have(_rp) else None
+        if have(_ro) and _pngwh(os.path.join(ART, _ro)) == _exp: _o['imageOnline'] = cp(_ro)
+    else:
+        _o['skipped'] = f'{_ri}: 尺寸 / 几何来源（{_src}）与开发导出 {_exp} 不一致或缺图 → 程序烘焙'
+        print('赛道图未接入：', _o['skipped'])
+    tracks_out[_id] = _o
 out = {
   '_comment': '由 tools/sync_assets.py 依据 ../assets/manifest.json 生成；手改会被覆盖（自定义项放 config/assets.local.json 不存在时忽略）。null/缺省 = 程序化占位。',
   'pxPerUnit': 1.2, 'logical': {'w': 195, 'h': 422, 'scale': 2},
@@ -200,6 +228,7 @@ out = {
   'liveryColors': {'player': '#f2f2f0', 'ai': ['#b9bfcc', '#ff8a1f', '#8a5cf6', '#2f4fa8', '#ff5fa2', '#3a3d46', '#2c6b3a', '#c9a227', '#8a1a2c']},
   'icons': icons, 'fx': fx, 'fonts': fonts, 'themes': themes,
   'track': track_out,
+  'tracks': tracks_out,
   'v13ui': v13ui,
   'online': online,
   # 观众换色表（美术 fx/crowd_palette.json 未列入 manifest → 内联数据，不复制文件，避免 404）

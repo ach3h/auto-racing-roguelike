@@ -4,10 +4,10 @@ import { NetClient } from '../../js/net/client.js';
 import { WebSocketTransport } from '../../js/net/transport.js';
 import { AutoPlayer } from '../../js/core/autoplayer.js';
 import { applyBalance } from '../../js/core/balance.js';
-import { prepareConfig } from '../../js/core/config.js';
+import { prepareConfig, prepareTrackDef } from '../../js/core/config.js';
 import { bvNow } from '../gen_bv.mjs';
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../../config/${n}.json`, import.meta.url)));
-export function loadCfg() { const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl'), trackBaked: rd('track.baked') }; applyBalance(cfg, rd('balance')); prepareConfig(cfg); return cfg; }
+export function loadCfg() { const cfg = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl'), trackBaked: rd('track.baked') }; applyBalance(cfg, rd('balance')); prepareConfig(cfg); const M = rd('meta'); cfg.trackDefs = {}; for (const id of Object.keys((M.tracks && M.tracks.defs) || {})) { let bk = null; try { bk = rd('tracks/' + id + '.baked'); } catch (e) {} cfg.trackDefs[id] = prepareTrackDef(rd('tracks/' + id), bk); } return cfg; }
 export const nodePlatform = () => {
   const mem = {};
   return { storage: { get: (k) => mem[k] ?? null, set: (k, v) => { mem[k] = v; } }, now: () => performance.now(), setTimer: (f, ms) => setTimeout(f, ms), clearTimer: (h) => clearTimeout(h), clipboard: async () => true, shareRoom: async () => true, launchQuery: () => ({}) };

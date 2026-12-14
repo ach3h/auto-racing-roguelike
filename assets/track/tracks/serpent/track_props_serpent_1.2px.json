@@ -1,0 +1,641 @@
+{
+ "note": "像素坐标 = track_art_A_1.2px.png 坐标（与 track_baked 同原点同尺寸）；heading 为行进方向角（度，atan2(dy,dx)，y 向下）。图像约定：贴图 +y = 行进方向，+x = 行进方向左侧（同赛车条带）。",
+ "geometryId": "serpent-v0.1",
+ "sizePx": [
+  1444,
+  1567
+ ],
+ "roadWidthPx": {
+  "straight": 64.8,
+  "corner": 64.8
+ },
+ "startLine": {
+  "x": 491.8,
+  "y": 266.8,
+  "heading": -4.98
+ },
+ "gantry": {
+  "x": 491.8,
+  "y": 266.8,
+  "heading": -4.98,
+  "beamLiftPx": 16,
+  "lightsLiftPx": 17.5,
+  "screenLiftPx": 29,
+  "lights": {
+   "file": "track/wide/gantry_lights4_40x10x6.png",
+   "frame": [
+    40,
+    10
+   ],
+   "frames": [
+    "off",
+    "red1",
+    "red2",
+    "red3",
+    "red4",
+    "green"
+   ]
+  },
+  "note": "腿已烘进底图；横梁 gantry_beam / 四灯灯板 gantry_lights4 / 大屏 gantry_screen 用 flat 精灵按 liftPx 向屏幕上方抬；旧五灯 gantry_lights_48x10x7 已废弃"
+ },
+ "grid": [
+  {
+   "slot": 1,
+   "x": 465.4,
+   "y": 252.9,
+   "heading": -8.61,
+   "lateralU": 14,
+   "s": 3480
+  },
+  {
+   "slot": 2,
+   "x": 453.5,
+   "y": 289.9,
+   "heading": -20.87,
+   "lateralU": -14,
+   "s": 3462.5
+  },
+  {
+   "slot": 3,
+   "x": 418.7,
+   "y": 273.6,
+   "heading": -43.31,
+   "lateralU": 14,
+   "s": 3445
+  },
+  {
+   "slot": 4,
+   "x": 425.7,
+   "y": 312.6,
+   "heading": -40.98,
+   "lateralU": -14,
+   "s": 3427.5
+  },
+  {
+   "slot": 5,
+   "x": 387.3,
+   "y": 303.2,
+   "heading": -47.19,
+   "lateralU": 14,
+   "s": 3410
+  },
+  {
+   "slot": 6,
+   "x": 399.1,
+   "y": 341.0,
+   "heading": -51.42,
+   "lateralU": -14,
+   "s": 3392.5
+  },
+  {
+   "slot": 7,
+   "x": 359.7,
+   "y": 337.5,
+   "heading": -54.42,
+   "lateralU": 14,
+   "s": 3375
+  },
+  {
+   "slot": 8,
+   "x": 375.6,
+   "y": 373.9,
+   "heading": -56.72,
+   "lateralU": -14,
+   "s": 3357.5
+  },
+  {
+   "slot": 9,
+   "x": 336.0,
+   "y": 373.6,
+   "heading": -58.54,
+   "lateralU": 14,
+   "s": 3340
+  },
+  {
+   "slot": 10,
+   "x": 354.1,
+   "y": 408.9,
+   "heading": -59.84,
+   "lateralU": -14,
+   "s": 3322.5
+  }
+ ],
+ "gridOnline": [
+  {
+   "slot": 1,
+   "x": 465.4,
+   "y": 252.9,
+   "heading": -8.61,
+   "lateralU": 14,
+   "s": 3480
+  },
+  {
+   "slot": 2,
+   "x": 453.5,
+   "y": 289.9,
+   "heading": -20.87,
+   "lateralU": -14,
+   "s": 3462.5
+  },
+  {
+   "slot": 3,
+   "x": 418.7,
+   "y": 273.6,
+   "heading": -43.31,
+   "lateralU": 14,
+   "s": 3445
+  },
+  {
+   "slot": 4,
+   "x": 425.7,
+   "y": 312.6,
+   "heading": -40.98,
+   "lateralU": -14,
+   "s": 3427.5
+  },
+  {
+   "slot": 5,
+   "x": 387.3,
+   "y": 303.2,
+   "heading": -47.19,
+   "lateralU": 14,
+   "s": 3410
+  },
+  {
+   "slot": 6,
+   "x": 399.1,
+   "y": 341.0,
+   "heading": -51.42,
+   "lateralU": -14,
+   "s": 3392.5
+  },
+  {
+   "slot": 7,
+   "x": 359.7,
+   "y": 337.5,
+   "heading": -54.42,
+   "lateralU": 14,
+   "s": 3375
+  },
+  {
+   "slot": 8,
+   "x": 375.6,
+   "y": 373.9,
+   "heading": -56.72,
+   "lateralU": -14,
+   "s": 3357.5
+  },
+  {
+   "slot": 9,
+   "x": 325.0,
+   "y": 392.0,
+   "heading": -59.84,
+   "lateralU": 14,
+   "s": 3322.5,
+   "note": "联机：第 9 格后移到第 10 格那一行 (s10, d=+16.8)，与第 10 格并排"
+  },
+  {
+   "slot": 10,
+   "x": 354.1,
+   "y": 408.9,
+   "heading": -59.84,
+   "lateralU": -14,
+   "s": 3322.5
+  }
+ ],
+ "gridOnlineRow910": {
+  "x": 339.5,
+  "y": 400.5,
+  "heading": -59.55,
+  "file": "ui/online/world/grid_row910_60x42.png",
+  "note": "最后一排并排框贴图的中心 (s10, d=0) 与朝向；已刚性烤进 track_art_A_online，运行时可不画；若要画（例如真人色前角闪烁），用这个位姿，会与底图完全重合"
+ },
+ "gridOnlineNote": "联机发车格（v1.4）：1–8、10 同 grid[]；9 = (s10, +16.8)，与 10 并排。联机时 track.image 用 track_art_A_online_1.2px.png（已去掉旧交错第 9 格框，并按 gridOnlineRow910 位姿烤好 grid_row910 并排框）",
+ "zones": [
+  {
+   "type": "A",
+   "name": "A 主直道尾流",
+   "start": {
+    "x": 533.4,
+    "y": 264.8,
+    "heading": -1.21
+   },
+   "end": {
+    "x": 976.2,
+    "y": 268.5,
+    "heading": 9.21
+   },
+   "judge": {
+    "x": 813.4,
+    "y": 266.1,
+    "heading": -1.34
+   },
+   "rangeFrom": {
+    "x": 813.4,
+    "y": 266.1,
+    "heading": -1.34
+   },
+   "insideSide": "right",
+   "note": "start = 地面标线起点（markingFrom，也是 zone_gate 位置）；rangeFrom~end = 判定 / 生效区间；judge = 判定点",
+   "id": "A",
+   "kind": "slipstream"
+  },
+  {
+   "type": "B",
+   "name": "B 发夹重刹",
+   "start": {
+    "x": 987.0,
+    "y": 1301.5,
+    "heading": 179.58
+   },
+   "end": {
+    "x": 567.3,
+    "y": 1291.5,
+    "heading": -177.24
+   },
+   "judge": {
+    "x": 707.1,
+    "y": 1295.5,
+    "heading": -179.62
+   },
+   "rangeFrom": {
+    "x": 707.1,
+    "y": 1295.5,
+    "heading": -179.62
+   },
+   "insideSide": "right",
+   "note": "start = 地面标线起点（markingFrom，也是 zone_gate 位置）；rangeFrom~end = 判定 / 生效区间；judge = 判定点",
+   "id": "B",
+   "kind": "lateBraking"
+  }
+ ],
+ "standModules": [
+  {
+   "stand": 0,
+   "module": 0,
+   "x": 623.1,
+   "y": 1406.6,
+   "heading": -178.16,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 0,
+   "module": 1,
+   "x": 572.8,
+   "y": 1404.3,
+   "heading": -177.01,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 0,
+   "module": 2,
+   "x": 524.9,
+   "y": 1401.9,
+   "heading": -177.02,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 0,
+   "module": 3,
+   "x": 469.1,
+   "y": 1397.4,
+   "heading": -172.91,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 0,
+   "module": 4,
+   "x": 402.6,
+   "y": 1383.5,
+   "heading": -162.74,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 1,
+   "module": 0,
+   "x": 215.6,
+   "y": 314.4,
+   "heading": -59.2,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 1,
+   "module": 1,
+   "x": 247.8,
+   "y": 264.2,
+   "heading": -54.77,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 1,
+   "module": 2,
+   "x": 290.6,
+   "y": 210.9,
+   "heading": -46.96,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 1,
+   "module": 3,
+   "x": 339.9,
+   "y": 164.9,
+   "heading": -39.59,
+   "side": "left",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 2,
+   "module": 0,
+   "x": 564.6,
+   "y": 324.9,
+   "heading": 0.09,
+   "side": "right",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 2,
+   "module": 1,
+   "x": 612.0,
+   "y": 325.2,
+   "heading": 0.6,
+   "side": "right",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 2,
+   "module": 2,
+   "x": 659.3,
+   "y": 325.8,
+   "heading": 1.32,
+   "side": "right",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 2,
+   "module": 3,
+   "x": 707.3,
+   "y": 326.6,
+   "heading": 1.32,
+   "side": "right",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 2,
+   "module": 4,
+   "x": 756.0,
+   "y": 327.2,
+   "heading": 0.63,
+   "side": "right",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  },
+  {
+   "stand": 2,
+   "module": 5,
+   "x": 805.9,
+   "y": 326.7,
+   "heading": -1.19,
+   "side": "right",
+   "note": "模块中心；底座 28×48（观众区 x=0..15），观众动画 16×48 同原点同朝向；面朝赛道"
+  }
+ ],
+ "pit": {
+  "garages": [
+   {
+    "i": 0,
+    "x": 417.5,
+    "y": 180.5,
+    "heading": -18.82,
+    "pitBox": {
+     "x": 428.2,
+     "y": 207.2,
+     "heading": -18.36
+    }
+   },
+   {
+    "i": 1,
+    "x": 480.3,
+    "y": 169.0,
+    "heading": -5.27,
+    "pitBox": {
+     "x": 482.8,
+     "y": 197.6,
+     "heading": -4.85
+    }
+   },
+   {
+    "i": 2,
+    "x": 527.7,
+    "y": 166.5,
+    "heading": -1.39,
+    "pitBox": {
+     "x": 528.3,
+     "y": 195.3,
+     "heading": -1.51
+    }
+   },
+   {
+    "i": 3,
+    "x": 570.9,
+    "y": 166.1,
+    "heading": 0.0,
+    "pitBox": {
+     "x": 571.4,
+     "y": 194.9,
+     "heading": 0.0
+    }
+   },
+   {
+    "i": 4,
+    "x": 612.8,
+    "y": 166.3,
+    "heading": 0.64,
+    "pitBox": {
+     "x": 612.4,
+     "y": 195.2,
+     "heading": 0.6
+    }
+   },
+   {
+    "i": 5,
+    "x": 654.1,
+    "y": 166.9,
+    "heading": 0.92,
+    "pitBox": {
+     "x": 653.7,
+     "y": 195.7,
+     "heading": 0.61
+    }
+   },
+   {
+    "i": 6,
+    "x": 694.9,
+    "y": 167.6,
+    "heading": 0.95,
+    "pitBox": {
+     "x": 694.4,
+     "y": 196.4,
+     "heading": 0.88
+    }
+   },
+   {
+    "i": 7,
+    "x": 735.2,
+    "y": 168.2,
+    "heading": 0.65,
+    "pitBox": {
+     "x": 735.3,
+     "y": 196.9,
+     "heading": 0.6
+    }
+   },
+   {
+    "i": 8,
+    "x": 774.3,
+    "y": 168.3,
+    "heading": -0.35,
+    "pitBox": {
+     "x": 775.0,
+     "y": 197.1,
+     "heading": -0.69
+    }
+   },
+   {
+    "i": 9,
+    "x": 813.3,
+    "y": 167.7,
+    "heading": -1.38,
+    "pitBox": {
+     "x": 813.8,
+     "y": 196.5,
+     "heading": -1.19
+    }
+   }
+  ],
+  "crewFrame": {
+   "w": 36,
+   "h": 46,
+   "frames": 10,
+   "fps": 5,
+   "note": "叠在停在 pitBox 的车上，与车同朝向；2 s 一轮"
+  },
+  "entry": {
+   "x": 283.1,
+   "y": 579.5,
+   "heading": -87.54
+  },
+  "exit": {
+   "x": 1076.2,
+   "y": 391.1,
+   "heading": 94.89
+  },
+  "box": {
+   "x": 612.5,
+   "y": 195.1,
+   "heading": 0.64
+  }
+ },
+ "trackId": "serpent",
+ "name": "九曲山道",
+ "geometry": {
+  "source": "dev-export",
+  "file": "assets/track/track_centerline_serpent_1.2px.json",
+  "pad": 220,
+  "originWorld": [
+   -98.9070602128019,
+   -139.39484571359048
+  ],
+  "pxPerUnit": 1.2,
+  "note": "几何替身 = tracks_export.mjs 用引擎 Track 从 docs/meta_data/tracks/<id>.json 推出；开发导出 track_centerline_<id>_1.2px.json 后自动改用，重跑即可对齐"
+ },
+ "theme": {
+  "id": "serpent",
+  "palette": "ui/styleA/palette.json → themes.serpent",
+  "mood": "秋林 · 岩壁 · 连续弯"
+ },
+ "themeProps": {
+  "counts": {
+   "chevron": 6,
+   "pine": 3243,
+   "tree_autumn_yellow": 2287,
+   "tree_autumn_red": 1875,
+   "tree_autumn_orange": 1093,
+   "rock2": 61,
+   "rock1": 53
+  },
+  "items": [
+   {
+    "prop": "chevron",
+    "x": 1182,
+    "y": 862,
+    "w": 24,
+    "h": 12
+   },
+   {
+    "prop": "chevron",
+    "x": 1034,
+    "y": 937,
+    "w": 24,
+    "h": 12
+   },
+   {
+    "prop": "chevron",
+    "x": 1151,
+    "y": 1034,
+    "w": 24,
+    "h": 12
+   },
+   {
+    "prop": "chevron",
+    "x": 1214,
+    "y": 1298,
+    "w": 24,
+    "h": 12
+   },
+   {
+    "prop": "chevron",
+    "x": 613,
+    "y": 1366,
+    "w": 24,
+    "h": 12
+   },
+   {
+    "prop": "chevron",
+    "x": 445,
+    "y": 1353,
+    "w": 24,
+    "h": 12
+   }
+  ],
+  "note": "全部已烘进整图 / 装饰层；items 只列运行时可能要用的（灯光、动画、遮挡）。坐标 = 整图像素（中心）"
+ },
+ "overlays": {
+  "wet": "track/tracks/serpent/track_wet_serpent_A_1.2px.png",
+  "fx": {
+   "fog": {
+    "file": "track/tracks/serpent/fx_fog_128x128x2.png",
+    "frame": [
+     128,
+     128
+    ],
+    "frames": 2,
+    "fps": 1,
+    "when": "weather in (overcast, rain) 或 temperature == cold",
+    "space": "world",
+    "driftPxPerSec": [
+     6,
+     2
+    ]
+   }
+  }
+ },
+ "artOnline": "track/tracks/serpent/track_art_serpent_A_online_1.2px.png",
+ "environmentFile": "track/tracks/serpent/track_env_serpent.json"
+}

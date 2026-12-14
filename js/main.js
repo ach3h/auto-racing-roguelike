@@ -1,5 +1,5 @@
 // 入口：配置加载 → 资产 → 屏幕流程（标题 / 赛前 / 比赛 / 结算）→ 主循环（固定步长模拟，与渲染解耦）
-import { loadConfig, browserFetchJson, prepareConfig } from './core/config.js';
+import { loadConfig, browserFetchJson, prepareConfig, loadTrackDefs, trackById, trackIds } from './core/config.js';
 import { Race, DT } from './core/race.js';
 import { Track, wrap, fwd } from './core/track.js';
 import { AutoPlayer } from './core/autoplayer.js';
@@ -110,6 +110,8 @@ async function boot() {
   for (const w of CFG._validation.warnings) console.warn('[config] ' + w);
   try { CFG.tutorial = await browserFetchJson('config/tutorial.json'); } catch (e) { CFG.tutorial = null; console.warn('[config] tutorial.json 加载失败，教程关闭'); }
   BOOT.stage('config', 0.75);
+  // v2.0e 多赛道（§20.9 E1/E2）：额外赛道几何（config/tracks/<id>.json + 烘焙表）；失败 = 只有晨星
+  try { const mt = (await browserFetchJson('config/meta.json')).tracks; CFG.trackDefs = mt && mt.enabled !== false ? await loadTrackDefs(browserFetchJson, mt.defs) : {}; CFG.tracksMeta = mt || null; } catch (e) { console.warn('[tracks] 赛道加载失败，只用晨星', e); CFG.trackDefs = {}; CFG.tracksMeta = null; }
   injectArtCss(CFG.assets);
   injectV13Css(CFG.assets.v13ui);
   BOOT.stage('config', 1);
@@ -123,6 +125,7 @@ async function boot() {
   for (const k in CFG.assets.icons) if (k.startsWith('ai_')) ICON_IMGS[k.slice(3)] = await loadImage(CFG.assets.icons[k]);
   BOOT.stage('art', 0.95);
   TRACK = new Track(CFG.track);
+  ART.tracks = await loadTrackArt(CFG.assets.tracks); // v2.0e：三条新赛道的成品图 / 联机图 / props（缺失 = 程序烘焙兜底）
   R = new Renderer($('world'), CFG, ART, Object.fromEntries(Object.entries(ICON_IMGS).map(([k, v]) => ['ai_' + k, v])));
   BOOT.stage('art', 1);
   layout(); window.addEventListener('resize', layout);
@@ -167,13 +170,40 @@ function newRace(o = {}) {
   // v2.0：每日挑战 = S.metaTk（buildRaceConfig 克隆配置 + install 实例补丁）；标题演示 / 自由赛 / 教程 / 联机一律标准车（meta === null，逐位同 v1.4）
   const tk = !o.demo && S.metaTk ? S.metaTk : null;
   const cfg = tk ? buildRaceConfig(CFG, META.M, tk) : CFG;
-  S.race = new Race(cfg, { seed: tk ? tk.seed : seed, laps: tk && tk.laps ? tk.laps : (DEBUG ? S.laps : CFG.game.race.laps), startTire: o.startTire || S.startTire || CFG.game.tires.defaultStart, simSpeed: S.speed, infinitePoints: S.infinite, track: TRACK });
+  S.race = new Race(cfg, { seed: tk ? tk.seed : seed, laps: tk && tk.laps ? tk.laps : (DEBUG ? S.laps : CFG.game.race.laps), startTire: o.startTire || S.startTire || CFG.game.tires.defaultStart, simSpeed: S.speed, infinitePoints: S.infinite, track: o.demo ? TRACK : getTrack(tk ? tk.track : S.freeTrack) }); // v2.0e：每日挑战用令牌赛道（数值修正在 buildRaceConfig），自由赛只换几何；标题演示固定晨星
   const mi = tk ? metaInstall(S.race, META.M, tk) : null; S.metaHook = mi ? mi.hook : null;
   S.auto = (o.demo || S.autoOn) ? new AutoPlayer(S.race, mi ? { launchReact: Math.max(0.05, cfg.game.launch.autoPlayerReactionSec - mi.launchComp) } : {}) : null;
   S.demo = !!o.demo;
   R.setRace(S.race); R.handleEvents([]);
   S.lastOfferRef = null; S.buildSig = ''; S.handSig = ''; S.finishAt = 0; S.lightsShown = -1; S.greenShown = null;
+  S.pitHint = pitWindowLap(tk); // D47：局内进站窗口提示（只提示一次，不改规则）
   drawMini(true);
+}
+// D47：赛道参考计划多于 1 段（如九曲 硬 15 → 中 10）时，第一段结束前 1 圈提示一次“进站窗口”；tracks.pitWindowHint === false 关闭（TRK-07 默认开）
+function pitWindowLap(tk) {
+  const T = CFG.tracksMeta, d = tk && tk.track && T && T.defs[tk.track]; if (!d || T.pitWindowHint === false || !d.simPlan || d.simPlan.length < 2) return null;
+  const laps = (S.race && S.race.laps) || tk.laps || CFG.game.race.laps; return Math.max(2, Math.round(d.simPlan[0][1] * laps / CFG.game.race.laps));
+}
+// ---------- v2.0e 多赛道（D44 / D45 / D46 / D47）----------
+// 赛道按 id 取（每日挑战 = 令牌赛道；自由赛 = S.freeTrack；联机 = 房间 trackId）；'morningstar' / 缺省 = 晨星 TRACK
+const getTrack = (id) => trackById(CFG, id) || TRACK;
+const trackName = (id) => (CFG.tracksMeta && CFG.tracksMeta.defs[id] && CFG.tracksMeta.defs[id].name) || CFG.track.name || '晨星环道';
+async function loadTrackArt(T) {
+  const out = {}; if (!T) return out;
+  await Promise.all(Object.keys(T).map(async (id) => {
+    const t = T[id]; const o = { image: null, imageOnline: null, props: null };
+    try { if (t.image) o.image = await loadImage(t.image); if (t.imageOnline) o.imageOnline = await loadImage(t.imageOnline); if (t.props) o.props = await browserFetchJson(t.props); } catch (e) { console.warn('[tracks] 赛道图加载失败', id, e); o.image = null; o.imageOnline = null; }
+    out[id] = o;
+  }));
+  return out;
+}
+// 自由赛选赛道（4 张小卡；标准车、不套任何数值修正 §20.8）
+function renderTrackPick() {
+  const el = $('prTrack'); if (!el) return;
+  const ids = trackIds(CFG), tk = !S.metaTk ? null : S.metaTk;
+  if (tk || ids.length < 2 || (CFG.tracksMeta && CFG.tracksMeta.freeSelect === false)) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  el.innerHTML = '<span class="lbl">赛道</span>' + ids.map((id) => `<button data-trk="${id}" class="trkpick${(S.freeTrack || 'morningstar') === id ? ' sel' : ''}" aria-label="${trackName(id)}"><i style="background-image:url(assets/ui/tracks/minimap_${id}_bg_84x60.png)"></i><b>${trackName(id)}</b></button>`).join('');
 }
 function startPrerace() {
   S.screen = 'prerace'; show('screen-prerace');
@@ -181,7 +211,8 @@ function startPrerace() {
   const g = CFG.game.ai.grid;
   $('grid').innerHTML = g.map((c, i) => `<div class="gr"><span class="p">P${i + 1}</span><span class="nm">${c.name}</span><span class="tag" style="background:${PERS_COLORS[c.type]}">${PERS_NAMES[c.type]}</span><span class="pc">Pace ${c.pace}</span></div>`).join('') +
     `<div class="gr me"><span class="p">P10</span><span class="nm">你</span><span class="tag" style="background:#ffd23a">玩家</span><span class="pc">Pace 50</span></div>`;
-  renderTireChoice();
+  renderTireChoice(); renderTrackPick();
+  { const tid = S.metaTk ? (S.metaTk.track || 'morningstar') : (S.freeTrack || 'morningstar'); const h = document.querySelector('#screen-prerace h2'); if (h) h.textContent = `赛前准备 · ${trackName(tid)}`; }
   S.preT = CFG.impl.preraceAutoStartSec;
   newRace({ seed: S.seed });
 }
@@ -265,6 +296,7 @@ function bindUI() {
   tap($('btn-start'), () => startPrerace());
   tap($('btn-go'), () => startRace());
   tap($('prTires'), (e) => { const b = e.target.closest('button'); if (b) { S.startTire = b.dataset.t; renderTireChoice(); } });
+  if ($('prTrack')) tap($('prTrack'), (e) => { const b = e.target.closest('button'); if (b && !S.metaTk) { S.freeTrack = b.dataset.trk === 'morningstar' ? null : b.dataset.trk; startPrerace(); } }); // v2.0e 自由赛选赛道
   tap($('btn-again'), () => { if (S.metaDone && META) { S.metaDone = false; META.open('race'); } else startPrerace(); });
   tap($('btn-home'), () => { S.metaDone = false; S.metaTk = null; showTitle(); });
   if ($('btn-meta')) tap($('btn-meta'), () => { if (META) META.open('team'); });
@@ -369,7 +401,7 @@ function onEvents(evs) {
       case 'offer': sfx.play('draw'); break;
       case 'pick': sfx.play('pick'); float(e.label, 'good', 330); break;
       case 'offerClose': if (e.reason === 'timeout') { sfx.play('timeout'); float(`超时 −${e.cost} 积分`, 'bad big', 300); } break;
-      case 'lap': sfx.play('lap'); float(`+${e.gain} 积分`, 'gold', 250); if (e.final) banner('FINAL LAP', 2200); break;
+      case 'lap': sfx.play('lap'); float(`+${e.gain} 积分`, 'gold', 250); if (e.final) banner('FINAL LAP', 2200); else if (S.pitHint && S.race && S.race.player.lapsDone === S.pitHint - 1) { banner(`进站窗口：第 ${S.pitHint} 圈前后`, 2200, 'meta'); S.pitHint = null; } break;
       case 'points': float(`+${e.n} 积分（${e.why}）`, 'gold', 270); break;
       case 'pass': if (e.by === r.player.idx) { sfx.play('pass'); float(e.special ? '超车！' : '超车', 'good big', 160); } else if (e.on === r.player.idx) float('被超 ▼', 'bad', 170); break;
       case 'passFail': if (e.by === r.player.idx) { sfx.play('fail'); float(`超车失败（${Math.round(e.p * 100)}%）`, 'bad', 170); } break;
@@ -671,6 +703,7 @@ function updateDebug() {
 
 // ---------- 导出赛道 PNG（给美术描画，?export=track）----------
 function exportTrack() {
+  const TRACK = getTrack(Q.get('track')), tdef = TRACK.def || CFG.track; // v2.0e：?export=track&track=<id> 导出新赛道（几何 json 给美术对齐，§16.1）
   const race = new Race(CFG, { seed: 1, track: TRACK });
   const grid = race.cars.map((c) => ({ s: c.dist, lat: c.lateral }));
   const pal = CFG.assets.themes.A && CFG.assets.themes.A.palette, ppu = CFG.assets.pxPerUnit;
@@ -682,14 +715,15 @@ function exportTrack() {
   const pathPx = (from, len, latFn, step = 16) => { const o = []; for (let d = 0; d <= len; d += step) { const q = TRACK.pose(from + d, latFn(from + d)); o.push(P(q.x, q.y)); } return o; };
   const pit = TRACK.pit;
   window.__export = { full: ta.renderFull().toDataURL('image/png'), plain: plain.renderFull().toDataURL('image/png'), center: ta.renderCenterline().toDataURL('image/png'),
-    meta: { geometryId: CFG.track.geometryId || null, pxPerUnit: ppu, originWorld: [ta.ox, ta.oy], sizePx: [ta.wPx, ta.hPx], length: TRACK.L, width: TRACK.width, widthPx: +(TRACK.width * ppu).toFixed(1),
-      carLengthU: CFG.track.carLength, carWidthU: TRACK.carWidth, widthU: { straight: TRACK.widthMax, cornerMin: +TRACK.widthMin.toFixed(1) }, widthCarWidths: { straight: +(TRACK.widthMax / TRACK.carWidth).toFixed(2), cornerMin: +(TRACK.widthMin / TRACK.carWidth).toFixed(2) }, widthPerSampleU: { step: 24, w: Array.from({ length: Math.floor(TRACK.L / 24) }, (_, i) => +TRACK.widthAt(i * 24).toFixed(1)) },
+    meta: { geometryId: tdef.geometryId || null, trackId: tdef.id || 'morningstar', pxPerUnit: ppu, originWorld: [ta.ox, ta.oy], sizePx: [ta.wPx, ta.hPx], length: TRACK.L, width: TRACK.width, widthPx: +(TRACK.width * ppu).toFixed(1),
+      carLengthU: tdef.carLength, carWidthU: TRACK.carWidth, widthU: { straight: TRACK.widthMax, cornerMin: +TRACK.widthMin.toFixed(1) }, widthCarWidths: { straight: +(TRACK.widthMax / TRACK.carWidth).toFixed(2), cornerMin: +(TRACK.widthMin / TRACK.carWidth).toFixed(2) }, widthPerSampleU: { step: 24, w: Array.from({ length: Math.floor(TRACK.L / 24) }, (_, i) => +TRACK.widthAt(i * 24).toFixed(1)) },
       racingLine: { unit: 'world', note: 'lateral（世界单位，+ = 行进方向左侧）每 24 单位采样；外-内-外，由曲率自动生成', step: 24, lateral: Array.from({ length: Math.floor(TRACK.L / 24) }, (_, i) => +TRACK.racingLine(i * 24).toFixed(2)) },
       note: '像素坐标以 track_baked_1.2px.png 左上角为原点；rot = 行进方向弧度 atan2(dy,dx)；s = 沿中心线距离（世界单位，0 = 起终点）；lateral > 0 = 行进方向左侧',
+      name: tdef.name || null, bakedOk: !!TRACK.bakedOk, pad: 220, ctrl: (tdef.points || []).map((p, i) => ({ i, label: p.label || '', tag: p.tag || null, ...pose(TRACK.ctrlS[i]) })), // v2.0e：控制点（美术 tracks_build.py 按标签摆环境）
       centerline: Array.from({ length: Math.ceil(TRACK.N / 2) }, (_, i) => { const k = i * 2; return [...P(TRACK.X[k], TRACK.Y[k]), ['straight', 'corner', 'exit'][TRACK.SEG[k]]]; }),
       startLine: pose(0), gantry: [pose(0)],
       grid: race.cars.map((c) => ({ slot: c.grid, ...pose(c.dist, c.lateral), lateralU: c.lateral })),
-      zones: TRACK.zones.map((z) => { const zp = CFG.game.overtake.zones.find((q) => q.id === z.id) || {}, hint = CFG.game.track.overtakeZoneHintSec * race.vRef;
+      zones: TRACK.zones.map((z) => { const zp = ((CFG.tracksMeta && tdef.id && CFG.tracksMeta.defs[tdef.id] && CFG.tracksMeta.defs[tdef.id].overtake) || CFG.game.overtake.zones).find((q) => q.id === z.id) || {}, hint = CFG.game.track.overtakeZoneHintSec * race.vRef;
         return { id: z.id, name: z.name, type: zp.type, judge: pose(z.from), from: pose(z.from), to: pose(z.to), markingFrom: pose(z.from - hint), slipstreamFrom: z.slip != null ? pose(z.slip) : null, insideSide: z.inside > 0 ? 'left' : 'right', lengthU: +fwd(z.from, z.to, TRACK.L).toFixed(1) }; }),
       pit: { entry: pose(pit.entry), exit: pose(pit.exit), box: pose(pit.box, pit.laneOffset), garages: Array.from({ length: pit.garages }, (_, k) => ({ n: k + 1, car: k, ...pose(pit.box + (k - 4) * pit.garageSpacing, pit.laneOffset + 24) })), laneOffsetU: pit.laneOffset, lengthU: +pit.len.toFixed(1), lanePx: pathPx(pit.entry, pit.len, (s) => TRACK.pitLateral(s)) },
       standsSuggested: ta.env.stands.map((st) => ({ ...pose(st.s, 0), x: P(st.x, st.y)[0], y: P(st.x, st.y)[1], side: st.side > 0 ? 'left' : 'right' })),

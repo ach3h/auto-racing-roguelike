@@ -1,0 +1,266 @@
+{
+ "id": "serpent",
+ "name": "九曲山道",
+ "points": [
+  {
+   "x": 300,
+   "y": 80,
+   "tag": "straight",
+   "label": "主直道·起终点"
+  },
+  {
+   "x": 520,
+   "y": 80,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 680,
+   "y": 80,
+   "tag": "corner",
+   "label": "T1 右弯"
+  },
+  {
+   "x": 750,
+   "y": 110,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 770,
+   "y": 180,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 740,
+   "y": 260,
+   "tag": "corner",
+   "label": "T2–T3 S 弯"
+  },
+  {
+   "x": 780,
+   "y": 330,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 840,
+   "y": 380,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 850,
+   "y": 460,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 800,
+   "y": 530,
+   "tag": "corner",
+   "label": "T4 回头弯"
+  },
+  {
+   "x": 710,
+   "y": 565,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 620,
+   "y": 565,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 555,
+   "y": 600,
+   "tag": "corner",
+   "label": "T5–T6 连续弯"
+  },
+  {
+   "x": 545,
+   "y": 680,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 610,
+   "y": 725,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 720,
+   "y": 725,
+   "tag": "straight",
+   "label": "短直道"
+  },
+  {
+   "x": 820,
+   "y": 760,
+   "tag": "corner",
+   "label": "T7"
+  },
+  {
+   "x": 850,
+   "y": 840,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 800,
+   "y": 905,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 700,
+   "y": 912,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 560,
+   "y": 908,
+   "tag": "straight",
+   "label": "下坡直道"
+  },
+  {
+   "x": 380,
+   "y": 905,
+   "tag": "corner",
+   "label": "T9 重刹发夹"
+  },
+  {
+   "x": 250,
+   "y": 890,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 170,
+   "y": 830,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 190,
+   "y": 740,
+   "tag": "corner",
+   "label": "T10–T11 蛇形弯"
+  },
+  {
+   "x": 270,
+   "y": 680,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 280,
+   "y": 600,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 190,
+   "y": 540,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 120,
+   "y": 470,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 130,
+   "y": 370,
+   "tag": "straight",
+   "label": "左侧短直道"
+  },
+  {
+   "x": 140,
+   "y": 270,
+   "tag": "corner",
+   "label": "T12 末弯"
+  },
+  {
+   "x": 185,
+   "y": 175,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 240,
+   "y": 105,
+   "tag": "exit",
+   "label": ""
+  }
+ ],
+ "sampleStep": 4,
+ "width": 54.0,
+ "segFactor": {
+  "straight": 1.15,
+  "corner": 0.85,
+  "exit": 0.97
+ },
+ "overtakeZones": [
+  {
+   "id": "A",
+   "name": "A 主直道尾流",
+   "judgePoint": 1,
+   "judgeOffset": 40,
+   "endPoint": 2,
+   "endOffset": 10,
+   "slipstreamFromPoint": 32,
+   "slipstreamFromOffset": 0
+  },
+  {
+   "id": "B",
+   "name": "B 发夹重刹",
+   "judgePoint": 20,
+   "judgeOffset": 90,
+   "endPoint": 21,
+   "endOffset": 20
+  }
+ ],
+ "pit": {
+  "entryPoint": 29,
+  "entryOffset": 40,
+  "exitPoint": 4,
+  "exitOffset": 0,
+  "boxPoint": 0,
+  "boxOffset": 100,
+  "laneOffset": 58,
+  "rampLength": 130,
+  "side": "left",
+  "garages": 10,
+  "garageSpacing": 34
+ },
+ "carLength": 30,
+ "pixelsPerUnit": 1.2,
+ "geometryId": "serpent-v0.1",
+ "targetLength": 3500,
+ "carWidth": 14.2,
+ "racingLine": {
+  "auto": true,
+  "maxCarWidths": 1.3,
+  "curvGain": 200,
+  "lookU": 90,
+  "smoothU": 60
+ },
+ "environment": {
+  "_comment": "环境占位（同 track.json 结构），由美术按 docs/meta_spec.md §20.9 主题替换",
+  "stands": [],
+  "sand": [],
+  "paved": [],
+  "boards": [],
+  "tyreWalls": [],
+  "billboards": []
+ },
+ "_note": "v2.0e 多赛道草案（docs/meta_spec.md §20）。targetLength 写在赛道里，不再读 game.track.lengthUnits；不用 posRatio（超车区 / 维修区按控制点定位）"
+}

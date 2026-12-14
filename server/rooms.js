@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { PV, ERR, normRoom, cleanNick, cleanInput, decode, ROOM_ALPHABET } from '../js/net/protocol.js';
 import { Bucket, PerMinute } from './limits.js';
 import { Referee } from './referee.js';
+import { trackIds } from '../js/core/config.js';
 
 const TICK_MS = (net) => 1000 / (net.tickHz || 20);
 
@@ -56,6 +57,7 @@ export class Hub {
     switch (m.t) {
       case 'leave': return room.leave(p);
       case 'ready': return room.setReady(p, m);
+      case 'track': return room.setTrack(p, m);
       case 'start': return room.hostStart(p);
       case 'loaded': return room.loaded(p);
       case 'in': if (!conn.inBucket.take(now)) { if (++conn.drops > 100) conn.close(4029, 'rate'); return; } return room.input(p, m);
@@ -114,7 +116,7 @@ export class Hub {
 export class Room {
   constructor(hub, code) {
     this.hub = hub; this.code = code; this.N = hub.net;
-    this.players = []; this.st = 'lobby'; this.host = null; this.lastActive = hub.now(); this.swap = false; this.race = null;
+    this.players = []; this.st = 'lobby'; this.host = null; this.lastActive = hub.now(); this.swap = false; this.race = null; this.trackId = 'morningstar';
   }
   get now() { return this.hub.now(); }
   slotOf(p) { return this.race && p.s != null ? p.s : this.players.indexOf(p); }
@@ -128,7 +130,7 @@ export class Room {
   touch() { this.lastActive = this.now; }
   snapshot() {
     for (const p of this.players) if (p.conn && p.online) p.conn.send({
-      t: 'room', room: this.code, st: this.st, host: this.slotOf(this.host), you: this.slotOf(p),
+      t: 'room', room: this.code, st: this.st, host: this.slotOf(this.host), you: this.slotOf(p), track: this.trackId,
       players: this.players.map((q) => ({ s: this.slotOf(q), name: q.name, ready: q === this.host ? true : q.ready, tire: q.tire, online: q.online, rematch: !!q.rematch, rtt: Math.round(q.rtt || 0) })),
     });
   }
@@ -154,6 +156,13 @@ export class Room {
     if (p !== this.host) p.ready = !!m.on;
     this.touch(); this.snapshot();
   }
+  // v2.0e（D45）：房主在大厅选赛道（几何；标准车、不套数值修正）；非法 id 忽略；改赛道后对手需重新准备
+  setTrack(p, m) {
+    if (this.st !== 'lobby' || p !== this.host) return;
+    const id = typeof m.id === 'string' ? m.id : ''; if (!trackIds(this.hub.cfg).includes(id) || id === this.trackId) return;
+    this.trackId = id; for (const q of this.players) if (q !== this.host) q.ready = false;
+    this.touch(); this.snapshot();
+  }
   hostStart(p) {
     if (this.st !== 'lobby') return;
     if (p !== this.host) return this.hub.err(p.conn, 'NOT_HOST');
@@ -174,10 +183,10 @@ export class Room {
     const greenTick = allRedTick + this.hub.randInt(Math.round((g0 * 1000) / tms), Math.round((g1 * 1000) / tms) + 1); // tick 38–54，crypto 随机，不提前下发
     const laps = this.hub.lapsOverride || this.hub.cfg.game.race.laps; // 测试可用 AR_LAPS 缩短
     this.race = { seed, slots, laps, greenTick, tickN: -1, goAt: null, frames: [], pendingI: [], pendingE: [], greenSentAt: null, startAt: now, loadDeadline: now + (N.loadAckSec ?? 10) * 1000,
-      referee: this.N.serverReferee !== false ? new Referee(this.hub.cfg, N, seed, slots, laps) : null, ended: false, endAt: null, result: null, hashes: new Map(), desync: 0, endTick: null };
+      referee: this.N.serverReferee !== false ? new Referee(this.hub.cfg, N, seed, slots, laps, this.trackId) : null, track: this.trackId, ended: false, endAt: null, result: null, hashes: new Map(), desync: 0, endTick: null };
     this.st = 'loading'; this.touch();
-    this.hub.log.info('start', { room: this.code, seed, bv: this.hub.bv, greenTick, players: slots.map((x) => x.name) });
-    for (const q of this.players) if (q.conn && q.online) q.conn.send({ t: 'start', room: this.code, seed, cfg: this.hub.bv, slots, laps, you: q.s });
+    this.hub.log.info('start', { room: this.code, seed, bv: this.hub.bv, track: this.trackId, greenTick, players: slots.map((x) => x.name) });
+    for (const q of this.players) if (q.conn && q.online) q.conn.send({ t: 'start', room: this.code, seed, cfg: this.hub.bv, slots, laps, track: this.trackId, you: q.s });
     this.snapshot();
   }
   broadcast(m) { for (const p of this.players) if (p.conn && p.online) p.conn.send(m); }
@@ -209,7 +218,7 @@ export class Room {
     this.pickHost();
     if (this.st === 'racing' && this.race) {
       const R = this.race;
-      conn.send({ t: 'sync', room: this.code, seed: R.seed, cfg: this.hub.bv, slots: R.slots, laps: R.laps, you: p.s, frames: R.frames, now: R.tickN, end: R.endTick, goIn: R.tickN < 0 ? Math.max(0, (R.goAt - this.now) / 1000) : 0 });
+      conn.send({ t: 'sync', room: this.code, seed: R.seed, cfg: this.hub.bv, slots: R.slots, laps: R.laps, track: R.track, you: p.s, frames: R.frames, now: R.tickN, end: R.endTick, goIn: R.tickN < 0 ? Math.max(0, (R.goAt - this.now) / 1000) : 0 });
       p.catching = true;
       this.hub.log.info('reconnect', { room: this.code, s: p.s, tick: R.tickN });
     }
@@ -306,7 +315,7 @@ export class Room {
     this.snapshot();
   }
   // netlog（§16.4.4）
-  netlog() { const R = this.race; return R && { pv: PV, bv: this.hub.bv, seed: R.seed, roster: R.slots, laps: R.laps, frames: R.frames, hashes: R.referee ? R.referee.all.map(([n, h]) => ({ n, h })) : [], result: R.result ? { order: R.result.order.map((o) => o.name), hash: R.result.hash } : null }; }
+  netlog() { const R = this.race; return R && { pv: PV, bv: this.hub.bv, seed: R.seed, roster: R.slots, laps: R.laps, track: R.track || 'morningstar', frames: R.frames, hashes: R.referee ? R.referee.all.map(([n, h]) => ({ n, h })) : [], result: R.result ? { order: R.result.order.map((o) => o.name), hash: R.result.hash } : null }; }
   tick(now) {
     const N = this.N, tms = TICK_MS(N), R = this.race;
     // 回收（§16.1.5）

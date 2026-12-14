@@ -31,12 +31,13 @@ export class Renderer {
   }
   setRace(race) {
     this.race = race; this.trail = []; this.particles = []; this.anims = []; this.jumpTag = {}; this.smokeT0 = new WeakMap(); this.cam.init = false; this.setOrder3 = []; this.setOrder2 = [];
-    const online = !!(race.net && race.slots.length > 1), img = this.art.track && ((online && this.art.track.imageOnline) || this.art.track.image);
+    const online = !!(race.net && race.slots.length > 1), tid = race.track && race.track.def && race.track.def.id, TA = tid && this.art.tracks && this.art.tracks[tid] ? this.art.tracks[tid] : (tid && tid !== 'morningstar' ? null : this.art.track); // v2.0e：按赛道取成品图（新赛道缺图 → 程序烘焙）
+    const img = TA && ((online && TA.imageOnline) || TA.image); this.TA = TA;
     if (!this.track || this.track.track !== race.track || this.track.online !== online) {
       const T = this.assets.themes.A || {};
       this.track = new TrackArt(race.track, T.palette, this.art.themes.A, this.ppu, { image: img, grid: race.cars.map((c) => ({ s: c.dist, lat: c.lateral })), hintU: this.cfg.game.track.overtakeZoneHintSec * race.vRef, garageSkins: garageSkins(race) });
       this.track.track = race.track; this.track.online = online;
-      this.props = (this.art.track && this.art.track.image && this.art.track.props) || null;
+      this.props = (TA && TA.image && TA.props) || null;
       this.buildCrowdStrips();
     }
   }
@@ -281,7 +282,7 @@ export class Renderer {
     if (!art.image) this.drawCrowd(dt, W, H);
     this.tickCheer(dt);
     // v1.4 A22 联机发车格：并排框已烤进 track_art_A_online；只有联机底图缺失时才运行时贴 grid_row910（位姿 = props.gridOnlineRow910，与底图完全重合）
-    if (this.track.online && !(this.art.track && this.art.track.imageOnline) && r.raceT < 20) {
+    if (this.track.online && !(this.TA && this.TA.imageOnline) && r.raceT < 20) {
       const GI = this.art.online && this.art.online.gridRow, P9 = this.props && this.props.gridOnlineRow910;
       if (GI) { const q = P9 ? { x: this.track.ox + P9.x / this.ppu, y: this.track.oy + P9.y / this.ppu, h: P9.heading * Math.PI / 180 } : r.track.pose(-20 - 9 * this.cfg.game.race.gridGapSec * r.vRef, 0), [gx, gy] = this.worldToScreen(q.x, q.y), a = q.h + c.rot - Math.PI / 2, z = c.zoom;
         if (gx > -80 && gx < W + 80 && gy > -80 && gy < H + 80) { ctx.setTransform(Math.cos(a) * z, Math.sin(a) * z, -Math.sin(a) * z, Math.cos(a) * z, gx, gy); ctx.drawImage(GI, -GI.width / 2, -GI.height / 2); ctx.setTransform(1, 0, 0, 1, 0, 0); } }
