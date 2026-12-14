@@ -133,7 +133,7 @@ if (PROCS > 1 && !a.includes('--child')) {
 } else {
 for (let pl = PL0; pl < PL0 + P; pl++) {
   let clock = T0 + ((pl * 5) % 52 + +opt('--weekshift', 0)) * 7 * 86400000; let mc = new MetaCore({ meta: M, drivers: D, game: CFG.game, cards: CFG.cards, save: null, now: () => clock });
-  mc.s.uid = SEED ? `sim${SEED}_${pl}` : 'sim' + pl; // --seed：换一批独立样本（uid → 挖掘随机流；种子 → 比赛），0 = 原口径 const trace = [];
+  mc.s.uid = SEED ? `sim${SEED}_${pl}` : 'sim' + pl; const trace = []; // --seed：换一批独立样本（uid → 挖掘随机流；种子 → 比赛），0 = 原口径
   if (GIVEA) { const id = ['DR028', 'DR029', 'DR030'][pl % 3]; mc.s.team.roster.push({ id, lv: 1, xp: 0, bt: 0, train: { pts: [0, 0, 0, 0, 0], weekKey: null, weekCount: 0 }, revealed: false }); mc.s.team.skillSlots[id] = [null, null]; mc.setActive(id); } const st = { earned: 0, scouts: 0 };
   let wkTheme = null, wkTier = null, wkTrack = null;
   for (let day = 0; day < DAYS; day++) {
