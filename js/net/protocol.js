@@ -49,7 +49,8 @@ export function decode(data, maxBytes = 2048) {
 }
 // 构建哈希 bv（§16.8.4）：联机相关 JS + 配置的 FNV-1a（文本按 UTF-16 码元折叠），客户端 / 服务器用同一函数
 export const BV_FILES = ['js/core/autoplayer.js', 'js/core/balance.js', 'js/core/build.js', 'js/core/config.js', 'js/core/draw.js', 'js/core/normtable.js', 'js/core/race.js', 'js/core/rng.js', 'js/core/tires.js', 'js/core/track.js', 'js/core/validate.js', 'js/net/protocol.js', 'js/net/lockstep.js',
-  'config/game.json', 'config/cards.json', 'config/sets.json', 'config/track.json', 'config/impl.json', 'config/balance.json', 'config/track.baked.json'];
+  'config/game.json', 'config/cards.json', 'config/sets.json', 'config/track.json', 'config/impl.json', 'config/balance.json', 'config/track.baked.json',
+  'config/tracks/galeway.json', 'config/tracks/galeway.baked.json', 'config/tracks/serpent.json', 'config/tracks/serpent.baked.json', 'config/tracks/harbor.json', 'config/tracks/harbor.baked.json']; // v2.0e：联机可选赛道（几何进 bv）
 export function computeBV(texts) { // texts: 与 BV_FILES 同序的文件内容
   let h1 = 2166136261, h2 = 0x9747b28c;
   for (const t of texts) {

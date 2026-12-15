@@ -237,6 +237,121 @@
      "chiyan": "#FF8A1F",
      "chain": "#FF3FB4",
      "gold": "#FFC21A"
+    },
+    "themes": {
+     "galeway": {
+      "name": "长风高速环",
+      "mood": "晴空 · 开阔草地 · 大看台",
+      "sky": "#7EC8F2",
+      "ground": [
+       "#4E9A3A",
+       "#62B046",
+       "#76C455",
+       "#8CD466"
+      ],
+      "kerb": [
+       "#E23A2E",
+       "#F6F2E8"
+      ],
+      "accent": "#2F7DE1",
+      "asphaltMul": 1.1,
+      "asphaltAdd": [
+       8,
+       8,
+       6
+      ],
+      "title": [
+       "#FFFFFF",
+       "#2F7DE1",
+       "#1D2B53"
+      ]
+     },
+     "serpent": {
+      "name": "九曲山道",
+      "mood": "秋林 · 岩壁 · 连续弯",
+      "sky": "#F2C27E",
+      "ground": [
+       "#3E4A26",
+       "#55602E",
+       "#6B7236",
+       "#827F40"
+      ],
+      "kerb": [
+       "#FFD23A",
+       "#24262E"
+      ],
+      "accent": "#C8501E",
+      "asphaltMul": 0.8,
+      "asphaltAdd": [
+       2,
+       0,
+       -4
+      ],
+      "title": [
+       "#FFE7A8",
+       "#C8501E",
+       "#3A2210"
+      ],
+      "leaves": [
+       [
+        "#E8742A",
+        "#C4501C",
+        "#9A3414",
+        "#FFB04A"
+       ],
+       [
+        "#D83A2A",
+        "#A82418",
+        "#781812",
+        "#F06A44"
+       ],
+       [
+        "#F2C232",
+        "#D09A1C",
+        "#A07010",
+        "#FFE278"
+       ],
+       [
+        "#3E7A3A",
+        "#2E5E2E",
+        "#1F4422",
+        "#5A9A48"
+       ]
+      ]
+     },
+     "harbor": {
+      "name": "雨港街道",
+      "mood": "黄昏港口 · 集装箱 · 护墙 · 湿路",
+      "sky": "#6A6FA8",
+      "ground": [
+       "#5C6270",
+       "#6C7280",
+       "#7C8290",
+       "#8C929E"
+      ],
+      "kerb": [
+       "#F6F2E8",
+       "#FFD23A"
+      ],
+      "accent": "#3A5FA8",
+      "asphaltMul": 0.66,
+      "asphaltAdd": [
+       0,
+       4,
+       14
+      ],
+      "title": [
+       "#FFF1D8",
+       "#3A5FA8",
+       "#141A30"
+      ],
+      "sea": "#2E4F7E",
+      "dusk": [
+       0.84,
+       0.84,
+       0.97
+      ]
+     }
     }
    },
    "ui": {
@@ -674,32 +789,32 @@
     }
    },
    "props": {
-    "zonesign_C": {
-     "src": "assets/props/styleA/prop_zonesign_C_20x12x8.png",
-     "sliceW": 20,
-     "sliceH": 12,
-     "count": 8
-    },
     "garage": {
      "src": "assets/props/styleA/prop_garage_14x24x6.png",
      "sliceW": 14,
      "sliceH": 24,
      "count": 6
     },
-    "zonesign_B": {
-     "src": "assets/props/styleA/prop_zonesign_B_20x12x8.png",
+    "tirewall": {
+     "src": "assets/props/styleA/prop_tirewall_6x16x4.png",
+     "sliceW": 6,
+     "sliceH": 16,
+     "count": 4
+    },
+    "zonesign_A": {
+     "src": "assets/props/styleA/prop_zonesign_A_20x12x8.png",
      "sliceW": 20,
      "sliceH": 12,
      "count": 8
     },
-    "gantry": {
-     "src": "assets/props/styleA/prop_gantry_56x5x14.png",
-     "sliceW": 56,
-     "sliceH": 5,
-     "count": 14
+    "tree1": {
+     "src": "assets/props/styleA/prop_tree1_13x13x9.png",
+     "sliceW": 13,
+     "sliceH": 13,
+     "count": 9
     },
-    "zonesign_A": {
-     "src": "assets/props/styleA/prop_zonesign_A_20x12x8.png",
+    "zonesign_B": {
+     "src": "assets/props/styleA/prop_zonesign_B_20x12x8.png",
      "sliceW": 20,
      "sliceH": 12,
      "count": 8
@@ -710,17 +825,23 @@
      "sliceH": 7,
      "count": 14
     },
-    "stand": {
-     "src": "assets/props/styleA/prop_stand_15x62x10.png",
-     "sliceW": 15,
-     "sliceH": 62,
-     "count": 10
+    "garage2": {
+     "src": "assets/props/styleA/prop_garage2_18x28x8.png",
+     "sliceW": 18,
+     "sliceH": 28,
+     "count": 8
     },
-    "tree3": {
-     "src": "assets/props/styleA/prop_tree3_13x13x9.png",
-     "sliceW": 13,
-     "sliceH": 13,
-     "count": 9
+    "zonesign_C": {
+     "src": "assets/props/styleA/prop_zonesign_C_20x12x8.png",
+     "sliceW": 20,
+     "sliceH": 12,
+     "count": 8
+    },
+    "gantry": {
+     "src": "assets/props/styleA/prop_gantry_56x5x14.png",
+     "sliceW": 56,
+     "sliceH": 5,
+     "count": 14
     },
     "bush": {
      "src": "assets/props/styleA/prop_bush_9x9x5.png",
@@ -728,23 +849,17 @@
      "sliceH": 9,
      "count": 5
     },
-    "tree2": {
-     "src": "assets/props/styleA/prop_tree2_13x13x9.png",
+    "tree3": {
+     "src": "assets/props/styleA/prop_tree3_13x13x9.png",
      "sliceW": 13,
      "sliceH": 13,
      "count": 9
     },
-    "tree1": {
-     "src": "assets/props/styleA/prop_tree1_13x13x9.png",
-     "sliceW": 13,
-     "sliceH": 13,
-     "count": 9
-    },
-    "tirewall": {
-     "src": "assets/props/styleA/prop_tirewall_6x16x4.png",
-     "sliceW": 6,
-     "sliceH": 16,
-     "count": 4
+    "stand": {
+     "src": "assets/props/styleA/prop_stand_15x62x10.png",
+     "sliceW": 15,
+     "sliceH": 62,
+     "count": 10
     },
     "barrier": {
      "src": "assets/props/styleA/prop_barrier_3x15x3.png",
@@ -752,11 +867,11 @@
      "sliceH": 15,
      "count": 3
     },
-    "garage2": {
-     "src": "assets/props/styleA/prop_garage2_18x28x8.png",
-     "sliceW": 18,
-     "sliceH": 28,
-     "count": 8
+    "tree2": {
+     "src": "assets/props/styleA/prop_tree2_13x13x9.png",
+     "sliceW": 13,
+     "sliceH": 13,
+     "count": 9
     }
    },
    "tileset": {
@@ -1011,6 +1126,38 @@
   "geometryId": "morningstar-v1.3",
   "skipped": null,
   "imageOnline": "assets/track/track_art_A_online_1.2px.png"
+ },
+ "tracks": {
+  "galeway": {
+   "image": "assets/track/tracks/galeway/track_art_galeway_A_1.2px.png",
+   "imageOnline": "assets/track/tracks/galeway/track_art_galeway_A_online_1.2px.png",
+   "props": "assets/track/tracks/galeway/track_props_galeway_1.2px.json",
+   "sizePx": [
+    1619,
+    1746
+   ],
+   "skipped": null
+  },
+  "serpent": {
+   "image": "assets/track/tracks/serpent/track_art_serpent_A_1.2px.png",
+   "imageOnline": "assets/track/tracks/serpent/track_art_serpent_A_online_1.2px.png",
+   "props": "assets/track/tracks/serpent/track_props_serpent_1.2px.json",
+   "sizePx": [
+    1444,
+    1567
+   ],
+   "skipped": null
+  },
+  "harbor": {
+   "image": "assets/track/tracks/harbor/track_art_harbor_A_1.2px.png",
+   "imageOnline": "assets/track/tracks/harbor/track_art_harbor_A_online_1.2px.png",
+   "props": "assets/track/tracks/harbor/track_props_harbor_1.2px.json",
+   "sizePx": [
+    1662,
+    1671
+   ],
+   "skipped": null
+  }
  },
  "v13ui": {
   "gantry4": {

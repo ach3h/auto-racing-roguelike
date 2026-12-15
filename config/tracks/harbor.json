@@ -1,0 +1,214 @@
+{
+ "id": "harbor",
+ "name": "雨港街道",
+ "points": [
+  {
+   "x": 250,
+   "y": 80,
+   "tag": "straight",
+   "label": "海滨大道·起终点"
+  },
+  {
+   "x": 480,
+   "y": 80,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 720,
+   "y": 80,
+   "tag": "corner",
+   "label": "T1 直角右"
+  },
+  {
+   "x": 780,
+   "y": 130,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 790,
+   "y": 260,
+   "tag": "straight",
+   "label": "港口路"
+  },
+  {
+   "x": 790,
+   "y": 370,
+   "tag": "corner",
+   "label": "T2–T3 海关减速弯"
+  },
+  {
+   "x": 830,
+   "y": 410,
+   "tag": "corner",
+   "label": ""
+  },
+  {
+   "x": 850,
+   "y": 470,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 850,
+   "y": 640,
+   "tag": "straight",
+   "label": "仓库直道"
+  },
+  {
+   "x": 850,
+   "y": 780,
+   "tag": "corner",
+   "label": "T4 直角"
+  },
+  {
+   "x": 810,
+   "y": 830,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 650,
+   "y": 835,
+   "tag": "straight",
+   "label": "码头路"
+  },
+  {
+   "x": 520,
+   "y": 835,
+   "tag": "corner",
+   "label": "T5 直角右"
+  },
+  {
+   "x": 480,
+   "y": 790,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 475,
+   "y": 700,
+   "tag": "corner",
+   "label": "T6 直角左"
+  },
+  {
+   "x": 430,
+   "y": 660,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 300,
+   "y": 655,
+   "tag": "straight",
+   "label": "老街"
+  },
+  {
+   "x": 150,
+   "y": 650,
+   "tag": "corner",
+   "label": "T7 直角右"
+  },
+  {
+   "x": 110,
+   "y": 600,
+   "tag": "exit",
+   "label": ""
+  },
+  {
+   "x": 100,
+   "y": 450,
+   "tag": "straight",
+   "label": "城墙直道"
+  },
+  {
+   "x": 100,
+   "y": 250,
+   "tag": "straight",
+   "label": ""
+  },
+  {
+   "x": 100,
+   "y": 140,
+   "tag": "corner",
+   "label": "T8 直角"
+  },
+  {
+   "x": 140,
+   "y": 85,
+   "tag": "exit",
+   "label": ""
+  }
+ ],
+ "sampleStep": 4,
+ "width": 52.0,
+ "segFactor": {
+  "straight": 1.12,
+  "corner": 0.78,
+  "exit": 0.95
+ },
+ "overtakeZones": [
+  {
+   "id": "A",
+   "name": "A 海滨大道尾流",
+   "judgePoint": 1,
+   "judgeOffset": 120,
+   "endPoint": 2,
+   "endOffset": 10,
+   "slipstreamFromPoint": 22,
+   "slipstreamFromOffset": 0
+  },
+  {
+   "id": "B",
+   "name": "B 仓库直道重刹",
+   "judgePoint": 8,
+   "judgeOffset": 60,
+   "endPoint": 9,
+   "endOffset": 10
+  },
+  {
+   "id": "C",
+   "name": "C 城墙直道并排",
+   "judgePoint": 20,
+   "judgeOffset": 20,
+   "endPoint": 21,
+   "endOffset": 10
+  }
+ ],
+ "pit": {
+  "entryPoint": 20,
+  "entryOffset": 40,
+  "exitPoint": 3,
+  "exitOffset": 40,
+  "boxPoint": 0,
+  "boxOffset": 120,
+  "laneOffset": 58,
+  "rampLength": 130,
+  "side": "left",
+  "garages": 10,
+  "garageSpacing": 34
+ },
+ "carLength": 30,
+ "pixelsPerUnit": 1.2,
+ "geometryId": "harbor-v0.1",
+ "targetLength": 3500,
+ "carWidth": 14.2,
+ "racingLine": {
+  "auto": true,
+  "maxCarWidths": 1.3,
+  "curvGain": 200,
+  "lookU": 90,
+  "smoothU": 60
+ },
+ "environment": {
+  "_comment": "环境占位（同 track.json 结构），由美术按 docs/meta_spec.md §20.9 主题替换",
+  "stands": [],
+  "sand": [],
+  "paved": [],
+  "boards": [],
+  "tyreWalls": [],
+  "billboards": []
+ },
+ "_note": "v2.0e 多赛道草案（docs/meta_spec.md §20）。targetLength 写在赛道里，不再读 game.track.lengthUnits；不用 posRatio（超车区 / 维修区按控制点定位）"
+}

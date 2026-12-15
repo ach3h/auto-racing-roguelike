@@ -20,6 +20,26 @@ try {
     for (const t of [...(st.lines || []), ...(st.flow || []), ...(st.after || [])]) if (/[{}]/.test(fillText(t, V))) errors.push(`${w}: 文案里有无法解析的占位符：${t}`);
   }
 } catch (e) { errors.push('tutorial.json: ' + e.message); }
+// v2.0e 多赛道（meta.json tracks）：几何文件在位、超车区 id 与几何对应、轮换表合法、lapSec×laps ≈ 标准比赛时长
+try {
+  const M = rd('meta'), T = M.tracks;
+  if (T) {
+    const ids = Object.keys(T.defs || {}), std = cfg.game.race.laps * cfg.game.race.baseLapTime;
+    for (const id of T.rotation && T.rotation.order || []) if (!T.defs[id]) errors.push(`meta.json tracks.rotation.order: 未知赛道 ${id}`);
+    for (const id of ids) {
+      const d = T.defs[id], w = `meta.json tracks.defs.${id}`; let geo = null;
+      try { geo = rd((d.file || 'tracks/' + id + '.json').replace(/\.json$/, '')); } catch (e) { errors.push(`${w}: 几何文件缺失或无法解析（${e.message}）`); continue; }
+      if (!Array.isArray(geo.points) || geo.points.length < 8) errors.push(`${w}: 几何 points 过少`);
+      const gz = (geo.overtakeZones || []).map((z) => z.id), mz = (d.overtake || []).map((z) => z.id);
+      if (mz.length && gz.join() !== mz.join()) errors.push(`${w}: overtake id（${mz.join()}）与几何 overtakeZones（${gz.join()}）不一致`);
+      if (!(d.laps >= 8) || !(d.lapSec > 0)) errors.push(`${w}: laps / lapSec 非法`);
+      else if (Math.abs(d.laps * d.lapSec / std - 1) > 0.1) warnings.push(`${w}: laps×lapSec = ${(d.laps * d.lapSec).toFixed(0)} s，偏离标准 ${std} s 超过 10%`);
+      if (d.tireWearMul != null && !(d.tireWearMul > 0)) errors.push(`${w}: tireWearMul 必须 > 0`);
+      for (const t of Object.keys(d.env || {})) for (const k of ['weather', 'temperature']) if (d.env[t][k] && Object.values(d.env[t][k]).some((v) => !(v >= 0))) errors.push(`${w}.env.${t}.${k}: 权重非法`);
+      for (const t of Object.keys(d.growthDeltaByTier || {})) if (!/^L[1-4]$/.test(t) || typeof d.growthDeltaByTier[t] !== 'number') errors.push(`${w}.growthDeltaByTier.${t}: 非法`);
+    }
+  }
+} catch (e) { errors.push('meta.json tracks: ' + e.message); }
 for (const w of warnings) console.warn('警告：' + w);
 for (const e of errors) console.error('错误：' + e);
 const n = cfg.cards.cards.length;

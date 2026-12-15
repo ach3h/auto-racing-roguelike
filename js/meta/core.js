@@ -181,8 +181,18 @@ export class MetaCore {
     if (this.s.debugTheme) return L.themes.find((t) => t.id === this.s.debugTheme) || L.themes[0];
     const w = {}; for (const t of L.themes) w[t.id] = t.weight; const id = pickWeighted(mulberry(fnv1a('theme|' + wk)), w); return L.themes.find((t) => t.id === id);
   }
+  // v2.0e 多赛道（§20.7）：周轮换（全服同一周同一条）；weekIdx = 1970-01-05（周一）起的周序号（本地时区）
+  weekIdx(ms = this.now()) { const d = new Date(ms + this.tz * 60000); return Math.floor((Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 864e5) - 4) / 7); }
+  // 本周赛道 id；null = 晨星（多赛道关闭 / 新账号首周 TRK-04 / 调试指定晨星）
+  trackFor(ms = this.now()) {
+    const T = this.M.tracks; if (!T || T.enabled === false || this.M.league.trackRotation === 'lite') return null;
+    if (this.s.debugTrack !== undefined && this.s.debugTrack !== null) return this.s.debugTrack === 'morningstar' ? null : (T.defs[this.s.debugTrack] ? this.s.debugTrack : null);
+    if (T.firstWeekMorningstar !== false && this.s.createdAt && this.weekIdx(ms) === this.weekIdx(this.s.createdAt * 1000)) return null;
+    const o = T.rotation.order; return o[((this.weekIdx(ms) + (T.rotation.offset || 0) + (this.s.debugTrackShift || 0)) % o.length + o.length) % o.length];
+  }
+  trackDef(id) { return (id && this.M.tracks && this.M.tracks.enabled !== false && this.M.league.trackRotation !== 'lite' && this.M.tracks.defs[id]) || null; }
   envFor(dk, tier) {
-    const E = this.G.environment, rnd = mulberry(fnv1a(`env|${dk}|${tier}`)), tbl = E.leagueTable[tier] || E.leagueTable.L1, th = this.theme(weekKey(Date.parse(dk + 'T12:00:00Z'), this.tz));
+    const TD = this.trackDef(this.trackFor(Date.parse(dk + 'T12:00:00Z') - this.tz * 60000)), E = this.G.environment, rnd = mulberry(fnv1a(`env|${dk}|${tier}`)), tbl = (TD && TD.env && TD.env[tier]) || E.leagueTable[tier] || E.leagueTable.L1, th = this.theme(weekKey(Date.parse(dk + 'T12:00:00Z'), this.tz));
     let weather = pickWeighted(rnd, tbl.weather), temp = pickWeighted(rnd, tbl.temperature);
     if (th.weather) weather = th.weather; if (th.temp) temp = th.temp;
     if (this.s.debugEnv) { weather = this.s.debugEnv.weather || weather; temp = this.s.debugEnv.temp || temp; }
@@ -190,6 +200,13 @@ export class MetaCore {
     const WC = E.weatherChange; let change = null;
     if (WC.enabled && weather !== 'rain' && rnd() < (WC.chanceByLeague[tier] || 0)) change = { toWeather: 'rain', atLap: WC.atLapRange[0] + Math.floor(rnd() * (WC.atLapRange[1] - WC.atLapRange[0] + 1)), warnLaps: WC.warnLaps };
     return { weather, temp, tempC, change, theme: th.id };
+  }
+  // 今日比赛圈数（null = 标准 game.race.laps）：主题周圈数 / L1 圈数轮换；有赛道时按赛道基准圈数等比（§20.7，最少 8 圈）
+  raceLaps(tier = this.s.league.tier, th = this.theme(), trk = this.trackFor()) {
+    const lapsRot = (tier === 'L1' && (this.M.league.trackRotation === 'lite' || this.M.league.trackRotation === 'full')) ? this.M.league.rotationLaps[fnv1a(this.week()) % this.M.league.rotationLaps.length] : null;
+    const TD = this.trackDef(trk); let laps = th.laps || lapsRot || null;
+    if (TD) laps = Math.max(8, Math.round(TD.laps * (laps ? laps / this.G.race.laps : 1)));
+    return laps;
   }
   nextAttemptNo() { return this.rollDay().attempts.length + 1; }
   attemptInfo(n = this.nextAttemptNo()) {
@@ -203,8 +220,8 @@ export class MetaCore {
     const prep = d.prep && this.prepAllowed(info.n) ? d.prep : null;
     if (prep && !this.pay(this.M.prep.items[prep].price)) return this.err('奖金不足以购买赛前准备');
     const r = this.active(), tier = this.s.league.tier, th = this.theme();
-    const lapsRot = (tier === 'L1' && this.M.league.trackRotation === 'lite') ? this.M.league.rotationLaps[fnv1a(this.week()) % this.M.league.rotationLaps.length] : null;
-    const token = { id: `${d.dateKey}#${info.n}`, dateKey: d.dateKey, n: info.n, seed: this.dailySeed(d.dateKey), tier, env: clone(d.env), theme: th.id, laps: th.laps || lapsRot || null,
+    const trk = this.trackFor(), laps = this.raceLaps(tier, th, trk);
+    const token = { track: trk, id: `${d.dateKey}#${info.n}`, dateKey: d.dateKey, n: info.n, seed: this.dailySeed(d.dateKey), tier, env: clone(d.env), theme: th.id, laps,
       driver: { id: r.id, lv: r.lv, stats: this.stats(r), envTrait: this.def(r.id).envTrait }, skills: this.equipped(), repairLv: this.M.optional.repair ? this.s.team.repairLv : 0, prep, adToken, issuedAt: Math.floor(this.now() / 1000) };
     d.attempts.push({ n: info.n, pos: null, ts: token.issuedAt, adToken, valid: false, prep });
     d.pending = token; d.prep = null;

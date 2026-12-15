@@ -133,6 +133,13 @@ button:disabled { opacity: .45; cursor: default; }
 #grid .gr .pc { margin-left: auto; color: var(--muted); font-size: 10px; font-family: "FP10","FP12",sans-serif; }
 #grid .gr.me { color: var(--main); }
 .pr-tire { margin: 6px 0; } #prTires button { margin: 0 3px; }
+/* v2.0e 自由赛选赛道（4 张 84×60 小地图卡 + 12px 名字；标准车、不套数值修正） */
+.pr-track { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin: 6px 0; }
+.pr-track .lbl { font-size: 12px; line-height: 60px; margin-right: 2px; }
+.pr-track .trkpick { width: 84px; padding: 0; border: 2px solid transparent; border-radius: 4px; background: rgba(0,0,0,.25); color: #fff; font: 12px FP12, sans-serif; cursor: pointer; }
+.pr-track .trkpick i { display: block; width: 80px; height: 57px; margin: 0 auto; background-size: 100% 100%; image-rendering: pixelated; }
+.pr-track .trkpick b { display: block; font-weight: normal; font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; }
+.pr-track .trkpick.sel { border-color: #ffb02e; background: rgba(255,176,46,.25); }
 #prTires button.sel { background: var(--main); color: #fff; }
 .pr-hint { color: var(--muted); margin: 6px 0 10px; }
 /* 新手教程（js/ui/tutorial.js）：聚光灯高亮目标 + 说明卡（上/下，不与目标重叠）；浮层 z-index 高于所有游戏按钮和全屏页 */

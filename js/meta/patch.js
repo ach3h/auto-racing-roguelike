@@ -42,10 +42,30 @@ export function applyTemp(g, temp, tempC) {
   if (T.cliffStartDelta) g.tires.cliffStart += T.cliffStartDelta;
 }
 
+// v2.0e 多赛道（meta_spec §20.3.2 / D43）：按 tk.track 改赛道相关数值（圈时 / 磨胎 / 超车区参数 / 维修通道 / AI 策略与性格 / 天气修正）；返回 impl（赌徒策略可按赛道换）
+// 只用于每日挑战（带 token、非标准车）；联机 / 自由赛 standardCar 只换几何（Race opts.track），不套这里的任何数值（§20.8 / TRK-05）
+function deepMerge(a, b) { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) { a[k] = a[k] && typeof a[k] === 'object' ? a[k] : {}; deepMerge(a[k], b[k]); } else a[k] = b[k]; } return a; }
+export function trackDef(M, id) { return (id && M.tracks && M.tracks.enabled !== false && M.league.trackRotation !== 'lite' && M.tracks.defs && M.tracks.defs[id]) || null; } // lite / 关闭 = v2.0：即使 token 带赛道 id 也不套修正
+export function trackGrowthDelta(TD, tier) { if (!TD) return 0; const t = TD.growthDeltaByTier; return (t && t[tier] != null ? t[tier] : TD.growthDelta) || 0; }
+export function applyTrack(CFG, g, M, id) {
+  const TD = trackDef(M, id); if (!TD) return CFG.impl;
+  if (TD.lapSec) g.race.baseLapTime = TD.lapSec;
+  if (TD.tireWearMul) for (const k of ['S', 'M', 'H']) g.tires[k].life /= TD.tireWearMul;
+  if (TD.overtake) g.overtake.zones = clone(TD.overtake);
+  if (TD.pit && TD.pit.laneTimeSec != null) g.pit.laneTimeSec = TD.pit.laneTimeSec;
+  const A = TD.ai || {};
+  if (A.strategies) for (const d of g.ai.grid) if (A.strategies[d.name]) d.strategy = clone(A.strategies[d.name]);
+  if (A.personality) for (const k in A.personality) { const p = g.ai.personalities[k]; if (p) for (const f in A.personality[k]) p[f] = (p[f] || 0) + A.personality[k][f]; }
+  if (TD.weatherMod) deepMerge(g.environment.weatherTable, TD.weatherMod);
+  return A.gamblerStrategies ? { ...CFG.impl, gamblerStrategies: clone(A.gamblerStrategies) } : CFG.impl;
+}
+
 export function buildRaceConfig(CFG, M, tk, { standardCar = false } = {}) {
   if (standardCar || !tk) return CFG;
   const g = clone(CFG.game), L = M.league, mech = L.mech[tk.tier] || {}, th = L.themes.find((t) => t.id === tk.theme) || {};
+  const impl = applyTrack(CFG, g, M, tk.track);
   g.ai.growthPerLap = (L.growth[tk.tier] ?? g.ai.growthPerLap) + (th.growthDelta || 0);
+  g.ai.growthPerLap += trackGrowthDelta(trackDef(M, tk.track), tk.tier); // §20.3.2：赛道难度校准 growthDeltaByTier[tier] ?? growthDelta（正 = AI 更强）
   if (th.randomGrid) { const [lo, hi] = th.gridRange || [1, g.race.carCount]; g.race.playerGridPos = lo + (fnv1a(`grid|${tk.seed}|${tk.id || ''}`) % (hi - lo + 1)); } // 逆袭周：起步发车位随机（规格 §9.5 / X-05；种子确定，同一场回放一致）
   for (const k in g.ai.personalities) {
     const p = g.ai.personalities[k];
@@ -65,8 +85,11 @@ export function buildRaceConfig(CFG, M, tk, { standardCar = false } = {}) {
   let gw = MG.greenWidth; if (tk.repairLv > 0) gw = R.greenWidth[tk.repairLv - 1] * wxMul;
   const ps07 = (tk.skills || []).find((k) => k.id === 'PS07'); if (ps07) gw *= 1 + M.skills.list.find((k) => k.id === 'PS07').v.greenMul * M.skills.lvScale[ps07.lv - 1];
   MG.greenWidth = Math.min(Math.max(MG.greenWidth, gw), R.greenWidthCap);
-  return { ...CFG, game: g, _meta: tk };
+  return { ...CFG, game: g, impl, _meta: tk };
 }
+
+// D51 赛道主场加成（§20.3.3）：联赛主题为 normal / 空时，王牌按赛道的 aceTheme 当主题周；联赛有主题周时以联赛为准、不叠加；meta.tracks.aceHome === false 关闭
+export function aceThemeFor(M, tk) { const TD = trackDef(M, tk.track); return (M.tracks && M.tracks.aceHome !== false && TD && TD.aceTheme && (!tk.theme || tk.theme === 'normal')) ? TD.aceTheme : tk.theme; }
 
 // 安装到 Race 实例；返回 hook(events)（每次 step 之后、drainEvents 之前调用）与 launchComp（自动玩家起步补偿）
 export function install(race, M, tk) {
@@ -78,8 +101,18 @@ export function install(race, M, tk) {
   // ===== 王牌技能（v2.0d 原型）：tk.ace = { id: 'DR028', lv } ；M.aces[id] 配置；只改玩家侧、不改 core =====
   const aceTk = tk.ace || (tk.driver && M.aces && M.aces[tk.driver.id] ? { id: tk.driver.id, lv: tk.driver.lv } : null); // 正式接入：只看出战车手的 id / 等级，不需要新增 token 字段
   const ACE = aceTk && M.aces && M.aces[aceTk.id], AX = ACE ? aceFactor(M, aceTk.lv) : 0;
-  const aw = tk.env?.weather, at = tk.env?.temp, aTheme = tk.theme;
-  if (SK.PS08) S0.build.mods.wearMul *= 1 - V('PS08').wear * SK.PS08;
+  const aw = tk.env?.weather, at = tk.env?.temp, aTheme = aceThemeFor(M, tk); // D51：普通周用赛道主场 aceTheme 当主题周
+  // D50：局外对 build.mods 的修正统一登记在 metaMods 里。Build.recompute() 每次选零件都会用 emptyMods() 重建整个 mods，
+  // 以前在这里直接乘的 PS08 wearMul ×0.94 选第一个零件后就被冲掉（赛前准备「零件包」甚至开局就冲掉）。
+  // 改为：只包这一个 Build 实例的 recompute（不动原型 → 标准车 / 联机 / AI / 自动玩家 clone() 不受影响），每次重建后在新 mods 上各套一次，
+  // 因为每次都从 emptyMods() 起算，所以每个乘数恰好生效一次、重复 recompute 不会叠加。
+  const metaMods = [];
+  if (SK.PS08) metaMods.push((m) => { m.wearMul *= 1 - V('PS08').wear * SK.PS08; });
+  if (metaMods.length) {
+    const bld = S0.build, rc0 = bld.recompute;
+    bld.recompute = function () { const m = rc0.call(this); for (const f of metaMods) f(m); return m; };
+    bld.recompute(); // 开局立即生效（同时刷新 counts / activeSets，与原值一致）
+  }
   race.stats = (c) => {
     const o = st0(c); if (!c.isPlayer) return o;
     o.TOP += B.PAC; o.COR += B.PAC; o.ACC += B.PAC; o.ATK += B.ATK; o.DEF += B.DEF; o.TYR += B.TYR;

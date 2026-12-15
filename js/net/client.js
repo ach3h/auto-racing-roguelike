@@ -2,6 +2,7 @@
 import { PV, encode, decode, cleanInput, cleanNick, normRoom, errText } from './protocol.js';
 import { Lockstep } from './lockstep.js';
 import { Race } from '../core/race.js';
+import { trackById } from '../core/config.js';
 
 export class NetClient {
   /**
@@ -57,6 +58,7 @@ export class NetClient {
   leave() { this.send({ t: 'leave' }); this.roomCode = null; this.room = null; this.race = null; this.ls = null; this.setSt('menu'); }
   ready(on, tire) { this.send({ t: 'ready', on, tire }); }
   start() { this.send({ t: 'start' }); }
+  setTrack(id) { this.send({ t: 'track', id }); } // v2.0e：房主选赛道
   rematch(on = true) { this.send({ t: 'rematch', on }); }
   loaded() { this.send({ t: 'loaded' }); }
   toLobby() { this.send({ t: 'lobby' }); }
@@ -83,7 +85,8 @@ export class NetClient {
     }
   }
   makeRace(m) {
-    const race = new Race(this.cfg, { seed: m.seed, laps: m.laps, net: { ...this.N, slots: m.slots }, me: m.you });
+    if (m.track && m.track !== 'morningstar' && !trackById(this.cfg, m.track)) this.emit('onError', 'VERSION_MISMATCH', '缺少赛道数据，请刷新页面'); // 本地没有该赛道几何：不静默按晨星跑（否则必然失步）
+    const race = new Race(this.cfg, { seed: m.seed, laps: m.laps, net: { ...this.N, slots: m.slots }, me: m.you, track: trackById(this.cfg, m.track) || undefined }); // v2.0e：赛道几何（cfg.trackDefs；缺省晨星）
     this.ls = new Lockstep(race, this.N, { onHash: (n, h) => this.send({ t: 'hash', n, h }), onEvents: (ev) => this.onRaceEvents(ev) });
     this.race = race; this.you = m.you; this._launchSent = false; this._tapFor = null; this.slots = m.slots; this.doneSent = false; this.result = null; this.tGreen = null; this.q = 0; this.ended = false;
     return race;

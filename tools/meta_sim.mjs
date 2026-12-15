@@ -9,17 +9,22 @@ import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { Track } from '../js/core/track.js';
 import { applyBalance } from '../js/core/balance.js';
-import { prepareConfig } from '../js/core/config.js';
+import { prepareConfig, prepareTrackDef } from '../js/core/config.js';
 import { MetaCore } from '../js/meta/core.js';
 import { runMetaRace } from '../js/meta/runner.js';
 const rd = (n) => JSON.parse(fs.readFileSync(new URL(`../config/${n}.json`, import.meta.url)));
 const CFG = { game: rd('game'), cards: rd('cards'), sets: rd('sets'), track: rd('track'), impl: rd('impl'), trackBaked: (() => { try { return rd('track.baked'); } catch (e) { return null; } })() };
 applyBalance(CFG, rd('balance')); prepareConfig(CFG);
 const M = rd('meta'), D = rd('drivers'), track = new Track(CFG.track);
+const a0 = process.argv.slice(2);
+// v2.0e：--set a.b.c=JSON 覆盖 meta 配置（可多次；如 --set league.upLine=106 --set league.countBestDays=4 --set tracks.defs.galeway.growthDeltaByTier.L1=-0.2）；--no-tracks = 关多赛道（晨星对照）
+for (let i = 0; i < a0.length; i++) if (a0[i] === '--set') { const [k, v] = a0[i + 1].split('='); const ks = k.split('.'); let o = M; for (const x of ks.slice(0, -1)) o = o[x] = o[x] ?? {}; o[ks[ks.length - 1]] = JSON.parse(v); }
+if (a0.includes('--no-tracks') && M.tracks) M.tracks.enabled = false;
+const tracks = {}; if (M.tracks && M.tracks.enabled !== false) for (const id in M.tracks.defs) { const f = M.tracks.defs[id].file.replace(/\.json$/, ''); let bk = null; try { bk = rd(f + '.baked'); } catch (e) { bk = null; } tracks[id] = new Track(prepareTrackDef(rd(f), bk)); }
 const NOACE = process.argv.includes('--no-ace'), GIVEA = process.argv.includes('--give-a'); // v2.0d：--no-ace 关王牌（对照组）；--give-a 开局送一名 A 级（轮流 DR028 / 029 / 030，Lv1，出战），用来单独看王牌的效果
 if (NOACE) M.aces = {};
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
-const PL0 = +opt('--pl0', 0), DAYS = +opt('--days', 56), P = +opt('--players', 4), PER = +opt('--per-day', 2), SAME = a.includes('--same-seed'), PROCS = +opt('--procs', 1);
+const SEED = +opt('--seed', 0), PL0 = +opt('--pl0', 0), DAYS = +opt('--days', 56), P = +opt('--players', 4), PER = +opt('--per-day', 2), SAME = a.includes('--same-seed'), PROCS = +opt('--procs', 1);
 const T0 = Date.parse('2026-12-14T02:00:00Z'); // 周一 10:00（UTC+8）
 // 简单策略（同 meta_econ 的优先级）：升级 > 技能（槽空时买 / 升） > 维修团队 > 挖掘（钱够签约时） > 签约更高品级 > 训练
 function spend(mc) {
@@ -128,21 +133,21 @@ if (PROCS > 1 && !a.includes('--child')) {
 } else {
 for (let pl = PL0; pl < PL0 + P; pl++) {
   let clock = T0 + ((pl * 5) % 52 + +opt('--weekshift', 0)) * 7 * 86400000; let mc = new MetaCore({ meta: M, drivers: D, game: CFG.game, cards: CFG.cards, save: null, now: () => clock });
-  mc.s.uid = 'sim' + pl; const trace = [];
+  mc.s.uid = SEED ? `sim${SEED}_${pl}` : 'sim' + pl; const trace = []; // --seed：换一批独立样本（uid → 挖掘随机流；种子 → 比赛），0 = 原口径
   if (GIVEA) { const id = ['DR028', 'DR029', 'DR030'][pl % 3]; mc.s.team.roster.push({ id, lv: 1, xp: 0, bt: 0, train: { pts: [0, 0, 0, 0, 0], weekKey: null, weekCount: 0 }, revealed: false }); mc.s.team.skillSlots[id] = [null, null]; mc.setActive(id); } const st = { earned: 0, scouts: 0 };
-  let wkTheme = null, wkTier = null;
+  let wkTheme = null, wkTier = null, wkTrack = null;
   for (let day = 0; day < DAYS; day++) {
-    mc.rollDay(); if (day % 7 === 0) { wkTheme = mc.theme().id; wkTier = mc.s.league.tier; }
+    mc.rollDay(); if (day % 7 === 0) { wkTheme = mc.theme().id; wkTier = mc.s.league.tier; wkTrack = mc.trackFor() || 'morningstar'; }
     for (let n = 0; n < PER; n++) {
       const st = mc.startAttempt({ adToken: 'sim' }); if (!st.ok) { console.error(st.err); break; }
-      st.token.seed = (st.token.seed + pl * 7919 + (!SAME && n >= 1 ? 104729 * n : 0)) % 2147483647; // 每个玩家不同种子；第 2 场默认换种子（真实玩家同日同种子，见 P-03）
-      const r = runMetaRace(CFG, M, st.token, { track });
+      st.token.seed = (st.token.seed + pl * 7919 + SEED * 1000003 + (!SAME && n >= 1 ? 104729 * n : 0)) % 2147483647; // 每个玩家不同种子；第 2 场默认换种子（真实玩家同日同种子，见 P-03）
+      const r = runMetaRace(CFG, M, st.token, { track, tracks });
       const sr = mc.submitAttempt(r); if (sr.ok) st.earned += sr.prize || 0;
     }
     if (STRAT === 'greedy') spend(mc); else spendEcon(mc, st, day);
     clock += 86400000; const settle = mc.rollDay() && mc.s.pendingSettle; if (settle) { mc.s.pendingSettle = null; }
     if ((day + 1) % 7 === 0 && a.includes('--progress')) console.error(`[进度] 玩家 ${pl}（${pl - PL0 + 1}/${P}）第 ${day + 1}/${DAYS} 天 ${new Date().toISOString().slice(11, 19)}Z`);
-    if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, ace: !!(M.aces && M.aces[mc.s.team.active]), st: h && h.rewards ? h.rewards.stars : 0, cum: mc.s.league.stars, leg: !!mc.s.league.legend, life: mc.s.league.lifetimeStars, best: ['D', 'C', 'B', 'A'][Math.max(...mc.s.team.roster.map((r) => ['D', 'C', 'B', 'A'].indexOf(mc.def(r.id).grade)))], lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
+    if ((day + 1) % 7 === 0) { const L = mc.s.league, h = L.history[0]; trace.push({ week: (day + 1) / 7, trk: wkTrack, theme: wkTheme, tier: wkTier, tierAfter: L.tier, pts: h ? h.points : null, moved: h ? h.moved : 0, cash: mc.s.wallet.cash, drv: mc.s.team.active, ace: !!(M.aces && M.aces[mc.s.team.active]), st: h && h.rewards ? h.rewards.stars : 0, cum: mc.s.league.stars, leg: !!mc.s.league.legend, life: mc.s.league.lifetimeStars, best: ['D', 'C', 'B', 'A'][Math.max(...mc.s.team.roster.map((r) => ['D', 'C', 'B', 'A'].indexOf(mc.def(r.id).grade)))], lv: mc.active().lv, f: +mc.fScore(mc.active()).toFixed(3), skills: Object.keys(mc.s.skills).length }); }
   }
   out.push(trace); console.log(`玩家 ${pl}：` + trace.map((t) => `W${t.week} ${t.tier}(${t.pts}${t.moved > 0 ? '↑' : t.moved < 0 ? '↓' : ''}) ${t.drv} Lv${t.lv} f${t.f}`).join(' | '));
 }

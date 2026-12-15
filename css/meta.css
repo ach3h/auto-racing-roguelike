@@ -22,6 +22,10 @@
 .nbg.row { border-width: 0 6px; border-image-slice: 0 3 fill; border-image-width: 0 6px; }
 .box { position: absolute; border: solid transparent; border-width: 10px; border-image: url(../assets/ui/online/panel_online_9s_16x16.png) 5 fill / 10px stretch; image-rendering: pixelated; pointer-events: none; }
 .chip { position: absolute; height: 20px; line-height: 20px; padding: 0 0; border-style: solid; border-width: 0 8px; border-image-slice: 0 4 fill; border-image-width: 0 8px; border-image-repeat: stretch; image-rendering: pixelated; font: 10px/20px "FP10", "FP12", sans-serif; color: #1D2B53; white-space: nowrap; }
+/* v2.0e 赛道卡（366×76，底板 track_card_<id>_183x38 ×2）与 chip（12px，颜色同美术 chip_track 三色）*/
+.trkcard { position: absolute; padding: 0; border: 0; background: transparent no-repeat 0 0 / 100% 100%; image-rendering: pixelated; cursor: pointer; text-align: left; }
+.trkchip { position: absolute; box-sizing: border-box; padding: 0 7px; border-radius: 4px; font: 12px/20px FP12, sans-serif; white-space: nowrap; text-align: center; }
+.trktitle { position: absolute; image-rendering: pixelated; }
 .chip.st { position: static; margin-top: 2px; margin-right: 0; }
 .idrow { position: absolute; display: flex; align-items: flex-start; gap: 8px; }
 .idrow b { font: bold 12px/14px "FP12", sans-serif; color: #1D2B53; }
@@ -93,3 +97,9 @@ body.meta-res #res-sets { visibility: hidden; }
 @keyframes fxhide { to { opacity: 0; visibility: hidden; } }
 @keyframes fxvis { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
 .nbg.acebar { border-width: 12px 20px; border-image-slice: 6 10 fill; border-image-width: 12px 20px; } /* ace_frame_9s_24x14：横向切 10、纵向切 6（art） */
+
+/* v2.0e A43 新赛道横幅 */
+.trkbnr { position: absolute; z-index: 6; background-size: 100% 100%; image-rendering: pixelated; }
+.trkbnr i { position: absolute; background-size: 100% 100%; image-rendering: pixelated; }
+.trkbnr span { position: absolute; font: 12px/14px "FP12", sans-serif; color: #FFFFFF; text-shadow: 1px 1px 0 #1D2B53; white-space: nowrap; }
+.trkbnr button { position: absolute; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; font: 12px/24px "FP12", sans-serif; color: #FFFFFF; text-shadow: 1px 1px 0 #1D2B53; cursor: pointer; }
